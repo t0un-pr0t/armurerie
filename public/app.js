@@ -78,8 +78,10 @@ function card(c) {
 
   const horde = p.faction === 'HORDE';
   // Grade JcJ devant le nom, comme en jeu : « Sergent Goliathe Latasse ».
+  // Insigne officiel du rang (icônes achievement_pvp_a_01 à _14 pour l'Alliance, _h_ pour la Horde).
+  const insigne = (r) => `https://render.worldofwarcraft.com/eu/icons/56/achievement_pvp_${horde ? 'h' : 'a'}_${String(r).padStart(2, '0')}.jpg`;
   const grade = p.pvpRank
-    ? `<span class="grade" title="Grade JcJ, rang ${p.pvpRank.rang}">${esc(p.pvpRank.nom || `Rang ${p.pvpRank.rang}`)}</span> ` : '';
+    ? `<span class="grade" title="Grade JcJ, rang ${p.pvpRank.rang}"><img class="insigne" src="${insigne(p.pvpRank.rang)}" alt="">${esc(p.pvpRank.nom || `Rang ${p.pvpRank.rang}`)}</span> ` : '';
   return `<article class="card cls-${esc(p.classSlug)}">
     <div class="top">
       <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
