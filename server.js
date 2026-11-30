@@ -50,6 +50,21 @@ function extractState(html) {
   return JSON.parse(raw);
 }
 
+// Grades JcJ (système d'honneur classique) : l'armurerie donne seulement le numéro (0 = aucun).
+const GRADES_JCJ = {
+  ALLIANCE: ['Soldat', 'Caporal', 'Sergent', 'Sergent-chef', 'Sergent-major', 'Chevalier',
+    'Chevalier-lieutenant', 'Chevalier-capitaine', 'Chevalier-champion', 'Lieutenant-commandant',
+    'Commandant', 'Maréchal', 'Grand maréchal', 'Connétable'],
+  HORDE: ['Éclaireur', 'Grunt', 'Sergent', 'Sergent-chef', 'Adjudant', 'Garde de pierre',
+    'Garde de sang', 'Légionnaire', 'Centurion', 'Champion', 'Lieutenant-général', 'Général',
+    'Seigneur de guerre', 'Grand seigneur de guerre'],
+};
+function gradeJcj(c) {
+  const rang = Number(c.pvp?.rank?.value) || 0;
+  if (rang <= 0) return null;
+  return { rang, nom: GRADES_JCJ[c.faction?.enum]?.[rang - 1] || null };
+}
+
 const icon = (o) => o?.media?.content?.assets?.find((a) => a.key === 'icon')?.value;
 
 // Ne garde que ce que l'interface affiche.
@@ -91,6 +106,7 @@ function simplify(c) {
     health: stat('HEALTH'),
     mana: stat('MANA'),
     honorableKills: c.pvp?.honorableKills?.value,
+    pvpRank: gradeJcj(c),
     gear,
     armoryUpdatedAt: c.lastUpdatedTimestamp?.iso8601,
     isOutdated: c.isOutdated,

@@ -73,11 +73,14 @@ function card(c) {
     ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
 
   const horde = p.faction === 'HORDE';
+  // Grade JcJ devant le nom, comme en jeu : « Sergent Goliathe Latasse ».
+  const grade = p.pvpRank
+    ? `<span class="grade" title="Grade JcJ, rang ${p.pvpRank.rang}">${esc(p.pvpRank.nom || `Rang ${p.pvpRank.rang}`)}</span> ` : '';
   return `<article class="card cls-${esc(p.classSlug)}">
     <div class="top">
       <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
       <div class="who">
-        <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${esc(p.name)} ${esc(p.surname)}</a></h2>
+        <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${grade}${esc(p.name)} ${esc(p.surname)}</a></h2>
         <div class="sub"><span class="cls-name">${esc(p.class)}</span> · ${esc(p.race)}
           <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
         <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())} · niv. objets ${p.itemLevel ?? '—'}</div>
