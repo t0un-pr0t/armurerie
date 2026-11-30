@@ -77,6 +77,9 @@ Fonctionnement :
   bijoux et reliques. Il joue les mêmes duels, avec les mêmes graines, et apparaît comme repère dans le classement.
   Sans liste pour la classe, l'ancienne estimation par niveau d'objet (`profilPalier`) sert de repli.
 - `/simulateur/bis.html` : les listes pré-BiS et BiS de chaque classe et spé, au niveau et dans la faction choisis.
+- `/simulateur/comparateur.html` : comparateur d'objets. Deux objets saisis à la main remplacent tour à tour l'objet porté
+  dans un emplacement (même conversion que le pré-BiS et le BiS, `Equipement.profilObjets`) ; la page montre la fiche
+  obtenue et les victoires contre chaque spécialisation, avec les mêmes tirages pour les deux objets (`js/comparateur.js`).
 - Le bouton « Simuler » de chaque carte ouvre `/simulateur/?perso=<région>/<slug>`.
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées

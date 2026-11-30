@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comparateur d'objets · Armurerie Forever</title>
+<style>
+/* Mêmes couleurs que l'armurerie (sombre, or) ; une version claire pour les systèmes en mode clair. */
+:root {
+  --bg: #f3f0e8; --panel: #fffdf8; --panel-2: #ece7db; --line: #d9d1c1;
+  --text: #1f1d18; --muted: #686356; --gold: #8f600c; --gold-soft: #f3e4c4;
+  --bon: #2f7d33; --moyen: #8a6a00; --mauvais: #b3392f;
+  --a: #a86c06; --b: #2f62b8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+    --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
+    --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+    --a: #e8b85a; --b: #6f9be8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+  --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
+  --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+  --a: #e8b85a; --b: #6f9be8;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+a { color: var(--gold); text-underline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: 1.15rem; }
+p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.discret { color: var(--muted); }
+.page { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+button, select, input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }
+button { cursor: pointer; }
+button:hover, select:hover, input:hover { border-color: var(--gold); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.principal { background: var(--gold); color: var(--panel); border-color: var(--gold); font-weight: 600; padding: 8px 18px; }
+.principal:disabled { opacity: .6; cursor: progress; }
+
+.entete { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; padding-block: 16px; border-bottom: 1px solid var(--line); }
+.entete h1 { font-size: 22px; color: var(--gold); letter-spacing: .02em; }
+.entete .gauche { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.filtres { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+label.champ { display: grid; gap: 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; min-width: 0; }
+.bloc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.intro { color: var(--muted); font-size: 14px; max-width: 75ch; }
+.message { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+
+.porte { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.porte img { width: 32px; height: 32px; border-radius: 5px; background: var(--panel-2); }
+
+.objets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.objet { border: 2px solid var(--c); border-radius: 10px; padding: 14px; display: grid; gap: 12px; }
+.objet.a { --c: var(--a); } .objet.b { --c: var(--b); }
+.objet .nom { font-weight: 600; width: 100%; border-color: var(--c); }
+.champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.champs input { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+.champs legend { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 0; margin-bottom: 6px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+progress { width: 220px; max-width: 100%; accent-color: var(--gold); }
+
+.verdict { font-size: 1.15rem; font-weight: 600; }
+.verdict .a { color: var(--a); } .verdict .b { color: var(--b); }
+.chiffres { display: flex; flex-wrap: wrap; gap: 12px; }
+.chiffre { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 150px; display: grid; gap: 2px; }
+.chiffre b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.chiffre.a b { color: var(--a); } .chiffre.b b { color: var(--b); }
+.chiffre span { font-size: 12px; color: var(--muted); }
+
+.defile { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th.a { color: var(--a); } th.b { color: var(--b); }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.mieux { font-weight: 700; }
+.plus { color: var(--bon); } .moins { color: var(--mauvais); }
+.qui { display: flex; gap: 8px; align-items: center; }
+.qui img { width: 20px; height: 20px; border-radius: 3px; }
+.pied { font-size: 13px; color: var(--muted); display: grid; gap: 6px; max-width: 80ch; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="entete">
+    <div class="gauche">
+      <a href="/">← Armurerie Forever</a>
+      <h1>Comparateur d'objets</h1>
+    </div>
+  </header>
+
+  <div id="message" class="message" hidden></div>
+
+  <div id="contenu" class="page" hidden>
+    <section class="bloc">
+      <form class="filtres" onsubmit="return false">
+        <label class="champ">Personnage <select id="choix"></select></label>
+        <label class="champ">Emplacement <select id="emplacement"></select></label>
+      </form>
+      <div class="porte" id="porte"></div>
+      <p class="intro">Saisissez les deux objets qui vous font hésiter. Chacun remplace l'objet porté dans l'emplacement choisi ; le reste de votre équipement, vos talents et vos enchantements ne changent pas.</p>
+    </section>
+
+    <div class="objets" id="objets"></div>
+
+    <div class="actions">
+      <button type="button" class="principal" id="comparer">Comparer</button>
+      <progress id="barre" max="1" value="0" hidden></progress>
+      <span class="discret" id="etat"></span>
+    </div>
+
+    <section class="bloc" id="resultat" hidden aria-labelledby="h-resultat">
+      <h2 id="h-resultat">Verdict</h2>
+      <p class="verdict" id="verdict"></p>
+      <div class="chiffres" id="chiffres"></div>
+      <p class="intro" id="explication"></p>
+    </section>
+
+    <section class="bloc" id="bloc-fiche" hidden aria-labelledby="h-fiche">
+      <h2 id="h-fiche">Ce que chaque objet change sur votre fiche</h2>
+      <div class="defile"><table id="t-fiche"></table></div>
+    </section>
+
+    <section class="bloc" id="bloc-duels" hidden aria-labelledby="h-duels">
+      <h2 id="h-duels">Victoires contre chaque spécialisation</h2>
+      <p class="intro" id="intro-duels"></p>
+      <div class="defile"><table id="t-duels"></table></div>
+    </section>
+
+    <footer class="pied">
+      <p>Conversion des statistiques : celle du simulateur (Force et Agilité en puissance d'attaque selon la classe, Agilité en critique, esquive et armure, Endurance en points de vie, 14 de puissance d'attaque pour 1 point de DPS d'arme).</p>
+      <p>Les duels se jouent avec les mêmes tirages pour les deux objets : l'écart vient de l'objet, pas du hasard des séries. Un écart plus petit que deux fois son incertitude est marqué « dans le bruit ». Les effets « Chance quand vous touchez » et le score de toucher ne sont pas simulés.</p>
+    </footer>
+  </div>
+</div>
+
+<script src="js/arene.js"></script>
+<script src="js/equipement.js"></script>
+<script src="js/comparateur.js"></script>
+</body>
+</html>
