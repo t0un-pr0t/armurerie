@@ -6,6 +6,7 @@
   --muted: #9a978d;
   --gold: #e8b85a;
   --danger: #e0645a;
+  --argent: #c9ced6;
   --sang: #d42a2a; --sang-fonce: #7a0a0a;
   --q-poor: #9d9d9d; --q-common: #ffffff; --q-uncommon: #1eff00;
   --q-rare: #0070dd; --q-epic: #a335ee; --q-legendary: #ff8000;
@@ -13,7 +14,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
 header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
-h1 { margin: 0; font-size: 20px; color: var(--gold); letter-spacing: .02em; }
+h1 { margin: 0; font-size: 20px; color: var(--argent); letter-spacing: .02em; }
 form, .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .tools { margin-left: auto; }
 input, select, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
@@ -91,7 +92,7 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 
 /* Liens vers le simulateur de duel et la page BiS (public/simulateur) */
 .liens { display: flex; flex-wrap: wrap; gap: 8px; }
-.lien-sim { display: inline-flex; align-items: center; color: #2a1d05; background: linear-gradient(180deg, #f3cf7d, #d9a43f); text-decoration: none; font-weight: 600; border: 1px solid #f6dc9c; border-radius: 999px; padding: 6px 16px; font-size: 14px; box-shadow: 0 1px 0 #ffffff40 inset, 0 2px 6px #00000055; }
-.lien-sim:hover { background: linear-gradient(180deg, #f8dc97, #e3b04c); border-color: #fff0c4; }
-.lien-sim:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.lien-sim { display: inline-flex; align-items: center; color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); text-decoration: none; font-weight: 600; border: 1px solid #f7f8fa; border-radius: 999px; padding: 6px 16px; font-size: 14px; box-shadow: 0 1px 0 #ffffff60 inset, 0 2px 6px #00000055; }
+.lien-sim:hover { background: linear-gradient(180deg, #ffffff, #c3c9d2); border-color: #ffffff; }
+.lien-sim:focus-visible { outline: 2px solid var(--argent); outline-offset: 2px; }
 .foot .lien-sim { padding: 2px 8px; font-size: 13px; }
