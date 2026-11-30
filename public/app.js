@@ -54,7 +54,11 @@ function card(c) {
   const specs = p.specs.filter((s) => s.points > 0)
     .map((s) => `<span class="chip"><img src="${esc(s.icon)}" alt="">${esc(s.name)} ${s.points}</span>`).join('');
   const profs = p.professions
-    .map((x) => `<span class="chip"><img src="${esc(x.icon)}" alt="">${esc(x.name)} ${x.skill ?? 0}/${x.max ?? '?'}</span>`).join('');
+    .map((x) => {
+      // Métier au maximum (300) : pastille dorée
+      const fini = (x.skill ?? 0) >= 300;
+      return `<span class="chip${fini ? ' fini' : ''}"${fini ? ' title="Métier terminé"' : ''}><img src="${esc(x.icon)}" alt="">${esc(x.name)} ${x.skill ?? 0}/${x.max ?? '?'}</span>`;
+    }).join('');
   const gear = p.gear
     .map((g) => `<a class="${esc(g.quality)}" style="background-image:url('${esc(g.icon)}')"
       href="https://www.wowhead.com/forever/item=${g.id}" target="_blank" rel="noopener"
@@ -91,7 +95,7 @@ function card(c) {
       <div class="chips">
         <span class="chip">❤ ${p.health ?? '—'}</span>
         ${p.mana ? `<span class="chip">💧 ${p.mana}</span>` : ''}
-        ${p.honorableKills ? `<span class="chip">⚔ ${p.honorableKills} VH</span>` : ''}
+        ${p.honorableKills ? `<span class="chip vh">⚔ ${p.honorableKills} VH</span>` : ''}
         ${specs}
       </div>
       ${profs ? `<div class="chips">${profs}</div>` : ''}

@@ -6,6 +6,7 @@
   --muted: #9a978d;
   --gold: #e8b85a;
   --danger: #e0645a;
+  --sang: #d42a2a; --sang-fonce: #7a0a0a;
   --q-poor: #9d9d9d; --q-common: #ffffff; --q-uncommon: #1eff00;
   --q-rare: #0070dd; --q-epic: #a335ee; --q-legendary: #ff8000;
 }
@@ -57,6 +58,8 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; }
 .chip img { width: 16px; height: 16px; border-radius: 3px; }
+.chip.fini { background: var(--gold); border-color: var(--gold); color: var(--bg); font-weight: 600; }
+.chip.vh { color: var(--sang); border-color: var(--sang-fonce); font-weight: 600; }
 .gear { display: flex; flex-wrap: wrap; gap: 4px; }
 .gear a { display: block; width: 36px; height: 36px; border: 2px solid var(--q-common); border-radius: 5px; background: #000 center/cover; }
 .gear a.POOR { border-color: var(--q-poor); } .gear a.UNCOMMON { border-color: var(--q-uncommon); }
