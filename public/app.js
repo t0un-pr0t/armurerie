@@ -113,8 +113,9 @@ function render() {
   list.innerHTML = state.characters.length
     ? state.characters.map(card).join('')
     : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>';
-  // Les traversées de l'Alliance gardent leur bloc (et leur animation) d'un rendu à l'autre
-  if (window.Traversees && state.characters.length) list.prepend(window.Traversees.element);
+  // Les traversées de l'Alliance gardent leur bloc (et leur animation) d'un rendu à l'autre ; elles viennent
+  // après les personnages, en bas à droite de la grille
+  if (window.Traversees && state.characters.length) list.append(window.Traversees.element);
   $('#status').textContent = `Serveur : toutes les ${state.refreshMinutes} min · dernier passage ${ago(state.lastFullRefresh)}`;
 }
 
