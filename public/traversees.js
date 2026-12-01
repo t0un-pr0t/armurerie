@@ -323,7 +323,8 @@
       // Le navire regarde vers sa destination ; à quai, vers la prochaine
       const versDroite = st.quai ? e.p.getPointAtLength(Math.min(e.long, 12)).x >= pt.x : dx >= 0;
       const pente = st.quai ? 0 : Math.max(-18, Math.min(18, Math.atan2(dy, Math.abs(dx) || 0.001) * 180 / Math.PI * (versDroite ? 1 : -1)));
-      const houle = Math.sin(t * 2.1 + i * 1.7);
+      // Houle : effet décoratif, coupé si l'utilisateur limite les animations
+      const houle = reduit.matches ? 0 : Math.sin(t * 2.1 + i * 1.7);
       const haut = l.volant ? (st.quai ? 0 : -7 * Math.sin(Math.PI * s / e.long)) : 0;
       l.g.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${(pt.y + houle * (l.volant ? 1.2 : 0.6) + haut).toFixed(1)}) scale(${(echelle * 0.85 * (versDroite ? 1 : -1)).toFixed(2)} ${(echelle * 0.85).toFixed(2)}) rotate(${(pente * 0.5 + houle * 2.5).toFixed(1)})`);
       if (l.ombre) {
@@ -348,7 +349,8 @@
     }
   }
 
-  // Boucle : seulement quand le bloc est visible ; immobile si l'utilisateur limite les animations
+  // Boucle : seulement quand le bloc est visible. Si l'utilisateur limite les animations, les navires avancent
+  // quand même (c'est l'information), mais sans houle, vagues ni Maelström qui tourne.
   const reduit = window.matchMedia('(prefers-reduced-motion: reduce)');
   let visible = false, rafId = 0;
   const t0 = performance.now();
@@ -358,13 +360,13 @@
     avant = t;
     for (const l of LIGNES) l.horloge = (l.horloge || 0) + dt * (l === survol ? RALENTI : 1);
     dessiner(t);
-    rafId = visible && !reduit.matches ? requestAnimationFrame(image) : 0;
+    rafId = visible ? requestAnimationFrame(image) : 0;
   };
   const relancer = () => {
     if (!bloc.isConnected) return;
     majEchelle();
-    if (reduit.matches) { cancelAnimationFrame(rafId); rafId = 0; dessiner(0); bloc.classList.add('fige'); return; }
-    bloc.classList.remove('fige');
+    bloc.classList.toggle('fige', reduit.matches);
+    if (!rafId) dessiner(tCourant); // position tout de suite, même avant la première image
     if (visible && !rafId) { avant = (performance.now() - t0) / 1000; rafId = requestAnimationFrame(image); }
   };
   new IntersectionObserver(([v]) => { visible = v.isIntersecting; relancer(); }).observe(bloc);
