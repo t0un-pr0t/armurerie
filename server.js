@@ -14,7 +14,10 @@ const LOCALE = process.env.LOCALE || 'fr-fr';
 const ARMORY = 'https://worldofwarcraft.blizzard.com';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const LIST_FILE = path.join(DATA_DIR, 'characters.json');
+// Instances : chacune sa liste de personnages, à l'adresse /<nom>. Le cache des fiches est commun.
+// « labase » garde l'ancien fichier characters.json.
+const INSTANCES = { 'labase': 'characters.json', 'mana&mascara': 'characters-mana-mascara.json' };
+const INSTANCE_DEFAUT = 'labase';
 const CACHE_FILE = path.join(DATA_DIR, 'cache.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const REGIONS = ['eu', 'us', 'kr', 'tw'];
@@ -31,7 +34,9 @@ function writeJson(file, value) {
   fs.renameSync(tmp, file);
 }
 
-let characters = readJson(LIST_FILE, []); // [{ region, name, surname }]
+const listes = Object.fromEntries(Object.entries(INSTANCES)
+  .map(([nom, fichier]) => [nom, readJson(path.join(DATA_DIR, fichier), [])])); // nom -> [{ region, name, surname }]
+const enregistrer = (nom) => writeJson(path.join(DATA_DIR, INSTANCES[nom]), listes[nom]);
 let cache = readJson(CACHE_FILE, {});     // key -> { status, error, fetchedAt, profile }
 
 const slugOf = (c) => `${c.name}-${c.surname}`.toLowerCase().replace(/\s+/g, '');
@@ -189,22 +194,30 @@ async function refreshOne(c) {
   }
 }
 
-let lastFullRefresh = null;
-async function refreshAll() {
-  for (const c of characters) {
+const lastFullRefresh = {}; // instance -> date
+// Une instance, ou toutes (chaque personnage n'est lu qu'une fois même s'il est dans plusieurs listes)
+async function refreshAll(nom) {
+  const noms = nom ? [nom] : Object.keys(INSTANCES);
+  const vus = new Set();
+  for (const c of noms.flatMap((n) => listes[n])) {
+    if (vus.has(keyOf(c))) continue;
+    vus.add(keyOf(c));
     await refreshOne(c);
     await new Promise((r) => setTimeout(r, 500)); // reste poli avec le site
   }
-  lastFullRefresh = new Date().toISOString();
+  const fin = new Date().toISOString();
+  for (const n of noms) lastFullRefresh[n] = fin;
 }
 
 // ---------- API ----------
 
-function view() {
+function view(nom) {
   return {
+    instance: nom,
+    instances: Object.keys(INSTANCES),
     refreshMinutes: REFRESH_MINUTES,
-    lastFullRefresh,
-    characters: characters.map((c) => ({
+    lastFullRefresh: lastFullRefresh[nom] || null,
+    characters: listes[nom].map((c) => ({
       key: keyOf(c),
       ...c,
       armoryUrl: armoryUrl(c),
@@ -216,16 +229,16 @@ function view() {
 const sansCombattant = ({ druide, combattant, ...reste }) => reste;
 
 
-// Tous les personnages au format du simulateur générique.
-function combattants() {
+// Les personnages d'une instance au format du simulateur générique.
+function combattants(nom) {
   return {
-    capture: lastFullRefresh,
-    personnages: characters.map((c) => cache[keyOf(c)]?.combattant).filter(Boolean),
+    capture: lastFullRefresh[nom] || null,
+    personnages: listes[nom].map((c) => cache[keyOf(c)]?.combattant).filter(Boolean),
   };
 }
 
-function send(res, code, body, type = 'application/json; charset=utf-8', cacheControl = 'no-store') {
-  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': cacheControl });
+function send(res, code, body, type = 'application/json; charset=utf-8', cacheControl = 'no-store', entetes = {}) {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': cacheControl, ...entetes });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
@@ -251,6 +264,23 @@ function parseCharacter(body) {
   return { region, name: cap(name), surname: cap(surname) };
 }
 
+// Instance demandée : paramètre ?instance=, sinon la dernière visitée (cookie), sinon labase
+const COOKIE = 'instance';
+function cookieInstance(req) {
+  const m = String(req.headers.cookie || '').match(/(?:^|;\s*)instance=([^;]*)/);
+  try { return m ? decodeURIComponent(m[1]) : null; } catch { return null; }
+}
+function instanceDe(req, url) {
+  const demande = url.searchParams.get('instance');
+  if (demande !== null) {
+    if (!(demande in INSTANCES)) throw Object.assign(new Error(`Instance inconnue : ${demande}`), { code: 404 });
+    return demande;
+  }
+  const c = cookieInstance(req);
+  return c in INSTANCES ? c : INSTANCE_DEFAUT;
+}
+const cookieDe = (nom) => `${COOKIE}=${encodeURIComponent(nom)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png',
@@ -260,16 +290,31 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
-    if (p === '/api/characters' && req.method === 'GET') return send(res, 200, view());
-    if (p === '/api/combattants' && req.method === 'GET') return send(res, 200, combattants());
+    // Pages des instances : /labase, /mana&mascara (sans barre finale) ; / mène à la dernière visitée
+    if (req.method === 'GET' && !p.startsWith('/api/')) {
+      let nom = null;
+      try { nom = decodeURIComponent(p.slice(1).replace(/\/$/, '')); } catch { /* adresse mal encodée */ }
+      if (p === '/') { res.writeHead(302, { Location: `/${instanceDe(req, url)}`, 'Cache-Control': 'no-store' }); return res.end(); }
+      if (nom in INSTANCES) {
+        if (p.endsWith('/')) { res.writeHead(301, { Location: `/${nom}` }); return res.end(); }
+        return fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (err, buf) =>
+          err ? send(res, 500, 'Page absente', 'text/plain')
+              : send(res, 200, buf, MIME['.html'], 'no-store', { 'Set-Cookie': cookieDe(nom) }));
+      }
+    }
+
+    const instance = p.startsWith('/api/') ? instanceDe(req, url) : null;
+    const characters = instance ? listes[instance] : [];
+    if (p === '/api/characters' && req.method === 'GET') return send(res, 200, view(instance));
+    if (p === '/api/combattants' && req.method === 'GET') return send(res, 200, combattants(instance));
 
     if (p === '/api/characters' && req.method === 'POST') {
       const c = parseCharacter(await readBody(req));
       if (characters.some((x) => keyOf(x) === keyOf(c))) return send(res, 409, { error: 'Déjà dans la liste.' });
       characters.push(c);
-      writeJson(LIST_FILE, characters);
+      enregistrer(instance);
       await refreshOne(c);
-      return send(res, 201, view());
+      return send(res, 201, view(instance));
     }
 
     let m = p.match(/^\/api\/characters\/([a-z]{2})\/([^/]+)(\/refresh)?$/);
@@ -277,20 +322,23 @@ const server = http.createServer(async (req, res) => {
       const key = `${m[1]}/${decodeURIComponent(m[2])}`;
       const c = characters.find((x) => keyOf(x) === key);
       if (!c) return send(res, 404, { error: 'Personnage absent de la liste.' });
-      if (m[3] && req.method === 'POST') { await refreshOne(c); return send(res, 200, view()); }
+      if (m[3] && req.method === 'POST') { await refreshOne(c); return send(res, 200, view(instance)); }
       if (!m[3] && req.method === 'DELETE') {
-        characters = characters.filter((x) => x !== c);
-        delete cache[key];
-        writeJson(LIST_FILE, characters);
-        writeJson(CACHE_FILE, cache);
-        return send(res, 200, view());
+        characters.splice(characters.indexOf(c), 1);
+        enregistrer(instance);
+        // La fiche en cache reste tant qu'une autre instance suit ce personnage
+        if (!Object.values(listes).some((l) => l.some((x) => keyOf(x) === key))) {
+          delete cache[key];
+          writeJson(CACHE_FILE, cache);
+        }
+        return send(res, 200, view(instance));
       }
     }
 
     if (p === '/api/refresh' && req.method === 'POST') {
-      refreshAll(); // en tâche de fond ; l'interface interroge /api/characters
+      refreshAll(instance); // en tâche de fond ; l'interface interroge /api/characters
       await new Promise((r) => setTimeout(r, 50));
-      return send(res, 202, view());
+      return send(res, 202, view(instance));
     }
 
     if (req.method === 'GET' && !p.startsWith('/api/')) {
@@ -300,13 +348,16 @@ const server = http.createServer(async (req, res) => {
       const ext = path.extname(file);
       // Les icônes ne changent pas : le navigateur les garde un jour.
       const cacheControl = ext === '.jpg' || ext === '.png' ? 'public, max-age=86400' : 'no-store';
+      // Une page ouverte avec ?instance= (lien « Simuler ») en fait l'instance courante pour ses appels à l'API
+      const demande = url.searchParams.get('instance');
+      const entetes = ext === '.html' && demande in INSTANCES ? { 'Set-Cookie': cookieDe(demande) } : {};
       return fs.readFile(file, (err, buf) =>
         err ? send(res, 404, 'Introuvable', 'text/plain')
-            : send(res, 200, buf, MIME[ext] || 'application/octet-stream', cacheControl));
+            : send(res, 200, buf, MIME[ext] || 'application/octet-stream', cacheControl, entetes));
     }
     send(res, 404, { error: 'Route inconnue' });
   } catch (e) {
-    send(res, 400, { error: e.message });
+    send(res, e.code || 400, { error: e.message });
   }
 });
 

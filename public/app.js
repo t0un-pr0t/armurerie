@@ -3,6 +3,9 @@
 const $ = (s) => document.querySelector(s);
 const list = $('#list');
 const POLL_MS = 60 * 1000;
+// Instance : chaque adresse (/labase, /mana&mascara) a sa propre liste de personnages
+const INSTANCE = (() => { try { return decodeURIComponent(location.pathname.slice(1).replace(/\/$/, '')); } catch { return ''; } })() || 'labase';
+const avecInstance = (url) => `${url}${url.includes('?') ? '&' : '?'}instance=${encodeURIComponent(INSTANCE)}`;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ago = (iso) => {
@@ -21,7 +24,7 @@ function showError(msg) {
 }
 
 async function api(method, url, body) {
-  const res = await fetch(url, {
+  const res = await fetch(avecInstance(url), {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
@@ -74,7 +77,7 @@ function card(c) {
   }).join('');
   const stale = c.status !== 'ok' ? `<div class="msg err">Dernière lecture en échec : ${esc(c.error)}</div>` : '';
   const sim = p && p.level
-    ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
+    ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
 
   const horde = p.faction === 'HORDE';
   // Grade JcJ devant le nom, comme en jeu : « Sergent Goliathe Latasse ».
@@ -108,8 +111,19 @@ function card(c) {
 }
 
 let state = null;
+// Sélecteur d'instance dans l'entête
+function renderInstances() {
+  const nav = $('#choix-instance');
+  if (!state?.instances || nav.dataset.fait) return;
+  nav.dataset.fait = '1';
+  nav.innerHTML = state.instances.map((n) => n === INSTANCE
+    ? `<span class="instance actuelle" aria-current="page">${esc(n)}</span>`
+    : `<a class="instance" href="/${esc(n)}">${esc(n)}</a>`).join('');
+  document.title = `Armurerie Forever · ${INSTANCE}`;
+}
 function render() {
   if (!state) return;
+  renderInstances();
   list.innerHTML = state.characters.length
     ? state.characters.map(card).join('')
     : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>';

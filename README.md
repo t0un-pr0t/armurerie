@@ -7,7 +7,7 @@ Gestionnaire web des personnages **WoW Forever**, alimenté par l'armurerie offi
 
     npm start            # ou : node server.js
 
-puis ouvrir http://localhost:3000. Aucune dépendance (Node ≥ 18).
+puis ouvrir http://localhost:3000 (redirige vers la dernière instance visitée, `/labase` par défaut). Aucune dépendance (Node ≥ 18).
 
 Variables d'environnement facultatives :
 
@@ -18,9 +18,21 @@ Variables d'environnement facultatives :
 | `REFRESH_MINUTES` | `15`    | intervalle de réactualisation automatique |
 | `LOCALE`          | `fr-fr` | langue des noms (classes, objets…)        |
 
+## Instances
+
+Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et `/mana&mascara`
+(sélecteur en haut de la page). Elles sont déclarées dans `INSTANCES` (`server.js`).
+
+- `labase` garde `data/characters.json` ; `mana&mascara` utilise `data/characters-mana-mascara.json`.
+- L'API prend l'instance en paramètre (`/api/characters?instance=mana%26mascara`). Sans paramètre,
+  elle prend la dernière instance ouverte (cookie `instance`), sinon `labase`. C'est ainsi que le simulateur
+  et le comparateur montrent les personnages de l'instance d'où l'on vient.
+- Le cache des fiches (`data/cache.json`) est commun. Un personnage présent dans les deux listes n'est lu
+  qu'une fois. Retiré d'une liste, il garde sa fiche tant que l'autre le suit.
+
 ## Fonctionnement
 
-- La liste des personnages est dans `data/characters.json` (modifiable depuis l'interface).
+- Chaque liste de personnages se modifie depuis l'interface.
 - Le serveur lit la page d'armurerie de chaque personnage, en extrait les données
   (`characterProfileInitialState`) et les met en cache dans `data/cache.json`.
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
@@ -80,7 +92,7 @@ Fonctionnement :
 - `/simulateur/comparateur.html` : comparateur d'objets. Deux objets saisis à la main remplacent tour à tour l'objet porté
   dans un emplacement (même conversion que le pré-BiS et le BiS, `Equipement.profilObjets`) ; la page montre la fiche
   obtenue et les victoires contre chaque spécialisation, avec les mêmes tirages pour les deux objets (`js/comparateur.js`).
-- Le bouton « Simuler » de chaque carte ouvre `/simulateur/?perso=<région>/<slug>`.
+- Le bouton « Simuler » de chaque carte ouvre `/simulateur/?perso=<région>/<slug>&instance=<instance>`.
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement et listes BiS, icônes du moteur).

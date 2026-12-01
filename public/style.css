@@ -91,6 +91,13 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .instances li b { font-weight: 600; color: var(--muted); }
 .instances li.done b { color: var(--q-uncommon); }
 
+/* Choix de l'instance (/labase, /mana&mascara) */
+.choix-instance { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: #0000002e; }
+.choix-instance .instance { padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.choix-instance a.instance:hover { color: var(--argent); background: #ffffff10; }
+.choix-instance a.instance:focus-visible { outline: 2px solid var(--argent); outline-offset: 1px; }
+.choix-instance .actuelle { color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); }
+
 /* Liens vers le simulateur de duel et la page BiS (public/simulateur) */
 .liens { display: flex; flex-wrap: wrap; gap: 8px; }
 .lien-sim { display: inline-flex; align-items: center; color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); text-decoration: none; font-weight: 600; border: 1px solid #f7f8fa; border-radius: 999px; padding: 6px 16px; font-size: 14px; box-shadow: 0 1px 0 #ffffff60 inset, 0 2px 6px #00000055; }
