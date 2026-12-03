@@ -75,6 +75,21 @@ function card(c) {
       ${i.icon ? `<img src="${esc(i.icon)}" alt="">` : ''}<span>${esc(i.name)}</span>
       <b>${d.count ?? 0}/${d.total ?? '?'}</b></li>`;
   }).join('');
+  // Champs de bataille : victoires et défaites par carte (Arathi, Goulet, Sombrelances…)
+  const bgs = p.battlegrounds || [];
+  const pct = (v, n) => (n ? Math.round((100 * v) / n) : 0);
+  const champs = bgs.map((b) => `<li class="${b.games ? '' : 'vide'}" title="${b.games} partie${b.games > 1 ? 's' : ''}">
+      <span>${esc(b.name)}</span>
+      <b><em class="v">${b.wins} V</em> · <em class="d">${b.losses} D</em></b>
+      <i class="taux" style="--p:${pct(b.wins, b.games)}%">${b.games ? `${pct(b.wins, b.games)} %` : '—'}</i></li>`).join('');
+  const totV = bgs.reduce((s, b) => s + b.wins, 0);
+  const totN = bgs.reduce((s, b) => s + b.games, 0);
+  // Pastille VH : le détail des champs de bataille s'affiche au survol (ou au focus, pour le clavier et le tactile)
+  const bulleChamps = champs ? `<div class="bulle-champs" role="tooltip">
+      <div class="label">Champs de bataille${totN ? ` · ${totV} V / ${totN - totV} D (${pct(totV, totN)} %)` : ''}</div>
+      <ul class="instances champs">${champs}</ul></div>` : '';
+  const vh = p.honorableKills || totN
+    ? `<span class="chip vh${champs ? ' avec-detail' : ''}"${champs ? ' tabindex="0"' : ''}>⚔ ${p.honorableKills ?? 0} VH${bulleChamps}</span>` : '';
   const stale = c.status !== 'ok' ? `<div class="msg err">Dernière lecture en échec : ${esc(c.error)}</div>` : '';
   const sim = p && p.level
     ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
@@ -98,9 +113,10 @@ function card(c) {
     </div>
     <div class="body">
       <div class="chips">
-        <span class="chip">❤ ${p.health ?? '—'}</span>
-        ${p.mana ? `<span class="chip">💧 ${p.mana}</span>` : ''}
-        ${p.honorableKills ? `<span class="chip vh">⚔ ${p.honorableKills} VH</span>` : ''}
+        <span class="chip pv">❤ ${p.health ?? '—'}</span>
+        ${p.mana ? `<span class="chip mana">💧 ${p.mana}</span>` : ''}
+        ${p.crit != null ? `<span class="chip crit" title="Chances de coup critique">✦ ${p.crit.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} % crit.</span>` : ''}
+        ${vh}
         ${specs}
       </div>
       ${profs ? `<div class="chips">${profs}</div>` : ''}

@@ -35,6 +35,11 @@ Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et
 - Chaque liste de personnages se modifie depuis l'interface.
 - Le serveur lit la page d'armurerie de chaque personnage, en extrait les données
   (`characterProfileInitialState`) et les met en cache dans `data/cache.json`.
+- Champs de bataille : victoires et défaites par carte (Bassin d'Arathi, Goulet des Chanteguerres,
+  Îles des Sombrelances), lues dans l'onglet JcJ (`…/character/<slug>/pvp.json`). L'armurerie ne liste que les
+  cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin. Le détail s'affiche au survol
+  de la pastille VH (ou au focus clavier / à l'appui sur mobile).
+- Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
 - Un personnage absent de l'armurerie (pas encore indexé, nom mal orthographié) est affiché
   « introuvable » et retenté à chaque passage.

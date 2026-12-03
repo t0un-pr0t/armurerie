@@ -110,6 +110,7 @@ function simplify(c) {
     ],
     health: stat('HEALTH'),
     mana: stat('MANA'),
+    crit: stat('CRITICALSTRIKE'), // % de coup critique (mêlée et distance)
     honorableKills: c.pvp?.honorableKills?.value,
     pvpRank: gradeJcj(c),
     gear,
@@ -137,6 +138,28 @@ function simplifyInstances(data) {
     })));
 }
 
+// Champs de bataille (onglet JcJ, pvp.json) : l'armurerie ne liste que ceux déjà joués.
+// Les trois de Forever sont toujours rendus, à zéro si besoin, dans cet ordre ; un autre éventuel suit.
+const CHAMPS = [
+  { cle: 'arathi', nom: "Bassin d'Arathi", re: /arathi/i },
+  { cle: 'goulet', nom: 'Goulet des Chanteguerres', re: /chanteguerre|warsong/i },
+  { cle: 'sombrelance', nom: 'Îles des Sombrelances', re: /sombrelance|darkspear/i },
+];
+function simplifyBattlegrounds(data) {
+  const lus = (data?.battlegrounds || []).map((b) => ({
+    name: b.name,
+    wins: b.winCount || 0,
+    losses: b.lossCount || 0,
+    games: b.games || (b.winCount || 0) + (b.lossCount || 0),
+  }));
+  const connus = CHAMPS.map(({ cle, nom, re }) => {
+    const b = lus.find((x) => re.test(x.name));
+    return { cle, ...(b || { name: nom, wins: 0, losses: 0, games: 0 }) };
+  });
+  const autres = lus.filter((x) => !CHAMPS.some(({ re }) => re.test(x.name))).map((b) => ({ cle: null, ...b }));
+  return [...connus, ...autres];
+}
+
 const armoryFetch = (url) => fetch(url, {
   headers: { 'User-Agent': 'Mozilla/5.0 (armurerie-forever)', 'Accept-Language': LOCALE },
   signal: AbortSignal.timeout(20000),
@@ -146,6 +169,12 @@ async function fetchInstances(c) {
   const res = await armoryFetch(`${armoryUrl(c)}/pve/raids.json`);
   if (!res.ok) throw new Error(`Donjons : HTTP ${res.status}`);
   return simplifyInstances(await res.json());
+}
+
+async function fetchBattlegrounds(c) {
+  const res = await armoryFetch(`${armoryUrl(c)}/pvp.json`);
+  if (!res.ok) throw new Error(`JcJ : HTTP ${res.status}`);
+  return simplifyBattlegrounds(await res.json());
 }
 
 async function fetchCharacter(c) {
@@ -180,6 +209,8 @@ async function refreshOne(c) {
     const profile = simplify(raw);
     // Un échec sur les donjons ne bloque pas la fiche : on garde la dernière liste connue.
     profile.instances = await fetchInstances(c).catch(() => prev.profile?.instances || []);
+    // Idem pour les champs de bataille (null tant qu'on ne les a jamais lus)
+    profile.battlegrounds = await fetchBattlegrounds(c).catch(() => prev.profile?.battlegrounds || null);
     cache[key] = { status: 'ok', fetchedAt: new Date().toISOString(), profile, combattant: combattantDe(c, raw) };
   } catch (e) {
     cache[key] = {

@@ -8,6 +8,9 @@
   --danger: #e0645a;
   --argent: #c9ced6;
   --sang: #d42a2a; --sang-fonce: #7a0a0a;
+  --vie: #3ec43e; --vie-fonce: #1d5c1d;
+  --mana: #4a8ff0; --mana-fonce: #1d3f78;
+  --crit: #b56cf5; --crit-fonce: #4e2378;
   --q-poor: #9d9d9d; --q-common: #ffffff; --q-uncommon: #1eff00;
   --q-rare: #0070dd; --q-epic: #a335ee; --q-legendary: #ff8000;
 }
@@ -62,6 +65,9 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .chip img { width: 16px; height: 16px; border-radius: 3px; }
 .chip.fini { background: var(--gold); border-color: var(--gold); color: var(--bg); font-weight: 600; }
 .chip.vh { color: var(--sang); border-color: var(--sang-fonce); font-weight: 600; }
+.chip.pv { color: var(--vie); border-color: var(--vie-fonce); font-weight: 600; }
+.chip.mana { color: var(--mana); border-color: var(--mana-fonce); font-weight: 600; }
+.chip.crit { color: var(--crit); border-color: var(--crit-fonce); font-weight: 600; }
 .gear { display: flex; flex-wrap: wrap; gap: 4px; }
 .gear a { display: block; width: 36px; height: 36px; border: 2px solid var(--q-common); border-radius: 5px; background: #000 center/cover; }
 .gear a.POOR { border-color: var(--q-poor); } .gear a.UNCOMMON { border-color: var(--q-uncommon); }
@@ -165,3 +171,20 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .traversees .lignes .etat { color: var(--muted); }
 .traversees.fige .vagues path, .traversees.fige .maelstrom > g { animation: none; }
 @media (prefers-reduced-motion: reduce) { .traversees .vagues path, .traversees .maelstrom > g { animation: none; } }
+
+/* Champs de bataille : V / D et taux de victoire par carte, dans une bulle au survol de la pastille VH.
+   La carte coupe ce qui dépasse (overflow: hidden) : la bulle prend la largeur de la rangée de pastilles. */
+.chips:has(.avec-detail) { position: relative; }
+.chip.vh.avec-detail { cursor: help; }
+.chip.vh.avec-detail:focus-visible { outline: 2px solid var(--sang); outline-offset: 1px; }
+.bulle-champs { display: none; position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+  box-shadow: 0 8px 24px #000a; color: var(--text); font-weight: 400; font-size: 13px; cursor: default; }
+.chip.vh:hover .bulle-champs, .chip.vh:focus-within .bulle-champs { display: block; }
+.champs li { cursor: default; }
+.champs li.vide { opacity: .5; }
+.champs li b em { font-style: normal; }
+.champs li b .v { color: var(--q-uncommon); }
+.champs li b .d { color: var(--danger); }
+.champs li .taux { font-style: normal; font-size: 12px; min-width: 42px; text-align: right; padding: 0 4px; border-radius: 3px;
+  background: linear-gradient(90deg, #1eff0033 var(--p), transparent var(--p)); }
