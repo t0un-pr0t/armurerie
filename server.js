@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { convertirCombattant, cleEmplacement } = require('./combattant.js');
 const Equipement = require('./public/simulateur/js/equipement.js');
+const Hv = require('./hv.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -288,6 +289,15 @@ function ameliorationsDe(entree) {
 }
 
 
+// Suivi des prix de l'hôtel des ventes (hv.js) : une liste d'objets par instance, dans data/hv.json.
+const suiviHv = Hv.creerSuivi({ dossier: DATA_DIR, readJson, writeJson });
+// L'hôtel des ventes suivi est celui de la faction de la plupart des personnages de l'instance (Alliance à défaut).
+function factionDe(nom) {
+  const f = listes[nom].map((c) => cache[keyOf(c)]?.profile?.faction);
+  return f.filter((x) => x === 'HORDE').length > f.filter((x) => x === 'ALLIANCE').length ? 'HORDE' : 'ALLIANCE';
+}
+const majHv = () => suiviHv.cycle(Object.keys(INSTANCES).map((n) => [n, factionDe(n)]));
+
 // Les personnages d'une instance au format du simulateur générique.
 function combattants(nom) {
   return {
@@ -400,6 +410,18 @@ const server = http.createServer(async (req, res) => {
       return send(res, 202, view(instance));
     }
 
+    // Hôtel des ventes : prix des objets suivis, ajout (numéro, lien Wowhead ou Umbral, nom anglais), retrait
+    if (p === '/api/hv' && req.method === 'GET') return send(res, 200, suiviHv.vue(instance, factionDe(instance)));
+    if (p === '/api/hv' && req.method === 'POST') {
+      await suiviHv.ajouter(instance, (await readBody(req))?.objet, factionDe(instance));
+      return send(res, 201, suiviHv.vue(instance, factionDe(instance)));
+    }
+    m = p.match(/^\/api\/hv\/(\d+)$/);
+    if (m && req.method === 'DELETE') {
+      if (!suiviHv.retirer(instance, Number(m[1]))) return send(res, 404, { error: "Cet objet n'est pas suivi." });
+      return send(res, 200, suiviHv.vue(instance, factionDe(instance)));
+    }
+
     if (req.method === 'GET' && !p.startsWith('/api/')) {
       if (p === '/simulateur') { res.writeHead(301, { Location: '/simulateur/' + url.search }); return res.end(); }
       const file = path.join(PUBLIC_DIR, p.endsWith('/') ? path.normalize(p) + 'index.html' : path.normalize(p));
@@ -416,7 +438,8 @@ const server = http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'Route inconnue' });
   } catch (e) {
-    send(res, e.code || 400, { error: e.message });
+    // e.code n'est un statut HTTP que pour nos erreurs (des erreurs système portent un code texte)
+    send(res, Number.isInteger(e.code) && e.code >= 400 && e.code < 600 ? e.code : 400, { error: e.message });
   }
 });
 
@@ -424,4 +447,7 @@ server.listen(PORT, HOST, () => {
   console.log(`Armurerie Forever : http://localhost:${PORT} (réactualisation toutes les ${REFRESH_MINUTES} min)`);
   refreshAll();
   setInterval(refreshAll, REFRESH_MINUTES * 60 * 1000);
+  // Prix de l'hôtel des ventes : publications vérifiées toutes les 10 min, chaque objet relu une fois par publication
+  majHv();
+  setInterval(majHv, 10 * 60 * 1000);
 });

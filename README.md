@@ -56,6 +56,28 @@ Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et
 - Un personnage absent de l'armurerie (pas encore indexé, nom mal orthographié) est affiché
   « introuvable » et retenté à chaque passage.
 
+## Hôtel des ventes
+
+Sous les personnages (lien « Hôtel des ventes » de l'entête), un tableau suit le prix d'objets choisis.
+Chaque instance a sa liste (`data/hv.json`, 25 objets au plus) ; une liste neuve commence avec l'Essence d'eau.
+
+- **Ajout** : numéro d'objet (`7080`), lien d'une page d'objet Wowhead ou Umbral Market, ou nom anglais exact
+  (`Essence of Water`). La recherche par nom ne connaît que les noms anglais des objets en vente en ce moment ;
+  pour un nom français, coller le lien Wowhead. ✕ retire l'objet.
+- **Colonnes** : valeur marchande actuelle (moyenne des 15 % d'unités les moins chères) et prix unitaire le plus bas ;
+  moyenne de la valeur marchande sur 4 h, 24 h, 48 h et 96 h (un relevé par heure), avec l'écart du prix actuel
+  (▲ au-dessus, ▼ au-dessous) ; courbe des 96 dernières heures, lisible au survol ou au clavier (flèches, Début, Fin).
+- **Hôtel des ventes** : UE, royaumes Normal, faction de la plupart des personnages de l'instance (Alliance à défaut).
+- **Source** : [Umbral Market](https://umbralmarket.com/forever), API gratuite et sans clé (historique horaire sur 7 jours).
+  Noms français et icônes : Wowhead. Toutes les 10 min, le serveur regarde si Blizzard a publié un nouvel état de
+  l'hôtel des ventes (environ une fois par heure) ; il ne relit alors que l'historique de chaque objet suivi (`hv.js`,
+  cache dans `data/hv-cache.json`).
+- **Conditions d'Umbral**, à respecter : lien « Data by Umbral Market » visible, noms d'objets liés à leur page Umbral,
+  requêtes une à une et espacées avec un User-Agent qui nomme l'outil, pause en cas de HTTP 429, ni revente ni
+  republication des données.
+- API : `GET /api/hv`, `POST /api/hv` (`{ "objet": "7080" }`), `DELETE /api/hv/<numéro>` ; avec `?instance=`, comme
+  les personnages.
+
 ## Simulateur
 
 `/simulateur/` (dossier `public/simulateur`) : tout personnage de l'armurerie, de n'importe quelle classe,
@@ -114,7 +136,8 @@ Fonctionnement :
 - Le bouton « Simuler » de chaque carte ouvre `/simulateur/?perso=<région>/<slug>&instance=<instance>`.
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
-de `tests/fixtures/`, paliers d'équipement, listes BiS et objets à améliorer, icônes du moteur).
+de `tests/fixtures/`, paliers d'équipement, listes BiS et objets à améliorer, icônes du moteur, suivi de l'hôtel
+des ventes avec un faux Umbral Market).
 
 ## Déploiement
 
