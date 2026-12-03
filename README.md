@@ -40,6 +40,11 @@ Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et
   cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin. Le détail s'affiche au survol
   de la pastille VH (ou au focus clavier / à l'appui sur mobile).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
+- « ! » jaune sur un objet porté : il vaut 80 % ou moins du pré-BiS de son emplacement au niveau du personnage
+  (valeur pour la spé, comme dans le simulateur ; `Equipement.aAmeliorer`). Au survol, ou au focus du « ! »,
+  une bulle propose ce pré-BiS (jamais le BiS) avec sa source. Bijoux et reliques ne sont pas évalués ; les deux
+  anneaux sont appariés par valeur ; une arme à deux mains est comparée à l'ensemble une main et main gauche, et
+  inversement. Le serveur fait le calcul à chaque lecture de fiche, avec les listes de `public/simulateur/data/bis`.
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
 - Un personnage absent de l'armurerie (pas encore indexé, nom mal orthographié) est affiché
   « introuvable » et retenté à chaque passage.
@@ -100,7 +105,7 @@ Fonctionnement :
 - Le bouton « Simuler » de chaque carte ouvre `/simulateur/?perso=<région>/<slug>&instance=<instance>`.
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
-de `tests/fixtures/`, paliers d'équipement et listes BiS, icônes du moteur).
+de `tests/fixtures/`, paliers d'équipement, listes BiS et objets à améliorer, icônes du moteur).
 
 ## Déploiement
 

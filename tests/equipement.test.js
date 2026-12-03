@@ -103,6 +103,41 @@ test('profilObjets : le druide rééquipé change de stats, le profil d\'origine
   assert.ok(E.valeurObjet({ stats: { ATTACK_POWER: 18 } }, ohm) > 5);
 });
 
+test('aAmeliorer : objets à 80 % ou moins du pré-BiS de leur emplacement, ni bijoux ni reliques', () => {
+  const c = E.choixBis(ohm, bis('druide'));
+  const am = E.aAmeliorer(ohm, c);
+  const porte = new Map(ohm.equipement.map((o) => [o.emplacement, o]));
+  assert.ok(am.length > 0, 'le druide a des objets à améliorer');
+  for (const a of am) {
+    assert.ok(a.ratio <= E.SEUIL_AMELIORATION, `${a.emplacement} : ${a.ratio}`);
+    assert.strictEqual(a.objet, porte.get(a.emplacement).nom);
+    assert.ok(!E.GARDES.includes(porte.get(a.emplacement).type), `${a.emplacement} : bijou ou relique signalé`);
+    assert.ok(a.pre.length && a.pre.every((x) => x.id && x.nom), `${a.emplacement} : rien de proposé`);
+  }
+  // Un emplacement simple propose son pré-BiS
+  for (const a of am.filter((x) => !/Finger|weapon|offHand/.test(x.emplacement))) assert.strictEqual(a.pre[0].id, c.pre[a.emplacement].objet.id);
+  // Seuil 0 : seulement ce qui ne vaut rien pour la spé (la canne à pêche) ; seuil 1 : au moins autant d'objets
+  assert.deepStrictEqual(E.aAmeliorer(ohm, c, 0).map((a) => a.emplacement), ['weapon']);
+  assert.ok(E.aAmeliorer(ohm, c, 1).length >= am.length);
+
+  // Anneaux : celui qui est déjà un pré-BiS, à n'importe quel doigt, n'est pas signalé ; l'autre reçoit l'anneau restant
+  const anneau = (x) => x.objet.id;
+  const p = { ...ohm, equipement: [...ohm.equipement.filter((o) => !/Finger/.test(o.emplacement)),
+    { ...c.pre.leftFinger.objet, emplacement: 'rightFinger' }, { emplacement: 'leftFinger', nom: 'Anneau de cuivre', type: 'FINGER', stats: {} }] };
+  assert.deepStrictEqual(E.aAmeliorer(p, c).filter((a) => /Finger/.test(a.emplacement)).map((a) => [a.emplacement, a.pre[0].id]),
+    [['leftFinger', anneau(c.pre.rightFinger)]]);
+
+  // Armes : deux mains portée contre une main et bouclier du pré-BiS du tank, comparées ensemble, signalées sur l'arme
+  const tank = { classe: 'guerrier', spec: 'protection', niveau: 60, faction: 'Alliance',
+    equipement: [{ emplacement: 'weapon', nom: 'Gourdin', type: 'TWOHWEAPON', stats: {}, arme: { min: 10, max: 20, vitesse: 3, dps: 5 } }] };
+  const ct = E.choixBis(tank, bis('guerrier'));
+  assert.deepStrictEqual(E.aAmeliorer(tank, ct).map((a) => [a.emplacement, a.pre.map((x) => x.id)]),
+    [['weapon', [ct.pre.weapon.objet.id, ct.pre.offHand.objet.id]]]);
+  // Sans liste pour la classe ni objets lus : rien
+  assert.deepStrictEqual(E.aAmeliorer(ohm, null), []);
+  assert.deepStrictEqual(E.aAmeliorer({ classe: 'druide' }, c), []);
+});
+
 test('pourcentages : seules les phrases « augmente vos chances » comptent', () => {
   assert.deepStrictEqual(pourcentages(['Équipé : augmente vos chances d\'infliger un coup critique de 1 %.']), { crit: 1 });
   assert.strictEqual(pourcentages(['Équipé : réduit les chances de toucher des effets de silence de 4 %.']), undefined);

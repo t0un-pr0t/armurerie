@@ -6,6 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { convertirCombattant } = require('./combattant.js');
+const Equipement = require('./public/simulateur/js/equipement.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -254,10 +255,36 @@ function view(nom) {
       armoryUrl: armoryUrl(c),
       refreshing: refreshing.has(keyOf(c)),
       ...sansCombattant(cache[keyOf(c)] || { status: 'pending' }),
+      ameliorations: ameliorationsDe(cache[keyOf(c)]),
     })),
   };
 }
 const sansCombattant = ({ druide, combattant, ...reste }) => reste;
+
+// Objets portés nettement en dessous du pré-BiS de leur emplacement, au niveau du personnage (« ! » jaune
+// sur la carte) : { <emplacement>: { objet, ratio, pre: [objets proposés] } }, ou null sans liste pour la classe.
+// Listes de public/simulateur/data/bis (outils/bis.js), lues une fois ; calcul refait à chaque nouvelle lecture de fiche.
+const BIS_DIR = path.join(PUBLIC_DIR, 'simulateur', 'data', 'bis');
+const listesBis = {};
+const donneesBis = (classe) => {
+  if (!/^[a-z]+$/.test(classe || '')) return null;
+  if (!(classe in listesBis)) listesBis[classe] = readJson(path.join(BIS_DIR, `${classe}.json`), null);
+  return listesBis[classe];
+};
+const memoAmeliorations = new WeakMap(); // entrée du cache -> résultat
+function ameliorationsDe(entree) {
+  const p = entree?.combattant;
+  if (!p) return null;
+  if (!memoAmeliorations.has(entree)) {
+    let r = null;
+    try {
+      const choix = Equipement.choixBis(p, donneesBis(p.classe));
+      if (choix) r = Object.fromEntries(Equipement.aAmeliorer(p, choix).map(({ emplacement, ...x }) => [emplacement, x]));
+    } catch (e) { console.error(`Améliorations : ${p.cle} (${e.message})`); }
+    memoAmeliorations.set(entree, r);
+  }
+  return memoAmeliorations.get(entree);
+}
 
 
 // Les personnages d'une instance au format du simulateur générique.

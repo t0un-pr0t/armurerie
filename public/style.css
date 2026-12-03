@@ -11,6 +11,7 @@
   --vie: #3ec43e; --vie-fonce: #1d5c1d;
   --mana: #4a8ff0; --mana-fonce: #1d3f78;
   --crit: #b56cf5; --crit-fonce: #4e2378;
+  --quete: #ffd100;
   --q-poor: #9d9d9d; --q-common: #ffffff; --q-uncommon: #1eff00;
   --q-rare: #0070dd; --q-epic: #a335ee; --q-legendary: #ff8000;
 }
@@ -30,7 +31,9 @@ button:disabled { opacity: .5; cursor: progress; }
 
 main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; padding: 20px; }
 /* --cls : couleur de la classe du personnage (contour, lueur, nom). */
-.card { --cls: var(--line); background: var(--panel); border: 2px solid var(--cls); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+/* Pas d'overflow: hidden : les bulles (champs de bataille, améliorations) peuvent déborder de la carte.
+   min-width: 0 garde la carte à la largeur de sa colonne, comme le faisait l'overflow. */
+.card { --cls: var(--line); background: var(--panel); border: 2px solid var(--cls); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; }
 .card[class*="cls-"]:not(.cls-) {
   box-shadow: 0 0 22px -8px var(--cls);
   background: linear-gradient(180deg, color-mix(in srgb, var(--cls) 16%, var(--panel)) 0, var(--panel) 120px);
@@ -69,10 +72,10 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .chip.mana { color: var(--mana); border-color: var(--mana-fonce); font-weight: 600; }
 .chip.crit { color: var(--crit); border-color: var(--crit-fonce); font-weight: 600; }
 .gear { display: flex; flex-wrap: wrap; gap: 4px; }
-.gear a { display: block; width: 36px; height: 36px; border: 2px solid var(--q-common); border-radius: 5px; background: #000 center/cover; }
-.gear a.POOR { border-color: var(--q-poor); } .gear a.UNCOMMON { border-color: var(--q-uncommon); }
-.gear a.RARE { border-color: var(--q-rare); } .gear a.EPIC { border-color: var(--q-epic); }
-.gear a.LEGENDARY { border-color: var(--q-legendary); }
+.gear .icone { display: block; width: 36px; height: 36px; border: 2px solid var(--q-common); border-radius: 5px; background: #000 center/cover; }
+.gear .icone.POOR { border-color: var(--q-poor); } .gear .icone.UNCOMMON { border-color: var(--q-uncommon); }
+.gear .icone.RARE { border-color: var(--q-rare); } .gear .icone.EPIC { border-color: var(--q-epic); }
+.gear .icone.LEGENDARY { border-color: var(--q-legendary); }
 .foot { margin-top: auto; display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .foot .grow { flex: 1; }
 .foot button { padding: 3px 8px; font-size: 12px; }
@@ -172,8 +175,8 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .traversees.fige .vagues path, .traversees.fige .maelstrom > g { animation: none; }
 @media (prefers-reduced-motion: reduce) { .traversees .vagues path, .traversees .maelstrom > g { animation: none; } }
 
-/* Champs de bataille : V / D et taux de victoire par carte, dans une bulle au survol de la pastille VH.
-   La carte coupe ce qui dépasse (overflow: hidden) : la bulle prend la largeur de la rangée de pastilles. */
+/* Champs de bataille : V / D et taux de victoire par carte, dans une bulle au survol de la pastille VH,
+   de la largeur de la rangée de pastilles. */
 .chips:has(.avec-detail) { position: relative; }
 .chip.vh.avec-detail { cursor: help; }
 .chip.vh.avec-detail:focus-visible { outline: 2px solid var(--sang); outline-offset: 1px; }
@@ -188,3 +191,34 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .champs li b .d { color: var(--danger); }
 .champs li .taux { font-style: normal; font-size: 12px; min-width: 42px; text-align: right; padding: 0 4px; border-radius: 3px;
   background: linear-gradient(90deg, #1eff0033 var(--p), transparent var(--p)); }
+
+/* Objet à améliorer : « ! » jaune dans le coin de l'icône quand le pré-BiS du niveau vaut nettement mieux.
+   La bulle (survol de l'objet, ou focus du « ! » au clavier et au toucher) s'ouvre au-dessus de l'équipement,
+   sur toute sa largeur ; elle déborde de la carte si la place manque (personnage sans métier). */
+.gear { position: relative; }
+.gear .piece { display: grid; }
+.gear .piece > .icone, .gear .piece > .ameliorer { grid-area: 1 / 1; }
+.gear .ameliorer { justify-self: end; align-self: start; margin: -6px -6px 0 0; position: relative; z-index: 1;
+  width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--quete); background: #1d1600;
+  color: var(--quete); font: 900 12px/14px system-ui, sans-serif; text-align: center; cursor: help; box-shadow: 0 0 4px #000; }
+.gear .ameliorer:hover { border-color: var(--quete); }
+.gear .ameliorer::before { content: ''; position: absolute; inset: -6px; } /* zone de toucher élargie */
+.gear .ameliorer:focus-visible { outline: 2px solid var(--quete); outline-offset: 1px; }
+.bulle-objet { visibility: hidden; opacity: 0; position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 0; right: 0;
+  padding: 8px 10px; border: 1px solid #6b5a1e; border-radius: 8px; background: var(--panel);
+  box-shadow: 0 8px 24px #000a; font-size: 13px;
+  /* fermeture retardée : le temps d'aller cliquer le lien de la bulle */
+  transition: opacity .15s ease .25s, visibility 0s linear .4s; }
+.gear .piece:hover .bulle-objet, .gear .piece:focus-within .bulle-objet { visibility: visible; opacity: 1; z-index: 6; transition-delay: 0s; }
+/* une bulle à la fois : celle de l'objet quitté s'efface dès qu'on en survole un autre */
+.gear:has(.piece:hover) .piece:not(:hover):not(:focus-within) .bulle-objet { visibility: hidden; opacity: 0; transition: none; }
+.bulle-objet .label { color: var(--quete); }
+.bulle-objet p { margin: 0 0 6px; color: var(--muted); }
+.bulle-objet p b { color: var(--text); font-weight: 600; }
+.bulle-objet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bulle-objet li a { display: flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; color: var(--q-common); }
+.bulle-objet li a:hover span { text-decoration: underline; }
+.bulle-objet li a.UNCOMMON { color: var(--q-uncommon); } .bulle-objet li a.RARE { color: #3d9bff; }
+.bulle-objet li a.EPIC { color: #b96cf5; } .bulle-objet li a.POOR { color: var(--q-poor); }
+.bulle-objet li img { width: 24px; height: 24px; border-radius: 4px; flex: none; }
+.bulle-objet li small { display: block; margin: 2px 0 0 32px; color: var(--muted); font-size: 12px; }

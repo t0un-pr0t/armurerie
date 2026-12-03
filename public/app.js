@@ -62,10 +62,30 @@ function card(c) {
       const fini = (x.skill ?? 0) >= 300;
       return `<span class="chip${fini ? ' fini' : ''}"${fini ? ' title="Métier terminé"' : ''}><img src="${esc(x.icon)}" alt="">${esc(x.name)} ${x.skill ?? 0}/${x.max ?? '?'}</span>`;
     }).join('');
-  const gear = p.gear
-    .map((g) => `<a class="${esc(g.quality)}" style="background-image:url('${esc(g.icon)}')"
-      href="https://www.wowhead.com/forever/item=${g.id}" target="_blank" rel="noopener"
-      title="${esc(g.slotName)} : ${esc(g.name)}"></a>`).join('');
+  // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le pré-BiS de son emplacement au niveau
+  // du personnage (calcul du serveur, Equipement.aAmeliorer). La bulle propose ce pré-BiS, pas le BiS.
+  const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
+  const propose = (x) => {
+    const quoi = [x.source.replace(/\s*Classic\s*$/, ''), x.niveauRequis ? `niveau ${x.niveauRequis}` : '',
+      x.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
+    return `<li><a class="${esc(x.qualite)}" href="${wowhead(x.id)}" target="_blank" rel="noopener">${x.icone
+      ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${esc(quoi)}</small>` : ''}</li>`;
+  };
+  const gear = p.gear.map((g) => {
+    const icone = (attr) => `<a class="icone ${esc(g.quality)}" style="background-image:url('${esc(g.icon)}')"
+      href="${wowhead(g.id)}" target="_blank" rel="noopener" ${attr}></a>`;
+    const a = c.ameliorations?.[g.slot];
+    if (!a) return icone(`title="${esc(g.slotName)} : ${esc(g.name)}"`);
+    const taux = `${Math.round(a.ratio * 100)} %`;
+    const id = `amelioration-${c.key}-${g.slot}`.replace(/[^\w-]/g, '-');
+    return `<span class="piece">${icone(`aria-label="${esc(`${g.slotName} : ${g.name}`)}"`)}<button type="button" class="ameliorer"
+        aria-label="Amélioration possible" aria-describedby="${id}">!</button>
+      <div class="bulle-objet" role="tooltip" id="${id}">
+        <div class="label">Amélioration possible · ${esc(g.slotName)}</div>
+        <p><b>${esc(g.name)}</b> vaut ${taux} du pré-BiS du niveau ${p.level} pour sa spécialisation.
+          Pré-BiS (hors donjon et raid) :</p>
+        <ul>${a.pre.map(propose).join('')}</ul></div></span>`;
+  }).join('');
   const instances = (p.instances || []).map((i) => {
     const d = i.difficulties[0] || {};
     const done = d.total > 0 && d.count >= d.total;

@@ -550,9 +550,68 @@
     return { lignes, horsDonjon: vp ? v / vp : null, donjon: vb ? v / vb : null, reel: true, choix };
   }
 
+  // Les objets portés qui valent nettement moins que le pré-BiS de leur emplacement, au niveau du personnage
+  // (page d'accueil : « ! » jaune sur l'objet) : valeur pour la spé ≤ seuil × celle du pré-BiS, soit 20 % de moins
+  // par défaut. Bijoux et reliques sont laissés de côté (leurs effets ne sont pas évalués), comme les emplacements vides.
+  // Les deux anneaux sont appariés du meilleur au meilleur, quel que soit le doigt, après avoir mis de côté celui
+  // qui est déjà le pré-BiS ; les armes sont comparées en ensemble quand le porté et le pré-BiS n'ont pas la même
+  // forme (deux mains contre une main et main gauche), et signalées sur l'arme principale.
+  const SEUIL_AMELIORATION = 0.8;
+  const memeObjet = (o, x) => (o.id != null && o.id === x.id) || (!!o.nom && o.nom === x.nom);
+  function aAmeliorer(p, choix, seuil = SEUIL_AMELIORATION) {
+    if (!Array.isArray(p.equipement) || !choix) return [];
+    const w = poids(p);
+    const val = (o) => valeurObjet(o, p, w);
+    const porte = new Map(p.equipement.map((o) => [o.emplacement, o]));
+    const pre = choix.pre;
+    const garde = (o) => GARDES.includes(o.type);
+    const res = [];
+    const comparer = (emp, portes, candidats) => {
+      const vp = candidats.reduce((s, c) => s + c.valeur, 0);
+      if (!(vp > 0)) return;
+      const ratio = portes.reduce((s, o) => s + val(o), 0) / vp;
+      if (ratio > seuil) return;
+      res.push({
+        emplacement: emp, objet: porte.get(emp).nom, ratio,
+        pre: candidats.map((c) => ({
+          id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
+          niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', classic: !!c.classic,
+        })),
+      });
+    };
+    for (const emp of ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hand', 'waist', 'leg', 'foot', 'ranged']) {
+      const o = porte.get(emp), c = pre[emp];
+      if (o && c && !garde(o) && !garde(c.objet)) comparer(emp, [o], [c]);
+    }
+    // Anneaux
+    const libres = ['leftFinger', 'rightFinger'].map((e) => pre[e]).filter(Boolean).sort((a, b) => b.valeur - a.valeur);
+    const anneaux = [];
+    for (const emp of ['leftFinger', 'rightFinger']) {
+      const o = porte.get(emp);
+      if (!o) continue;
+      const i = libres.findIndex((c) => memeObjet(o, c.objet));
+      if (i >= 0) libres.splice(i, 1);
+      else anneaux.push({ emp, o, v: val(o) });
+    }
+    anneaux.sort((a, b) => b.v - a.v).forEach((a, i) => { if (libres[i]) comparer(a.emp, [a.o], [libres[i]]); });
+    // Armes
+    const main = porte.get('weapon'), gauche = porte.get('offHand');
+    const pm = pre.weapon, pg = pre.offHand;
+    const deuxMains = (o) => o.type === 'TWOHWEAPON';
+    if (main && pm) {
+      if (deuxMains(main) === deuxMains(pm.objet)) {
+        comparer('weapon', [main], [pm]);
+        if (gauche && pg && !garde(gauche)) comparer('offHand', [gauche], [pg]);
+      } else {
+        comparer('weapon', [main, gauche].filter((o) => o && !garde(o)), [pm, pg].filter(Boolean));
+      }
+    }
+    return res;
+  }
+
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, profilObjets, analyserBis, valeurObjet, poids, iconeObjet,
+    choixBis, profilObjets, analyserBis, valeurObjet, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION,
   };
   racine.Equipement = Equipement;
   if (typeof module !== 'undefined' && module.exports) module.exports = Equipement;
