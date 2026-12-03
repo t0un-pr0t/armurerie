@@ -54,7 +54,7 @@ test('sans équipement lu, pas d\'analyse ni de palier', () => {
 
 // ------------------------------------------------------------ listes BiS réelles (data/bis/<classe>.json, outils/bis.js)
 const bis = (c) => require(`../public/simulateur/data/bis/${c}.json`);
-const { pourcentages } = require('../combattant.js');
+const { pourcentages, equipement } = require('../combattant.js');
 
 test('listes BiS : toutes les classes, toutes les spés, toutes les tranches, chaque objet décrit', () => {
   for (const c of ['guerrier', 'paladin', 'chasseur', 'voleur', 'pretre', 'chaman', 'mage', 'demoniste', 'druide']) {
@@ -103,7 +103,44 @@ test('profilObjets : le druide rééquipé change de stats, le profil d\'origine
   assert.ok(E.valeurObjet({ stats: { ATTACK_POWER: 18 } }, ohm) > 5);
 });
 
-test('aAmeliorer : objets à 80 % ou moins du pré-BiS de leur emplacement, ni bijoux ni reliques', () => {
+test('choixBis : l\'objet accessible exclut raids et réputations Révéré ou Exalté, garde les donjons de la tranche et de la faction', () => {
+  // Un casque par source, du plus fort au plus faible
+  const objets = {}, lignes = [];
+  const casque = (id, force, source, donjon = false, raid = false) => {
+    objets[id] = { id, nom: `Casque ${id}`, type: 'HEAD', niveauRequis: 10, stats: { STRENGTH: force } };
+    lignes.push({ slot: 'head', a: { id, source, donjon, raid } });
+  };
+  casque(1, 50, 'Ragnaros, Molten Core', true, true);
+  casque(2, 45, 'Timbermaw Hold Exalted, vendor in Felwood');
+  casque(3, 40, 'League of Arathor Revered, vendor in Refuge Pointe, Arathi Highlands');
+  casque(4, 35, 'Alterac Valley, Dungeon drop', true);
+  casque(5, 30, "Zul'Farrak: Chief Ukorz Sandscalp", true);
+  casque(6, 20, 'Drops in Deadmines Classic', true);
+  casque(7, 17, 'Ravenholdt Honored, vendor in Alterac Mountains');
+  casque(8, 15, 'Quest: The Kirin Tor, City of Dalaran', true);
+  casque(9, 10, 'Quest: The Defias Brotherhood');
+  const d = { specs: { armes: { tranches: Object.fromEntries(E.TRANCHES.map((t) => [t, t === 60 ? lignes : []])), montee: {} } }, objets };
+  const choix = (niveau, faction) => E.choixBis({ classe: 'guerrier', spec: 'armes', niveau, faction }, d);
+  const tete = (niveau, faction, palier = 'accessible') => choix(niveau, faction)[palier].head.objet.id;
+  assert.strictEqual(tete(60, 'Alliance'), 5, 'niveau 60 : Zul\'Farrak, pas le raid, l\'Exalté, le Révéré ni la vallée d\'Alterac');
+  assert.strictEqual(tete(35, 'Alliance'), 6, 'tranche 30-39 : Zul\'Farrak (butin dès 40) écarté, les Mortemines gardées');
+  assert.strictEqual(tete(35, 'Horde'), 7, 'les Mortemines ne comptent que pour l\'Alliance ; Honoré reste permis');
+  assert.strictEqual(choix(35, 'Horde').tranche, 39);
+  // Le pré-BiS et le BiS ne changent pas : réputations Exalté comprises, le raid pour le BiS
+  assert.strictEqual(tete(60, 'Alliance', 'pre'), 2);
+  assert.strictEqual(tete(60, 'Alliance', 'bis'), 1);
+
+  // Listes réelles : jamais de raid, de haut rang JcJ ni de réputation Révéré ou Exalté ; des donjons quand la tranche les permet
+  for (const [classe, spec, niveau, faction] of [['druide', 'farouche', 36, 'Alliance'], ['mage', 'givre', 29, 'Horde'], ['guerrier', 'protection', 60, 'Alliance'], ['pretre', 'sacre', 48, 'Horde']]) {
+    const c = E.choixBis({ classe, spec, niveau, faction }, bis(classe));
+    const acc = Object.values(c.accessible).filter(Boolean);
+    assert.ok(acc.length >= 12, `${classe} : ${acc.length} emplacements`);
+    for (const x of acc) assert.ok(!x.raid && !(x.rang > 6) && !/\b(?:Revered|Exalted)\b/.test(x.source), `${classe} : ${x.objet.nom} (${x.source})`);
+    if (niveau >= 29) assert.ok(acc.some((x) => x.donjon), `${classe} niveau ${niveau} : aucun objet de donjon`);
+  }
+});
+
+test('aAmeliorer : objets à 80 % ou moins du meilleur objet accessible de leur emplacement, ni bijoux ni reliques', () => {
   const c = E.choixBis(ohm, bis('druide'));
   const am = E.aAmeliorer(ohm, c);
   const porte = new Map(ohm.equipement.map((o) => [o.emplacement, o]));
@@ -111,28 +148,42 @@ test('aAmeliorer : objets à 80 % ou moins du pré-BiS de leur emplacement, ni b
   for (const a of am) {
     assert.ok(a.ratio <= E.SEUIL_AMELIORATION, `${a.emplacement} : ${a.ratio}`);
     assert.strictEqual(a.objet, porte.get(a.emplacement).nom);
+    assert.strictEqual(a.tranche, c.tranche);
     assert.ok(!E.GARDES.includes(porte.get(a.emplacement).type), `${a.emplacement} : bijou ou relique signalé`);
-    assert.ok(a.pre.length && a.pre.every((x) => x.id && x.nom), `${a.emplacement} : rien de proposé`);
+    assert.ok(a.propose.length && a.propose.every((x) => x.id && x.nom), `${a.emplacement} : rien de proposé`);
   }
-  // Un emplacement simple propose son pré-BiS
-  for (const a of am.filter((x) => !/Finger|weapon|offHand/.test(x.emplacement))) assert.strictEqual(a.pre[0].id, c.pre[a.emplacement].objet.id);
+  // Un emplacement simple propose son objet accessible
+  for (const a of am.filter((x) => !/Finger|weapon|offHand/.test(x.emplacement))) assert.strictEqual(a.propose[0].id, c.accessible[a.emplacement].objet.id);
   // Seuil 0 : seulement ce qui ne vaut rien pour la spé (la canne à pêche) ; seuil 1 : au moins autant d'objets
   assert.deepStrictEqual(E.aAmeliorer(ohm, c, 0).map((a) => a.emplacement), ['weapon']);
   assert.ok(E.aAmeliorer(ohm, c, 1).length >= am.length);
 
-  // Anneaux : celui qui est déjà un pré-BiS, à n'importe quel doigt, n'est pas signalé ; l'autre reçoit l'anneau restant
+  // Anneaux : celui qui est déjà proposé, à n'importe quel doigt, n'est pas signalé ; l'autre reçoit l'anneau restant
   const anneau = (x) => x.objet.id;
   const p = { ...ohm, equipement: [...ohm.equipement.filter((o) => !/Finger/.test(o.emplacement)),
-    { ...c.pre.leftFinger.objet, emplacement: 'rightFinger' }, { emplacement: 'leftFinger', nom: 'Anneau de cuivre', type: 'FINGER', stats: {} }] };
-  assert.deepStrictEqual(E.aAmeliorer(p, c).filter((a) => /Finger/.test(a.emplacement)).map((a) => [a.emplacement, a.pre[0].id]),
-    [['leftFinger', anneau(c.pre.rightFinger)]]);
+    { ...c.accessible.leftFinger.objet, emplacement: 'rightFinger' }, { emplacement: 'leftFinger', nom: 'Anneau de cuivre', type: 'FINGER', stats: {} }] };
+  assert.deepStrictEqual(E.aAmeliorer(p, c).filter((a) => /Finger/.test(a.emplacement)).map((a) => [a.emplacement, a.propose[0].id]),
+    [['leftFinger', anneau(c.accessible.rightFinger)]]);
 
-  // Armes : deux mains portée contre une main et bouclier du pré-BiS du tank, comparées ensemble, signalées sur l'arme
+  // Un objet que l'armurerie décrit sans son effet « Équipé » vaut sa fiche des listes : il ne se propose pas lui-même
+  const casque = c.accessible.head.objet;
+  const q = { ...ohm, equipement: ohm.equipement.map((o) => (o.emplacement === 'head' ? { ...casque, emplacement: 'head', stats: {} } : o)) };
+  assert.ok(E.aAmeliorer({ ...q, equipement: q.equipement.map((o) => (o.emplacement === 'head' ? { ...o, id: null } : o)) }, c)
+    .some((a) => a.emplacement === 'head'), 'inconnu des listes, le casque sans stats est signalé');
+  assert.ok(!E.aAmeliorer(q, E.choixBis(q, bis('druide'))).some((a) => a.emplacement === 'head'));
+
+  // Armes : deux mains portée contre une main et bouclier du tank, comparées ensemble, signalées sur l'arme
   const tank = { classe: 'guerrier', spec: 'protection', niveau: 60, faction: 'Alliance',
     equipement: [{ emplacement: 'weapon', nom: 'Gourdin', type: 'TWOHWEAPON', stats: {}, arme: { min: 10, max: 20, vitesse: 3, dps: 5 } }] };
   const ct = E.choixBis(tank, bis('guerrier'));
-  assert.deepStrictEqual(E.aAmeliorer(tank, ct).map((a) => [a.emplacement, a.pre.map((x) => x.id)]),
-    [['weapon', [ct.pre.weapon.objet.id, ct.pre.offHand.objet.id]]]);
+  assert.deepStrictEqual(E.aAmeliorer(tank, ct).map((a) => [a.emplacement, a.propose.map((x) => x.id)]),
+    [['weapon', [ct.accessible.weapon.objet.id, ct.accessible.offHand.objet.id]]]);
+  // Une main et bouclier portés : la main gauche lue dans l'armurerie (« offhand ») est comparée à part
+  const [bouclier] = equipement({ offhand: { name: 'Bouclier de bois', inventory_type: { type: 'SHIELD' }, item_subclass: { name: 'Bouclier' }, stats: [] } });
+  assert.strictEqual(bouclier.emplacement, 'offHand');
+  const tank2 = { ...tank, equipement: [{ emplacement: 'weapon', nom: 'Épée courte', type: 'WEAPON', stats: {}, arme: { min: 5, max: 10, vitesse: 2, dps: 3.8 } }, bouclier] };
+  assert.deepStrictEqual(E.aAmeliorer(tank2, ct).map((a) => [a.emplacement, a.propose[0].id]),
+    [['weapon', ct.accessible.weapon.objet.id], ['offHand', ct.accessible.offHand.objet.id]]);
   // Sans liste pour la classe ni objets lus : rien
   assert.deepStrictEqual(E.aAmeliorer(ohm, null), []);
   assert.deepStrictEqual(E.aAmeliorer({ classe: 'druide' }, c), []);

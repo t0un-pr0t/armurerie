@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { convertirCombattant } = require('./combattant.js');
+const { convertirCombattant, cleEmplacement } = require('./combattant.js');
 const Equipement = require('./public/simulateur/js/equipement.js');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -76,7 +76,7 @@ const icon = (o) => o?.media?.content?.assets?.find((a) => a.key === 'icon')?.va
 // Ne garde que ce que l'interface affiche.
 function simplify(c) {
   const gear = Object.entries(c.gear || {}).map(([slot, it]) => ({
-    slot,
+    slot: cleEmplacement(slot), // même clé que les améliorations (Equipement.aAmeliorer)
     slotName: it.slot?.name || slot,
     id: it.id,
     name: it.name,
@@ -261,8 +261,9 @@ function view(nom) {
 }
 const sansCombattant = ({ druide, combattant, ...reste }) => reste;
 
-// Objets portés nettement en dessous du pré-BiS de leur emplacement, au niveau du personnage (« ! » jaune
-// sur la carte) : { <emplacement>: { objet, ratio, pre: [objets proposés] } }, ou null sans liste pour la classe.
+// Objets portés nettement en dessous du meilleur objet accessible de leur emplacement, au niveau du personnage
+// (« ! » jaune sur la carte) : { <emplacement>: { objet, ratio, tranche, propose: [objets] } }, ou null sans liste
+// pour la classe.
 // Listes de public/simulateur/data/bis (outils/bis.js), lues une fois ; calcul refait à chaque nouvelle lecture de fiche.
 const BIS_DIR = path.join(PUBLIC_DIR, 'simulateur', 'data', 'bis');
 const listesBis = {};

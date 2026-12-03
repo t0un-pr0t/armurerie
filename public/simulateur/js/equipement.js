@@ -273,6 +273,8 @@
   // (ForeverBattlegrounds) et le meilleur objet tous les 5 niveaux (Timesaver), avec les stats Forever des objets.
   // Pré-BiS : le meilleur objet obtenable sans donjon, raid ni haut rang JcJ, au niveau du personnage.
   // BiS : l'objet conseillé par la liste JcJ de sa tranche, sauf si la réserve de la spé a nettement mieux.
+  // Accessible (améliorations proposées sur la page d'accueil) : sans raid ni réputation Révéré ou Exalté, donjons de
+  // la tranche compris (accessibleDans).
   const TRANCHES = [19, 29, 39, 49, 59, 60];
   const SLOTS = {
     head: ['head'], neck: ['neck'], shoulder: ['shoulder'], back: ['back'], chest: ['chest'], wrist: ['wrist'], hand: ['hand'],
@@ -300,6 +302,34 @@
   const iconeObjet = (nom) => (!nom ? null : /^https?:/.test(nom) ? nom : `https://render.worldofwarcraft.com/forever-eu/icons/56/${nom}.jpg`);
   const niveauDispo = (o) => (o.niveauRequis != null ? o.niveauRequis : Math.max(1, (o.ilvl || 1) - 4));
   const avantDonjon = (e) => !e.donjon && !e.raid && !(e.rang > 6);
+  // Objets proposés en amélioration sur la page d'accueil (palier « accessible ») : ni raid, ni rang JcJ supérieur
+  // à 6, ni réputation Révéré ou Exalté ; un donjon compte s'il se fait dans la tranche de champ de bataille du
+  // personnage, c'est-à-dire si son butin commence au plus tard au dernier niveau de la tranche.
+  // Niveaux requis du butin de chaque donjon de Forever : Timesaver (timesaver.gg/tools/wow-forever/dungeon-loot,
+  // relevé du 13 novembre 2026). Deadmines, Stockade, Gnomeregan et Hall of Thanes ne comptent que pour l'Alliance,
+  // Ragefire Chasm et Ruins of Lordaeron que pour la Horde (trop loin en terre adverse). Un lieu absent de la table
+  // (la vallée d'Alterac, un champ de bataille) est écarté.
+  const DONJONS = [
+    ['Ragefire Chasm', 9, 13, 'horde'], ['Hall of Thanes', 9, 13, 'alliance'], ['Wailing Caverns', 10, 20],
+    ['Deadmines', 11, 19, 'alliance'], ['Ruins of Lordaeron', 15, 19, 'horde'], ['Shadowfang Keep', 16, 23],
+    ['Blackfathom Deeps', 17, 26], ['Gnomeregan', 20, 31, 'alliance'], ['Razorfen Kraul', 21, 31],
+    ['Stockade', 21, 26, 'alliance'], ['Excavation Site', 24, 28], ['Scarlet Monastery', 25, 39],
+    ['Razorfen Downs', 28, 40], ['Drowned City', 30, 37], ['Uldaman', 30, 44], ['Maraudon', 35, 49],
+    ["Krol'dok", 38, 42], ['Sunken Temple', 38, 52], ["Atal'Hakkar", 38, 52] /* le même temple */, ["Zul'Farrak", 40, 45],
+    ['Blackmaw Hold', 45, 57], ['Alcaz Prison', 47, 50], ['Blackrock Depths', 47, 55], ['Blackrock Spire', 50, 60],
+    ['Dire Maul', 50, 59], ['Scholomance', 52, 58], ['Stratholme', 52, 60], ["Shaper's Terrace", 55, 59],
+  ].map(([nom, min, max, faction]) => ({ nom, min, max, faction: faction || null }));
+  // Rangée avec les donjons par les listes, la cité de Dalaran est une zone ouverte (quêtes, élites, marchands)
+  const ZONES_OUVERTES = ['City of Dalaran'];
+  const REPUTATION_DIFFICILE = /\b(?:Revered|Exalted)\b/;
+  const donjonDe = (source) => DONJONS.find((dj) => source.includes(dj.nom)) || null;
+  const accessibleDans = (tranche, horde) => (e) => {
+    const src = e.source || '';
+    if (e.raid || e.rang > 6 || REPUTATION_DIFFICILE.test(src)) return false;
+    if (!e.donjon || ZONES_OUVERTES.some((z) => src.includes(z))) return true;
+    const dj = donjonDe(src);
+    return !!dj && dj.min <= tranche && (!dj.faction || dj.faction === (horde ? 'horde' : 'alliance'));
+  };
 
   // Poids de chaque stat pour la spé (1 = sa stat principale), tirés de la répartition des paliers
   function poids(p) {
@@ -390,13 +420,16 @@
     return { spec, tranche, parSlot, typesPropres, cle };
   }
 
-  // Le pré-BiS et le BiS de chaque emplacement pour ce personnage (classe, spé, niveau, faction)
+  // Le pré-BiS et le BiS de chaque emplacement pour ce personnage (classe, spé, niveau, faction), et le meilleur
+  // objet accessible (propositions d'amélioration de la page d'accueil, voir accessibleDans)
   function choixBis(p, d) {
     if (!d || !d.specs) return null;
     const r = reserve(d, p);
     if (!r) return null;
     const n = Math.min(60, p.niveau || 60);
     const w = poids(p);
+    const horde = /horde/i.test(p.faction || '');
+    const accessible = accessibleDans(r.tranche, horde);
     // Armes : seulement les types que la spé porte dans ses propres listes (bouclier du tank, deux mains du vindicte…)
     const famille = (t) => (['WEAPON', 'WEAPONMAINHAND', 'WEAPONOFFHAND'].includes(t) ? 'UNE_MAIN' : t);
     const typeOk = (slot, o) => {
@@ -412,7 +445,7 @@
     // Les k meilleurs ; pour le BiS, l'objet de la liste JcJ de la tranche passe devant à 15 % près
     const meilleurs = (liste, k, bonus) => liste.slice().sort((a, b) => b.valeur * (bonus && b.conseille ? 1.15 : 1) - a.valeur * (bonus && a.conseille ? 1.15 : 1)).slice(0, k);
     const somme = (xs) => xs.reduce((s, x) => s + x.valeur, 0);
-    const choix = { pre: {}, bis: {} };
+    const choix = { pre: {}, accessible: {}, bis: {} };
     const poser = (palier, slot, xs) => SLOTS[slot].forEach((emp, i) => { choix[palier][emp] = xs[i] || null; });
     for (const slot of Object.keys(SLOTS)) {
       if (slot === 'weapon' || slot === 'offHand') continue;
@@ -421,6 +454,7 @@
       let bis = meilleurs(cands(slot), k, true);
       if (somme(bis) < somme(pre)) bis = pre;
       poser('pre', slot, pre);
+      poser('accessible', slot, meilleurs(cands(slot, accessible), k, false));
       poser('bis', slot, bis);
     }
     // Armes : une arme à deux mains, ou une à une main et la main gauche, selon ce qui vaut le plus
@@ -438,10 +472,15 @@
     const val = (a) => (a.weapon ? a.weapon.valeur : 0) + (a.offHand ? a.offHand.valeur : 0);
     if (val(ab) < val(ap)) ab = ap;
     Object.assign(choix.pre, ap);
+    Object.assign(choix.accessible, armes(accessible, false));
     Object.assign(choix.bis, ab);
     const lignes = ORDRE.filter((emp) => choix.pre[emp] || choix.bis[emp])
       .map((emp) => ({ emplacement: emp, emplacementNom: NOMS_SLOTS[emp], pre: choix.pre[emp], bis: choix.bis[emp] }));
-    return { spec: r.cle, tranche: r.tranche, niveau: n, horde: /horde/i.test(p.faction || ''), sources: r.spec.sources, maj: d.maj, lignes, pre: choix.pre, bis: choix.bis };
+    // Fiche des listes de chaque objet porté qu'elles connaissent (voir valeurPortee)
+    const connus = {};
+    for (const o of p.equipement || []) if (o.id != null && d.objets[o.id]) connus[o.id] = d.objets[o.id];
+    return { spec: r.cle, tranche: r.tranche, niveau: n, horde, sources: r.spec.sources, maj: d.maj, lignes,
+      pre: choix.pre, accessible: choix.accessible, bis: choix.bis, connus };
   }
 
   // Le personnage rééquipé avec les objets d'un choix (« pre » ou « bis ») ; bijoux et reliques gardés
@@ -522,6 +561,15 @@
     return q;
   }
 
+  // Valeur d'un objet porté pour la spé. L'armurerie omet parfois un effet « Équipé » (les soins et dégâts des sorts
+  // de la Main de la droiture) que donne la fiche Wowhead des listes : on garde la meilleure des deux lectures, un
+  // suffixe aléatoire (« de l'aigle »…) n'étant, lui, que dans celle de l'armurerie.
+  function valeurPortee(o, p, w, choix) {
+    if (!o) return 0;
+    const connu = choix && choix.connus && o.id != null ? choix.connus[o.id] : null;
+    return Math.max(valeurObjet(o, p, w), connu ? valeurObjet(connu, p, w) : 0);
+  }
+
   // Objet par objet : l'objet porté comparé au pré-BiS et au BiS de son emplacement (valeur pour la spé)
   function analyserBis(p, choix) {
     if (!Array.isArray(p.equipement) || !choix) return null;
@@ -529,7 +577,7 @@
     const porte = new Map(p.equipement.map((o) => [o.emplacement, o]));
     const lignes = choix.lignes.map((l) => {
       const o = porte.get(l.emplacement) || null;
-      const v = valeurObjet(o, p, w);
+      const v = valeurPortee(o, p, w, choix);
       const vp = l.pre ? l.pre.valeur : 0, vb = l.bis ? l.bis.valeur : 0;
       const garde = GARDES.includes((l.bis || l.pre || {}).objet?.type) || /Trinket/.test(l.emplacement);
       const dps = (x) => (x && x.objet.arme ? x.objet.arme.dps : null);
@@ -550,20 +598,20 @@
     return { lignes, horsDonjon: vp ? v / vp : null, donjon: vb ? v / vb : null, reel: true, choix };
   }
 
-  // Les objets portés qui valent nettement moins que le pré-BiS de leur emplacement, au niveau du personnage
-  // (page d'accueil : « ! » jaune sur l'objet) : valeur pour la spé ≤ seuil × celle du pré-BiS, soit 20 % de moins
-  // par défaut. Bijoux et reliques sont laissés de côté (leurs effets ne sont pas évalués), comme les emplacements vides.
-  // Les deux anneaux sont appariés du meilleur au meilleur, quel que soit le doigt, après avoir mis de côté celui
-  // qui est déjà le pré-BiS ; les armes sont comparées en ensemble quand le porté et le pré-BiS n'ont pas la même
-  // forme (deux mains contre une main et main gauche), et signalées sur l'arme principale.
+  // Les objets portés qui valent nettement moins que le meilleur objet accessible de leur emplacement, au niveau du
+  // personnage (page d'accueil : « ! » jaune sur l'objet) : valeur pour la spé ≤ seuil × celle de l'objet proposé,
+  // soit 20 % de moins par défaut. Bijoux et reliques sont laissés de côté (leurs effets ne sont pas évalués), comme
+  // les emplacements vides. Les deux anneaux sont appariés du meilleur au meilleur, quel que soit le doigt, après avoir
+  // mis de côté celui qui est déjà proposé ; les armes sont comparées en ensemble quand le porté et le proposé n'ont
+  // pas la même forme (deux mains contre une main et main gauche), et signalées sur l'arme principale.
   const SEUIL_AMELIORATION = 0.8;
   const memeObjet = (o, x) => (o.id != null && o.id === x.id) || (!!o.nom && o.nom === x.nom);
   function aAmeliorer(p, choix, seuil = SEUIL_AMELIORATION) {
     if (!Array.isArray(p.equipement) || !choix) return [];
     const w = poids(p);
-    const val = (o) => valeurObjet(o, p, w);
+    const val = (o) => valeurPortee(o, p, w, choix);
     const porte = new Map(p.equipement.map((o) => [o.emplacement, o]));
-    const pre = choix.pre;
+    const acc = choix.accessible;
     const garde = (o) => GARDES.includes(o.type);
     const res = [];
     const comparer = (emp, portes, candidats) => {
@@ -572,19 +620,19 @@
       const ratio = portes.reduce((s, o) => s + val(o), 0) / vp;
       if (ratio > seuil) return;
       res.push({
-        emplacement: emp, objet: porte.get(emp).nom, ratio,
-        pre: candidats.map((c) => ({
+        emplacement: emp, objet: porte.get(emp).nom, ratio, tranche: choix.tranche,
+        propose: candidats.map((c) => ({
           id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
           niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', classic: !!c.classic,
         })),
       });
     };
     for (const emp of ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hand', 'waist', 'leg', 'foot', 'ranged']) {
-      const o = porte.get(emp), c = pre[emp];
+      const o = porte.get(emp), c = acc[emp];
       if (o && c && !garde(o) && !garde(c.objet)) comparer(emp, [o], [c]);
     }
     // Anneaux
-    const libres = ['leftFinger', 'rightFinger'].map((e) => pre[e]).filter(Boolean).sort((a, b) => b.valeur - a.valeur);
+    const libres = ['leftFinger', 'rightFinger'].map((e) => acc[e]).filter(Boolean).sort((a, b) => b.valeur - a.valeur);
     const anneaux = [];
     for (const emp of ['leftFinger', 'rightFinger']) {
       const o = porte.get(emp);
@@ -596,7 +644,7 @@
     anneaux.sort((a, b) => b.v - a.v).forEach((a, i) => { if (libres[i]) comparer(a.emp, [a.o], [libres[i]]); });
     // Armes
     const main = porte.get('weapon'), gauche = porte.get('offHand');
-    const pm = pre.weapon, pg = pre.offHand;
+    const pm = acc.weapon, pg = acc.offHand;
     const deuxMains = (o) => o.type === 'TWOHWEAPON';
     if (main && pm) {
       if (deuxMains(main) === deuxMains(pm.objet)) {

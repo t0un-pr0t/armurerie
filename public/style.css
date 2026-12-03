@@ -222,3 +222,4 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .bulle-objet li a.EPIC { color: #b96cf5; } .bulle-objet li a.POOR { color: var(--q-poor); }
 .bulle-objet li img { width: 24px; height: 24px; border-radius: 4px; flex: none; }
 .bulle-objet li small { display: block; margin: 2px 0 0 32px; color: var(--muted); font-size: 12px; }
+.bulle-objet p.note { margin: 8px 0 0; font-size: 12px; }

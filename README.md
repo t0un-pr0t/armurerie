@@ -40,11 +40,18 @@ Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et
   cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin. Le détail s'affiche au survol
   de la pastille VH (ou au focus clavier / à l'appui sur mobile).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
-- « ! » jaune sur un objet porté : il vaut 80 % ou moins du pré-BiS de son emplacement au niveau du personnage
-  (valeur pour la spé, comme dans le simulateur ; `Equipement.aAmeliorer`). Au survol, ou au focus du « ! »,
-  une bulle propose ce pré-BiS (jamais le BiS) avec sa source. Bijoux et reliques ne sont pas évalués ; les deux
-  anneaux sont appariés par valeur ; une arme à deux mains est comparée à l'ensemble une main et main gauche, et
-  inversement. Le serveur fait le calcul à chaque lecture de fiche, avec les listes de `public/simulateur/data/bis`.
+- « ! » jaune sur un objet porté : il vaut 80 % ou moins du meilleur objet accessible de son emplacement au niveau
+  du personnage (valeur pour la spé, comme dans le simulateur ; `Equipement.aAmeliorer`). Au survol, ou au focus
+  du « ! », une bulle propose cet objet (jamais le BiS) avec sa source.
+  - Accessible : ni raid, ni rang JcJ supérieur à 6, ni réputation Révéré ou Exalté (Amical et Honoré restent).
+  - Les donjons comptent quand ils se font dans la tranche de champ de bataille du personnage (10-19 … 50-59, 60) :
+    leur butin commence au plus tard au dernier niveau de la tranche, d'après les niveaux de
+    [Timesaver](https://timesaver.gg/tools/wow-forever/dungeon-loot) (table `DONJONS` de `equipement.js`).
+    Mortemines, Prison de Hurlevent, Gnomeregan et Hall of Thanes ne comptent que pour l'Alliance ;
+    Gouffre de Ragefeu et Ruins of Lordaeron, que pour la Horde.
+  - Bijoux et reliques ne sont pas évalués ; les deux anneaux sont appariés par valeur ; une arme à deux mains est
+    comparée à l'ensemble une main et main gauche, et inversement.
+  - Le serveur fait le calcul à chaque lecture de fiche, avec les listes de `public/simulateur/data/bis`.
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
 - Un personnage absent de l'armurerie (pas encore indexé, nom mal orthographié) est affiché
   « introuvable » et retenté à chaque passage.
@@ -94,7 +101,9 @@ Fonctionnement :
   pour rafraîchir. `node outils/bis.js cache` réutilise les pages déjà téléchargées.
 
   La valeur d'un objet additionne ses statistiques pondérées pour la spé (répartition de `REPARTITION`,
-  PA, soins, mana, défense et armure des tanks, critique, DPS d'arme). Le personnage rééquipé
+  PA, soins, mana, défense et armure des tanks, critique, DPS d'arme). Un objet porté que les listes connaissent
+  vaut le meilleur de sa fiche d'armurerie et de sa fiche Wowhead : l'armurerie omet parfois un effet « Équipé »
+  (soins et dégâts des sorts de la Main de la droiture), et seule elle connaît les suffixes aléatoires. Le personnage rééquipé
   (`profilObjets`) reçoit la différence de stats, d'armure et d'arme. Il garde race, talents, enchantements,
   bijoux et reliques. Il joue les mêmes duels, avec les mêmes graines, et apparaît comme repère dans le classement.
   Sans liste pour la classe, l'ancienne estimation par niveau d'objet (`profilPalier`) sert de repli.

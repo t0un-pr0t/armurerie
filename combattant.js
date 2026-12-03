@@ -56,8 +56,12 @@ function pourcentages(descriptions) {
   return Object.keys(pct).length ? pct : undefined;
 }
 
+// Emplacements : clés de l'armurerie, sauf la main gauche (« offhand »), écrite « offHand » comme dans le simulateur
+const cleEmplacement = (k) => (k === 'offhand' ? 'offHand' : k);
+
 function equipement(gear) {
-  return Object.entries(gear || {}).map(([emplacement, o]) => {
+  return Object.entries(gear || {}).map(([cle, o]) => {
+    const emplacement = cleEmplacement(cle);
     const stats = {};
     for (const s of o.stats || []) {
       const k = s.type?.type;
@@ -122,4 +126,4 @@ function convertirCombattant(entree, c) {
   };
 }
 
-module.exports = { convertirCombattant, equipement, pourcentages, lireStats, CLASSES, ARBRES, sansAccent };
+module.exports = { convertirCombattant, equipement, pourcentages, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };

@@ -62,8 +62,9 @@ function card(c) {
       const fini = (x.skill ?? 0) >= 300;
       return `<span class="chip${fini ? ' fini' : ''}"${fini ? ' title="Métier terminé"' : ''}><img src="${esc(x.icon)}" alt="">${esc(x.name)} ${x.skill ?? 0}/${x.max ?? '?'}</span>`;
     }).join('');
-  // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le pré-BiS de son emplacement au niveau
-  // du personnage (calcul du serveur, Equipement.aAmeliorer). La bulle propose ce pré-BiS, pas le BiS.
+  // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le meilleur objet accessible de son emplacement
+  // au niveau du personnage, sans raid ni réputation Révéré ou Exalté, donjons de sa tranche de champ de bataille
+  // compris (calcul du serveur, Equipement.aAmeliorer). La bulle propose cet objet, pas le BiS.
   const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
   const propose = (x) => {
     const quoi = [x.source.replace(/\s*Classic\s*$/, ''), x.niveauRequis ? `niveau ${x.niveauRequis}` : '',
@@ -82,9 +83,10 @@ function card(c) {
         aria-label="Amélioration possible" aria-describedby="${id}">!</button>
       <div class="bulle-objet" role="tooltip" id="${id}">
         <div class="label">Amélioration possible · ${esc(g.slotName)}</div>
-        <p><b>${esc(g.name)}</b> vaut ${taux} du pré-BiS du niveau ${p.level} pour sa spécialisation.
-          Pré-BiS (hors donjon et raid) :</p>
-        <ul>${a.pre.map(propose).join('')}</ul></div></span>`;
+        <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} pour sa spécialisation :</p>
+        <ul>${a.propose.map(propose).join('')}</ul>
+        <p class="note">Avec les donjons${a.tranche < 60 ? ` de la tranche ${a.tranche - 9}-${a.tranche}` : ''},
+          sans raid ni réputation Révéré ou Exalté.</p></div></span>`;
   }).join('');
   const instances = (p.instances || []).map((i) => {
     const d = i.difficulties[0] || {};
