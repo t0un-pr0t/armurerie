@@ -128,8 +128,8 @@ function render() {
     ? state.characters.map(card).join('')
     : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>';
   // Les traversées de l'Alliance gardent leur bloc (et leur animation) d'un rendu à l'autre ; elles viennent
-  // après les personnages, en bas à droite de la grille
-  if (window.Traversees && state.characters.length) list.append(window.Traversees.element);
+  // après les personnages, en bas à droite de la grille (même quand la liste est vide)
+  if (window.Traversees) list.append(window.Traversees.element);
   $('#status').textContent = `Serveur : toutes les ${state.refreshMinutes} min · dernier passage ${ago(state.lastFullRefresh)}`;
 }
 
