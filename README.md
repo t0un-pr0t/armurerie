@@ -20,15 +20,16 @@ Variables d'environnement facultatives :
 
 ## Instances
 
-Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et `/mana&mascara`
-(sélecteur en haut de la page). Elles sont déclarées dans `INSTANCES` (`server.js`).
+Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`, `/reroll`, `/pvp` et `/mana&mascara`
+(sélecteur en haut de la page). Elles sont déclarées dans `INSTANCES` (`server.js`), dont l'ordre est celui du sélecteur.
 
-- `labase` garde `data/characters.json` ; `mana&mascara` utilise `data/characters-mana-mascara.json`.
+- `labase` garde `data/characters.json`. Les autres ont chacune leur fichier, créé au premier personnage ajouté :
+  `data/characters-reroll.json`, `data/characters-pvp.json` et `data/characters-mana-mascara.json`.
 - L'API prend l'instance en paramètre (`/api/characters?instance=mana%26mascara`). Sans paramètre,
   elle prend la dernière instance ouverte (cookie `instance`), sinon `labase`. C'est ainsi que le simulateur
   et le comparateur montrent les personnages de l'instance d'où l'on vient.
-- Le cache des fiches (`data/cache.json`) est commun. Un personnage présent dans les deux listes n'est lu
-  qu'une fois. Retiré d'une liste, il garde sa fiche tant que l'autre le suit.
+- Le cache des fiches (`data/cache.json`) est commun. Un personnage présent dans plusieurs listes n'est lu
+  qu'une fois. Retiré d'une liste, il garde sa fiche tant qu'une autre le suit.
 
 ## Fonctionnement
 

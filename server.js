@@ -18,8 +18,13 @@ const ARMORY = 'https://worldofwarcraft.blizzard.com';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 // Instances : chacune sa liste de personnages, à l'adresse /<nom>. Le cache des fiches est commun.
-// « labase » garde l'ancien fichier characters.json.
-const INSTANCES = { 'labase': 'characters.json', 'mana&mascara': 'characters-mana-mascara.json' };
+// L'ordre est celui du sélecteur. « labase » garde l'ancien fichier characters.json.
+const INSTANCES = {
+  'labase': 'characters.json',
+  'reroll': 'characters-reroll.json',
+  'pvp': 'characters-pvp.json',
+  'mana&mascara': 'characters-mana-mascara.json',
+};
 const INSTANCE_DEFAUT = 'labase';
 const CACHE_FILE = path.join(DATA_DIR, 'cache.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -390,7 +395,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
-    // Pages des instances : /labase, /mana&mascara (sans barre finale) ; / mène à la dernière visitée
+    // Pages des instances, à /<nom> sans barre finale (/labase, /reroll…) ; / mène à la dernière visitée
     if (req.method === 'GET' && !p.startsWith('/api/')) {
       let nom = null;
       try { nom = decodeURIComponent(p.slice(1).replace(/\/$/, '')); } catch { /* adresse mal encodée */ }
