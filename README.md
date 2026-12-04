@@ -58,8 +58,10 @@ Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et
 
 ## Hôtel des ventes
 
-Sous les personnages (lien « Hôtel des ventes » de l'entête), un tableau suit le prix d'objets choisis.
-Chaque instance a sa liste (`data/hv.json`, 25 objets au plus) ; une liste neuve commence avec l'Essence d'eau.
+Après les personnages, dans leur grille (lien « Hôtel des ventes » de l'entête), une carte au fond bronze suit le prix
+d'objets choisis. Elle a la largeur de trois cartes de personnage (toute la largeur quand la grille a moins de trois
+colonnes) et prend la première place libre assez large : à gauche des traversées de l'Alliance quand la rangée a cinq
+colonnes. Chaque instance a sa liste (`data/hv.json`, 25 objets au plus) ; une liste neuve commence avec l'Essence d'eau.
 
 - **Ajout** : numéro d'objet (`7080`), lien d'une page d'objet Wowhead ou Umbral Market, ou nom anglais exact
   (`Essence of Water`). La recherche par nom ne connaît que les noms anglais des objets en vente en ce moment ;

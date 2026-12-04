@@ -1,6 +1,6 @@
 // Hôtel des ventes : prix des objets suivis par l'instance (serveur : hv.js à la racine, données Umbral Market).
-// Le bloc est hors de #list : la liste des personnages est redessinée toutes les 30 s, le champ d'ajout y perdrait
-// le focus. Utilise esc, ago, api et INSTANCE d'app.js.
+// Le bloc est dans la grille des personnages (#list) : app.js le laisse en place quand il redessine les cartes,
+// le champ d'ajout garde le focus. Utilise esc, ago, api et INSTANCE d'app.js.
 'use strict';
 
 (() => {

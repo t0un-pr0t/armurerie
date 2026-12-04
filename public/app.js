@@ -2,6 +2,12 @@
 
 const $ = (s) => document.querySelector(s);
 const list = $('#list');
+// Blocs de la grille placés après les personnages, dans cet ordre : les traversées de l'Alliance (traversees.js, sur
+// les deux dernières colonnes, en bas à droite des cartes) puis l'hôtel des ventes (hv.js, sur trois colonnes, dans
+// la première place libre assez large : à côté des traversées quand la rangée en a cinq). Rangés dès maintenant,
+// alors que le bloc de l'hôtel des ventes est encore vide.
+const BLOCS = [window.Traversees?.element, $('#hv')].filter(Boolean);
+list.append(...BLOCS);
 const POLL_MS = 60 * 1000;
 // Instance : chaque adresse (/labase, /mana&mascara) a sa propre liste de personnages
 const INSTANCE = (() => { try { return decodeURIComponent(location.pathname.slice(1).replace(/\/$/, '')); } catch { return ''; } })() || 'labase';
@@ -162,12 +168,12 @@ function renderInstances() {
 function render() {
   if (!state) return;
   renderInstances();
-  list.innerHTML = state.characters.length
+  // Seules les cartes sont redessinées, avant les blocs. Les blocs restent en place sans être détachés : le champ
+  // d'ajout de l'hôtel des ventes garde le focus, l'animation des traversées continue (même quand la liste est vide).
+  for (const n of [...list.childNodes]) if (!BLOCS.includes(n)) n.remove();
+  list.insertAdjacentHTML('afterbegin', state.characters.length
     ? state.characters.map(card).join('')
-    : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>';
-  // Les traversées de l'Alliance gardent leur bloc (et leur animation) d'un rendu à l'autre ; elles viennent
-  // après les personnages, en bas à droite de la grille (même quand la liste est vide)
-  if (window.Traversees) list.append(window.Traversees.element);
+    : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>');
   $('#status').textContent = `Serveur : toutes les ${state.refreshMinutes} min · dernier passage ${ago(state.lastFullRefresh)}`;
 }
 
