@@ -84,6 +84,8 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .gear .icone.LEGENDARY { border-color: var(--q-legendary); }
 .foot { margin-top: auto; display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .foot .grow { flex: 1; }
+/* Bloc insécable tant qu'il tient : faute de place, « fiche Blizzard d'il y a 3 h » passe entier à la ligne */
+.foot .fiche { cursor: help; display: inline-block; }
 .foot button { padding: 3px 8px; font-size: 12px; }
 .foot .del:hover { border-color: var(--danger); color: var(--danger); }
 .msg { padding: 0 14px 12px; color: var(--muted); font-size: 13px; }

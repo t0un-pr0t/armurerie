@@ -61,6 +61,9 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     comparée à l'ensemble une main et main gauche, et inversement.
   - Le serveur fait le calcul à chaque lecture de fiche, avec les listes de `public/simulateur/data/bis`.
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
+- Pied de carte : « Lu il y a 5 min » est la dernière lecture par le serveur, « fiche Blizzard d'il y a 3 h » la
+  dernière mise à jour de la fiche par Blizzard (heure exacte en infobulle). Blizzard ne la met à jour que de temps
+  en temps, le plus souvent quand le personnage se déconnecte : un niveau gagné en jeu n'apparaît qu'ensuite.
 - Un personnage absent de l'armurerie (pas encore indexé, nom mal orthographié) est affiché
   « introuvable » et retenté à chaque passage.
 

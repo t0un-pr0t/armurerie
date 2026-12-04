@@ -28,6 +28,16 @@ const relu = (iso) => {
   const j = Math.floor((Date.now() - new Date(iso)) / 86400e3);
   return j >= 1 ? `Relu il y a ${j} j` : `Relu ${ago(iso)}`;
 };
+// Pied de carte : âge de la fiche telle que Blizzard l'a mise à jour (le plus souvent à la déconnexion du personnage),
+// à distinguer de notre dernière lecture ; l'heure exacte en infobulle
+const ficheBlizzard = (iso) => {
+  const d = new Date(iso), s = (Date.now() - d) / 1000;
+  if (Number.isNaN(s)) return '';
+  // Insécable : sur une carte étroite, « fiche Blizzard » passe à la ligne, jamais « il y / a 3 h »
+  const age = (s < 60 ? 'toute récente' : s < 86400 ? `d'${ago(iso)}` : `d'il y a ${Math.floor(s / 86400)} j`).replaceAll(' ', ' ');
+  const quand = `${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+  return `&nbsp;· <span class="fiche" title="${esc(`Dernière mise à jour par Blizzard : ${quand} (le plus souvent quand le personnage se déconnecte)`)}">fiche Blizzard ${age}</span>`;
+};
 const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
 // Factions JcJ de chaque champ de bataille (id de l'armurerie sans « the- » en tête) : Alliance, Horde
 const FACTIONS_CHAMPS = {
@@ -59,7 +69,7 @@ function card(c) {
   const foot = (extra = '') => `
     <div class="foot">
       ${extra}<span class="grow">${c.refreshing ? '<span class="spin">⟳</span> mise à jour…'
-        : `Lu ${ago(c.fetchedAt || c.attemptedAt)}${p?.armoryUpdatedAt ? ` · armurerie ${ago(p.armoryUpdatedAt)}` : ''}`}</span>
+        : `Lu ${ago(c.fetchedAt || c.attemptedAt)}${p?.armoryUpdatedAt ? ficheBlizzard(p.armoryUpdatedAt) : ''}`}</span>
       <button data-act="refresh" data-key="${esc(c.key)}" title="Réactualiser">⟳</button>
       <button class="del" data-act="delete" data-key="${esc(c.key)}" title="Retirer">✕</button>
     </div>`;
