@@ -28,8 +28,10 @@
     <div class="hv-tableau" id="hv-tableau"><p class="msg">Chargement…</p></div>
     <p class="hv-note">Actuel : valeur marchande, moyenne des 15 % d'unités les moins chères du dernier relevé ; « dès » :
       prix unitaire le plus bas. Colonnes 4 h à 96 h : moyenne de la valeur marchande, un relevé par heure ; ▲ ▼ : prix
-      actuel au-dessus ou au-dessous de cette moyenne. Prix relus à chaque publication de l'hôtel des ventes par Blizzard,
-      environ une fois par heure.</p>
+      actuel au-dessus ou au-dessous de cette moyenne. Heures · 7 j : heures de Paris où l'objet est en moyenne le moins
+      cher (▼) et le plus cher (▲), par rapport aux 24 h qui entourent chaque relevé ; affichées seulement quand elles
+      reviennent d'un jour à l'autre plus nettement que le hasard (sinon « pas de cycle »). Prix relus à chaque
+      publication de l'hôtel des ventes par Blizzard, environ une fois par heure.</p>
     <div class="hv-bulle" id="hv-bulle" aria-hidden="true" hidden></div>
     <span class="lecteur" id="hv-annonce" aria-live="polite"></span>`;
   const sous = bloc.querySelector('#hv-sous');
@@ -76,6 +78,24 @@
       + ` · ${f.releves} relevé${f.releves > 1 ? 's' : ''}`;
     return `<td class="fen" data-label="Moy. ${f.heures} h"><span title="${esc(detail)}">${argent(f.moyenne)}</span>${ecart(f)}</td>`;
   };
+
+  // Meilleures heures sur 7 jours, à l'heure de Paris (meilleuresHeures, hv.js du serveur) : montrées seulement quand
+  // elles reviennent d'un jour à l'autre plus nettement que le hasard. Flèche colorée, texte en couleur de texte.
+  function heures(o) {
+    const h = o.heures;
+    const td = (cls, titre, contenu) => `<td class="heures${cls}" data-label="Heures · 7 j" title="${esc(titre)}">${contenu}</td>`;
+    if (!h) return td(' vide', "Moins de 4 jours de relevés : pas encore d'heures à donner", '—');
+    if (!h.marque) {
+      return td(' vide', `Sur ${h.jours} jours, les écarts d'une heure à l'autre ne sont pas plus nets que le hasard :`
+        + " aucune heure ne revient d'un jour à l'autre", 'pas de cycle');
+    }
+    const titre = `Sur ${h.jours} jours, à l'heure de Paris : en moyenne ${pourcent(h.creux.ecart)} vers ${h.creux.heure} h`
+      + ` et ${pourcent(h.pic.ecart)} vers ${h.pic.heure} h, par rapport aux 24 h qui entourent chaque relevé`;
+    return td('', titre, `<small class="ecart baisse"><b aria-hidden="true">▼</b><span class="lecteur">Moins cher vers</span>
+        <span class="h">${h.creux.heure} h</span> · ${pourcent(h.creux.ecart)}</small>
+      <small class="ecart hausse"><b aria-hidden="true">▲</b><span class="lecteur">Plus cher vers</span>
+        <span class="h">${h.pic.heure} h</span> · ${pourcent(h.pic.ecart)}</small>`);
+  }
 
   // Courbe de la valeur marchande sur 96 h : trait coupé quand un relevé manque (heure sans vente), point sur le dernier.
   // geo garde la position de chaque relevé pour le survol et le clavier.
@@ -125,6 +145,7 @@
           <small title="${esc(`Prix unitaire le plus bas : ${texteArgent(a.minp)}`)}">dès ${argent(a.minp)}</small>` : '—'}</td>
       ${o.fenetres.map(fenetre).join('')}
       <td class="courbe" data-label="Évolution 96 h">${courbe(o)}</td>
+      ${heures(o)}
       <td class="retirer"><button type="button" class="del" data-retirer="${o.id}" title="Ne plus suivre"
         aria-label="${esc(`Ne plus suivre ${o.nom}`)}">✕</button></td></tr>`;
   }
@@ -146,7 +167,9 @@
     tableau.innerHTML = n ? `<table>
       <thead><tr><th scope="col">Objet</th><th scope="col">Actuel</th>
         ${vue.fenetres.map((h) => `<th scope="col" title="Moyenne de la valeur marchande sur ${h} h">Moy. ${h} h</th>`).join('')}
-        <th scope="col">Évolution 96 h</th><th scope="col"><span class="lecteur">Retirer</span></th></tr></thead>
+        <th scope="col">Évolution 96 h</th>
+        <th scope="col" title="Heures de Paris où l'objet est en moyenne le moins cher (▼) et le plus cher (▲) sur 7 jours">Heures · 7 j</th>
+        <th scope="col"><span class="lecteur">Retirer</span></th></tr></thead>
       <tbody>${vue.objets.map(ligne).join('')}</tbody></table>`
       : '<p class="msg">Aucun objet suivi. Ajoutez-en un ci-dessus.</p>';
   }

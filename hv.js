@@ -52,6 +52,61 @@ function fenetres(points, fin = points.at(-1)?.[0], heures = FENETRES) {
   });
 }
 
+// Meilleures heures : heure de Paris où l'objet est en moyenne le moins cher (creux) et le plus cher (pic), sur les
+// 7 jours d'Umbral. Chaque relevé est comparé à la moyenne des 24 h qui l'entourent, pour que la tendance de la semaine
+// ne compte pas ; les écarts sont moyennés par heure, puis lissés sur 3 h (en boucle, 23 h touche 0 h).
+// Le cycle n'est retenu (marque) que si l'écart entre creux et pic dépasse celui de 95 % de 200 semaines tirées au
+// hasard, où chaque journée est décalée d'un nombre d'heures quelconque (mêmes journées, même bruit, mais plus d'heure
+// qui revient d'un jour à l'autre), et atteint 1 %. Graine fixe : même résultat à chaque calcul.
+// points : [[ts, minp, mkt, med, qty], …] ; null sous 4 jours ou 72 écarts.
+const heureParis = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' });
+const jourParis = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
+const TIRAGES = 200;
+const moyenne = (l) => l.reduce((s, x) => s + x, 0) / l.length;
+function profilHoraire(ecarts) {
+  const brut = Array.from({ length: 24 }, (_, h) => {
+    const e = ecarts.filter((x) => x.h === h).map((x) => x.e);
+    return e.length ? moyenne(e) : null;
+  });
+  return brut.map((_, h) => {
+    const v = [-1, 0, 1].map((d) => brut[(h + d + 24) % 24]).filter((x) => x != null);
+    return v.length ? moyenne(v) : null;
+  });
+}
+function extremes(profil) {
+  const ok = profil.map((e, h) => ({ h, e })).filter((x) => x.e != null);
+  return { creux: ok.reduce((a, b) => (b.e < a.e ? b : a)), pic: ok.reduce((a, b) => (b.e > a.e ? b : a)) };
+}
+function meilleuresHeures(points) {
+  const pts = (points || []).filter((p) => p[0] > 0 && p[2] > 0).sort((a, b) => a[0] - b[0]);
+  if (pts.length < 2) return null;
+  const debut = pts[0][0], fin = pts.at(-1)[0];
+  const ecarts = [];
+  for (const [t, , v] of pts) {
+    if (t - 12 * HEURE < debut || t + 12 * HEURE > fin) continue;
+    const voisins = pts.filter((p) => Math.abs(p[0] - t) <= 12 * HEURE).map((p) => p[2]);
+    if (voisins.length < 12) continue;
+    const d = new Date(t * 1000);
+    ecarts.push({ h: Number(heureParis.format(d)), j: jourParis.format(d), e: v / moyenne(voisins) - 1 });
+  }
+  const jours = [...new Set(ecarts.map((x) => x.j))];
+  if (jours.length < 4 || ecarts.length < 72) return null;
+  const { creux, pic } = extremes(profilHoraire(ecarts));
+  const amplitude = pic.e - creux.e;
+  let graine = 11;
+  const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
+  let dessous = 0;
+  for (let i = 0; i < TIRAGES; i++) {
+    const decale = new Map(jours.map((j) => [j, Math.floor(alea() * 24)]));
+    const x = extremes(profilHoraire(ecarts.map((x) => ({ h: (x.h + decale.get(x.j)) % 24, e: x.e }))));
+    if (x.pic.e - x.creux.e < amplitude) dessous++;
+  }
+  const score = dessous / TIRAGES;
+  const arrondi = (x) => Math.round(x * 1e4) / 1e4;
+  return { jours: jours.length, marque: score >= 0.95 && amplitude >= 0.01, score,
+    creux: { heure: creux.h, ecart: arrondi(creux.e) }, pic: { heure: pic.h, ecart: arrondi(pic.e) } };
+}
+
 // Faut-il relire l'historique d'un objet ? h : { lu (ms), publie, dernier (s), relu, erreur } de la dernière lecture ;
 // publie : heure de la dernière publication de l'hôtel des ventes par Blizzard selon Umbral (s), null si inconnue.
 function aRelire(h, publie, maintenant) {
@@ -113,7 +168,8 @@ function creerSuivi({ dossier, readJson, writeJson, recuperer = fetch, journal =
     return objet;
   }
 
-  // Historique horaire (7 jours chez Umbral, 96 h gardées). Un échec garde les derniers prix connus.
+  // Historique horaire (7 jours chez Umbral, 96 h gardées ; les meilleures heures se calculent sur les 7 jours).
+  // Un échec garde les derniers prix connus.
   async function lireHistorique(maison, id) {
     const cle = `${maison}:${id}`;
     const avant = cache.historiques[cle] || {};
@@ -125,7 +181,8 @@ function creerSuivi({ dossier, readJson, writeJson, recuperer = fetch, journal =
       const tous = (j.points || []).map((p) => col.map((i) => p[i] ?? null)).filter((p) => p[0] > 0).sort((a, b) => a[0] - b[0]);
       const dernier = tous.at(-1)?.[0] ?? null;
       const points = dernier ? tous.filter((p) => p[0] > dernier - 96 * HEURE) : [];
-      cache.historiques[cle] = { points, dernier, publie, relu: publie != null && avant.publie === publie, lu: Date.now(), erreur: null };
+      cache.historiques[cle] = { points, dernier, publie, relu: publie != null && avant.publie === publie,
+        heures: meilleuresHeures(tous), lu: Date.now(), erreur: null };
     } catch (e) {
       cache.historiques[cle] = { ...avant, lu: Date.now(), erreur: e.code === 404 ? 'Aucun historique chez Umbral Market.' : e.message };
     }
@@ -205,6 +262,7 @@ function creerSuivi({ dossier, readJson, writeJson, recuperer = fetch, journal =
           actuel: der ? { minp: der[1], mkt: der[2], med: der[3], qty: der[4] } : null,
           fenetres: fenetres(pts, fin || undefined),
           courbe: { debut: fin ? iso(fin - 96 * HEURE) : null, fin: iso(fin), points: pts.map((p) => [p[0], p[2]]) },
+          heures: h.heures ?? null,
           lu: h.lu ? new Date(h.lu).toISOString() : null,
           erreur: h.erreur || null,
         };
@@ -239,4 +297,4 @@ function creerSuivi({ dossier, readJson, writeJson, recuperer = fetch, journal =
   return { liste, ajouter, retirer, vue, cycle };
 }
 
-module.exports = { creerSuivi, lireSaisie, fenetres, aRelire, MAISONS, FENETRES, MAX_OBJETS, SITE };
+module.exports = { creerSuivi, lireSaisie, fenetres, aRelire, meilleuresHeures, MAISONS, FENETRES, MAX_OBJETS, SITE };

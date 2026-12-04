@@ -140,6 +140,71 @@ test('choixBis : l\'objet accessible exclut raids et réputations Révéré ou E
   }
 });
 
+test('réputations : Révéré et Exalté seulement si atteints, points restants, objet en attendant', () => {
+  assert.deepStrictEqual(E.reputationDe('League of Arathor Revered, vendor in Refuge Pointe, Arathi Highlands'), { faction: 'League of Arathor', rang: 'REVERED' });
+  assert.deepStrictEqual(E.reputationDe('Warsong Outriders Honored'), { faction: 'Warsong Outriders', rang: 'HONORED' });
+  assert.strictEqual(E.reputationDe('Quest: The Defias Brotherhood'), null);
+  assert.strictEqual(E.slugFaction('the-league-of-arathor'), E.slugFaction('League of Arathor'));
+  assert.strictEqual(E.slugFaction('The Defilers'), 'defilers');
+
+  // Où en est la réputation : reste du rang en cours, puis rangs intermédiaires entiers
+  const ligue = (rang, valeur, max) => ({ id: 'the-league-of-arathor', nom: "La Ligue d'Arathor", groupe: "Forces de l'Alliance", standing: null, rang, valeur, max });
+  const honoree = { faction: 'League of Arathor', rang: 'HONORED' };
+  assert.strictEqual(E.etatReputation(null, honoree), null, 'réputations inconnues');
+  assert.strictEqual(E.etatReputation([], null), null, 'pas de réputation requise');
+  assert.deepStrictEqual(E.etatReputation([ligue('NEUTRAL', 2400, 3000)], honoree), { faction: "La Ligue d'Arathor", requis: 'HONORED',
+    requisNom: 'Honoré', actuel: 'NEUTRAL', actuelNom: 'Neutre', valeur: 2400, max: 3000, manque: 6600, atteinte: false, connue: true });
+  assert.deepStrictEqual(E.etatReputation([], honoree), { faction: 'League of Arathor', requis: 'HONORED', requisNom: 'Honoré',
+    actuel: 'NEUTRAL', actuelNom: 'Neutre', valeur: 0, max: 3000, manque: 9000, atteinte: false, connue: false });
+  assert.strictEqual(E.etatReputation([ligue('FRIENDLY', 5000, 6000)], { ...honoree, rang: 'REVERED' }).manque, 13000);
+  for (const r of ['HONORED', 'REVERED', 'EXALTED']) {
+    const e = E.etatReputation([ligue(r, 10, 12000)], honoree);
+    assert.ok(e.atteinte && e.manque === 0, r);
+  }
+
+  // Choix : un casque par source
+  const objets = {}, lignes = [];
+  const casque = (id, force, source) => {
+    objets[id] = { id, nom: `Casque ${id}`, type: 'HEAD', niveauRequis: 10, stats: { STRENGTH: force } };
+    lignes.push({ slot: 'head', a: { id, source } });
+  };
+  casque(2, 45, 'Timbermaw Hold Exalted, vendor in Felwood');
+  casque(3, 40, 'League of Arathor Revered, vendor in Refuge Pointe, Arathi Highlands');
+  casque(7, 17, 'Ravenholdt Honored, vendor in Alterac Mountains');
+  casque(9, 10, 'Quest: The Defias Brotherhood');
+  const d = { specs: { armes: { tranches: Object.fromEntries(E.TRANCHES.map((t) => [t, t === 60 ? lignes : []])), montee: {} } }, objets };
+  const perso = (reputations) => ({ classe: 'guerrier', spec: 'armes', niveau: 60, faction: 'Alliance', reputations,
+    equipement: [{ emplacement: 'head', nom: 'Bandeau', type: 'HEAD', stats: {} }] });
+  const tete = (palier, reputations) => E.choixBis(perso(reputations), d)[palier]?.head.objet.id;
+  // Sans réputations (simulateur, fiche ancienne) : ni Révéré ni Exalté, Honoré gardé, pas de palier immédiat
+  assert.strictEqual(tete('accessible'), 7);
+  assert.strictEqual(E.choixBis(perso(), d).immediat, null);
+  // La Ligue d'Arathor Révérée : son casque devient accessible, et achetable tout de suite ; Timbermaw, jamais
+  // rencontrée, reste écartée
+  const revere = [ligue('REVERED', 500, 21000)];
+  assert.strictEqual(tete('accessible', revere), 3);
+  assert.strictEqual(tete('immediat', revere), 3);
+  // Honorée seulement : le casque de Ravenholdt (Honoré, faction pas rencontrée) reste proposé, la quête en attendant
+  const honore = [ligue('HONORED', 100, 12000)];
+  assert.strictEqual(tete('accessible', honore), 7);
+  assert.strictEqual(tete('immediat', honore), 9);
+
+  // aAmeliorer : réputation de l'objet proposé, et ce qui s'achète en attendant
+  const ameliorer = (reputations) => { const p = perso(reputations); return E.aAmeliorer(p, E.choixBis(p, d)); };
+  const [a] = ameliorer(honore);
+  assert.strictEqual(a.emplacement, 'head');
+  assert.deepStrictEqual([a.propose[0].id, a.propose[0].reputation.manque, a.propose[0].reputation.connue], [7, 9000, false]);
+  assert.deepStrictEqual(a.enAttendant.map((x) => [x.id, x.reputation]), [[9, null]]);
+  const ravenholdt = (rang, valeur, max) => ({ id: 'ravenholdt', nom: 'Ravenholdt', groupe: null, standing: null, rang, valeur, max });
+  assert.strictEqual(ameliorer([...honore, ravenholdt('NEUTRAL', 2400, 3000)])[0].propose[0].reputation.manque, 6600);
+  // Ravenholdt Honoré : achetable, rien en attendant
+  const [b] = ameliorer([...honore, ravenholdt('HONORED', 0, 12000)]);
+  assert.ok(b.propose[0].reputation.atteinte && !('enAttendant' in b));
+  // Sans réputations : rien n'est dit
+  const [c] = ameliorer();
+  assert.ok(c.propose[0].reputation === null && !('enAttendant' in c));
+});
+
 test('aAmeliorer : objets à 80 % ou moins du meilleur objet accessible de leur emplacement, ni bijoux ni reliques', () => {
   const c = E.choixBis(ohm, bis('druide'));
   const am = E.aAmeliorer(ohm, c);

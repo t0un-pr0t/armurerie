@@ -8,6 +8,7 @@ const path = require('path');
 const { convertirCombattant, cleEmplacement } = require('./combattant.js');
 const Equipement = require('./public/simulateur/js/equipement.js');
 const Hv = require('./hv.js');
+const Journal = require('./journal.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -40,6 +41,8 @@ const listes = Object.fromEntries(Object.entries(INSTANCES)
   .map(([nom, fichier]) => [nom, readJson(path.join(DATA_DIR, fichier), [])])); // nom -> [{ region, name, surname }]
 const enregistrer = (nom) => writeJson(path.join(DATA_DIR, INSTANCES[nom]), listes[nom]);
 let cache = readJson(CACHE_FILE, {});     // key -> { status, error, fetchedAt, profile }
+// Journal d'activité (journal.js) : ce qui change d'une lecture de fiche à la suivante, commun aux instances
+const journal = Journal.creerJournal({ fichier: path.join(DATA_DIR, 'journal.json'), readJson, writeJson });
 
 const slugOf = (c) => `${c.name}-${c.surname}`.toLowerCase().replace(/\s+/g, '');
 const keyOf = (c) => `${c.region}/${slugOf(c)}`;
@@ -179,6 +182,27 @@ async function fetchBattlegrounds(c) {
   return simplifyBattlegrounds(await res.json());
 }
 
+// Réputations (onglet Réputation, reputation.json) : seulement les factions déjà rencontrées, rangées par groupe
+// (Forces de l'Alliance, Alliance, Cartel Gentepression…). Valeur et maximum comptés dans le rang en cours.
+function simplifyReputations(data) {
+  const r = [];
+  const parcourir = (groupe, liste) => {
+    for (const f of liste || []) {
+      if (f.standingType?.enum) r.push({ id: f.id, nom: f.name, groupe, standing: f.standing || f.standingType.name || null,
+        rang: f.standingType.enum, valeur: f.value || 0, max: f.maxValue || 0 });
+      if (Array.isArray(f.reputations)) parcourir(f.name, f.reputations);
+    }
+  };
+  parcourir(null, data?.reputations);
+  return r;
+}
+
+async function fetchReputations(c) {
+  const res = await armoryFetch(`${armoryUrl(c)}/reputation.json`);
+  if (!res.ok) throw new Error(`Réputations : HTTP ${res.status}`);
+  return simplifyReputations(await res.json());
+}
+
 async function fetchCharacter(c) {
   const res = await armoryFetch(armoryUrl(c));
   if (res.status === 404 || res.status === 500) {
@@ -213,6 +237,10 @@ async function refreshOne(c) {
     profile.instances = await fetchInstances(c).catch(() => prev.profile?.instances || []);
     // Idem pour les champs de bataille (null tant qu'on ne les a jamais lus)
     profile.battlegrounds = await fetchBattlegrounds(c).catch(() => prev.profile?.battlegrounds || null);
+    // Idem pour les réputations
+    profile.reputations = await fetchReputations(c).catch(() => prev.profile?.reputations || null);
+    // Le journal ne fait jamais échouer une lecture
+    try { journal.noter(key, prev.profile, profile); } catch (e) { console.error(`Journal : ${key} (${e.message})`); }
     cache[key] = { status: 'ok', fetchedAt: new Date().toISOString(), profile, combattant: combattantDe(c, raw) };
   } catch (e) {
     cache[key] = {
@@ -263,8 +291,9 @@ function view(nom) {
 const sansCombattant = ({ druide, combattant, ...reste }) => reste;
 
 // Objets portés nettement en dessous du meilleur objet accessible de leur emplacement, au niveau du personnage
-// (« ! » jaune sur la carte) : { <emplacement>: { objet, ratio, tranche, propose: [objets] } }, ou null sans liste
-// pour la classe.
+// (« ! » jaune sur la carte) : { <emplacement>: { objet, ratio, tranche, propose: [objets], enAttendant?: [objets] } },
+// ou null sans liste pour la classe. Chaque objet dit où en est la réputation qu'il demande (reputation), d'après les
+// réputations lues dans l'armurerie ; enAttendant : ce qui s'achète tout de suite quand il faut encore en monter une.
 // Listes de public/simulateur/data/bis (outils/bis.js), lues une fois ; calcul refait à chaque nouvelle lecture de fiche.
 const BIS_DIR = path.join(PUBLIC_DIR, 'simulateur', 'data', 'bis');
 const listesBis = {};
@@ -280,8 +309,10 @@ function ameliorationsDe(entree) {
   if (!memoAmeliorations.has(entree)) {
     let r = null;
     try {
-      const choix = Equipement.choixBis(p, donneesBis(p.classe));
-      if (choix) r = Object.fromEntries(Equipement.aAmeliorer(p, choix).map(({ emplacement, ...x }) => [emplacement, x]));
+      // Réputations de la fiche : Révéré et Exalté seulement si atteints, points restants pour les autres
+      const q = { ...p, reputations: entree.profile?.reputations };
+      const choix = Equipement.choixBis(q, donneesBis(p.classe));
+      if (choix) r = Object.fromEntries(Equipement.aAmeliorer(q, choix).map(({ emplacement, ...x }) => [emplacement, x]));
     } catch (e) { console.error(`Améliorations : ${p.cle} (${e.message})`); }
     memoAmeliorations.set(entree, r);
   }
@@ -409,6 +440,9 @@ const server = http.createServer(async (req, res) => {
       await new Promise((r) => setTimeout(r, 50));
       return send(res, 202, view(instance));
     }
+
+    // Journal d'activité des personnages de l'instance, sur 7 jours
+    if (p === '/api/journal' && req.method === 'GET') return send(res, 200, { evenements: journal.liste(characters.map(keyOf)) });
 
     // Hôtel des ventes : prix des objets suivis, ajout (numéro, lien Wowhead ou Umbral, nom anglais), retrait
     if (p === '/api/hv' && req.method === 'GET') return send(res, 200, suiviHv.vue(instance, factionDe(instance)));

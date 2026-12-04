@@ -273,8 +273,9 @@
   // (ForeverBattlegrounds) et le meilleur objet tous les 5 niveaux (Timesaver), avec les stats Forever des objets.
   // Pré-BiS : le meilleur objet obtenable sans donjon, raid ni haut rang JcJ, au niveau du personnage.
   // BiS : l'objet conseillé par la liste JcJ de sa tranche, sauf si la réserve de la spé a nettement mieux.
-  // Accessible (améliorations proposées sur la page d'accueil) : sans raid ni réputation Révéré ou Exalté, donjons de
-  // la tranche compris (accessibleDans).
+  // Accessible (améliorations proposées sur la page d'accueil) : sans raid, donjons de la tranche compris, réputations
+  // Révéré et Exalté seulement si le personnage les a atteintes (accessibleDans). Immédiat : la même chose sans aucune
+  // réputation encore à monter, calculé seulement quand les réputations du personnage sont connues.
   const TRANCHES = [19, 29, 39, 49, 59, 60];
   const SLOTS = {
     head: ['head'], neck: ['neck'], shoulder: ['shoulder'], back: ['back'], chest: ['chest'], wrist: ['wrist'], hand: ['hand'],
@@ -303,8 +304,9 @@
   const niveauDispo = (o) => (o.niveauRequis != null ? o.niveauRequis : Math.max(1, (o.ilvl || 1) - 4));
   const avantDonjon = (e) => !e.donjon && !e.raid && !(e.rang > 6);
   // Objets proposés en amélioration sur la page d'accueil (palier « accessible ») : ni raid, ni rang JcJ supérieur
-  // à 6, ni réputation Révéré ou Exalté ; un donjon compte s'il se fait dans la tranche de champ de bataille du
-  // personnage, c'est-à-dire si son butin commence au plus tard au dernier niveau de la tranche.
+  // à 6, ni réputation Révéré ou Exalté que le personnage n'a pas encore (toutes écartées quand ses réputations ne sont
+  // pas connues) ; un donjon compte s'il se fait dans la tranche de champ de bataille du personnage, c'est-à-dire si
+  // son butin commence au plus tard au dernier niveau de la tranche.
   // Niveaux requis du butin de chaque donjon de Forever : Timesaver (timesaver.gg/tools/wow-forever/dungeon-loot,
   // relevé du 13 novembre 2026). Deadmines, Stockade, Gnomeregan et Hall of Thanes ne comptent que pour l'Alliance,
   // Ragefire Chasm et Ruins of Lordaeron que pour la Horde (trop loin en terre adverse). Un lieu absent de la table
@@ -323,9 +325,52 @@
   const ZONES_OUVERTES = ['City of Dalaran'];
   const REPUTATION_DIFFICILE = /\b(?:Revered|Exalted)\b/;
   const donjonDe = (source) => DONJONS.find((dj) => source.includes(dj.nom)) || null;
-  const accessibleDans = (tranche, horde) => (e) => {
+
+  // Réputations. Les sources des listes la disent en tête : « League of Arathor Revered, vendor in Refuge Pointe… »
+  // (nom anglais de la faction, rang requis). L'armurerie donne pour chaque faction rencontrée son id (slug anglais,
+  // « the-league-of-arathor »), son rang (HATED … EXALTED) et les points gagnés dans ce rang (`valeur` sur `max`).
+  const RANGS_REP = ['HATED', 'HOSTILE', 'UNFRIENDLY', 'NEUTRAL', 'FRIENDLY', 'HONORED', 'REVERED', 'EXALTED'];
+  const TAILLES_REP = [36000, 3000, 3000, 3000, 6000, 12000, 21000, 1000];
+  const NOMS_REP = ['Détesté', 'Hostile', 'Inamical', 'Neutre', 'Amical', 'Honoré', 'Révéré', 'Exalté'];
+  const RANG_ANGLAIS = { Friendly: 'FRIENDLY', Honored: 'HONORED', Revered: 'REVERED', Exalted: 'EXALTED' };
+  const reputationDe = (source) => {
+    const m = /^(.+?) (Friendly|Honored|Revered|Exalted)(?:,|$)/.exec(source || '');
+    return m ? { faction: m[1], rang: RANG_ANGLAIS[m[2]] } : null;
+  };
+  // « The Defilers », « the-defilers » et « defilers » se valent
+  const slugFaction = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/^the-/, '');
+  // Où en est le personnage d'une réputation requise `req` ({ faction, rang }), d'après les réputations de sa fiche ;
+  // null quand on ne les connaît pas (simulateur, fiche lue avant leur ajout). Faction absente de la fiche : pas encore
+  // rencontrée, Neutre 0/3 000. `manque` : reste du rang en cours, puis rangs intermédiaires entiers.
+  function etatReputation(reputations, req) {
+    if (!req || !Array.isArray(reputations)) return null;
+    const cle = slugFaction(req.faction);
+    const f = reputations.find((x) => slugFaction(x.id) === cle) || null;
+    const ia = f ? RANGS_REP.indexOf(f.rang) : RANGS_REP.indexOf('NEUTRAL');
+    const ir = RANGS_REP.indexOf(req.rang);
+    if (ia < 0 || ir < 0) return null;
+    const valeur = f ? Math.max(0, f.valeur || 0) : 0;
+    const max = f && f.max > 0 ? f.max : TAILLES_REP[ia];
+    const atteinte = ia >= ir;
+    let manque = 0;
+    if (!atteinte) {
+      manque = Math.max(0, max - valeur);
+      for (let i = ia + 1; i < ir; i++) manque += TAILLES_REP[i];
+    }
+    return { faction: f ? f.nom || req.faction : req.faction, requis: req.rang, requisNom: NOMS_REP[ir],
+      actuel: RANGS_REP[ia], actuelNom: (f && f.standing) || NOMS_REP[ia], valeur, max, manque, atteinte, connue: !!f };
+  }
+  const DIFFICILES = ['REVERED', 'EXALTED'];
+
+  // Révéré et Exalté : seulement quand la fiche dit le rang atteint ; Amical et Honoré restent permis (sans
+  // réputations connues, comme avant leur lecture). Une source où le rang n'a pas été lu mais qui dit Revered ou
+  // Exalted est écartée.
+  const accessibleDans = (tranche, horde, reputations) => (e) => {
     const src = e.source || '';
-    if (e.raid || e.rang > 6 || REPUTATION_DIFFICILE.test(src)) return false;
+    if (e.raid || e.rang > 6) return false;
+    const rep = e.reputation || null;
+    if (rep ? DIFFICILES.includes(rep.rang) && !(etatReputation(reputations, rep) || {}).atteinte : REPUTATION_DIFFICILE.test(src)) return false;
     if (!e.donjon || ZONES_OUVERTES.some((z) => src.includes(z))) return true;
     const dj = donjonDe(src);
     return !!dj && dj.min <= tranche && (!dj.faction || dj.faction === (horde ? 'horde' : 'alliance'));
@@ -408,7 +453,8 @@
       const liste = (parSlot[l.slot] = parSlot[l.slot] || new Map());
       const deja = liste.get(o.id);
       if (deja) { deja.conseille = deja.conseille || conseille; return; }
-      liste.set(o.id, { objet: { ...o, icone: iconeObjet(o.icone) }, source: e.source, donjon: e.donjon, raid: e.raid, rang: e.rang, classic: !!e.classic, origine, conseille });
+      liste.set(o.id, { objet: { ...o, icone: iconeObjet(o.icone) }, source: e.source, donjon: e.donjon, raid: e.raid, rang: e.rang,
+        reputation: reputationDe(e.source), classic: !!e.classic, origine, conseille });
     };
     // Listes de la spé d'abord, puis celles des autres spés de la classe (mêmes armures et armes portables)
     const cle = Object.keys(d.specs).find((k) => d.specs[k] === spec);
@@ -421,7 +467,8 @@
   }
 
   // Le pré-BiS et le BiS de chaque emplacement pour ce personnage (classe, spé, niveau, faction), et le meilleur
-  // objet accessible (propositions d'amélioration de la page d'accueil, voir accessibleDans)
+  // objet accessible (propositions d'amélioration de la page d'accueil, voir accessibleDans). Avec les réputations
+  // de la fiche (`p.reputations`), aussi le palier « immediat » : l'accessible sans réputation encore à monter.
   function choixBis(p, d) {
     if (!d || !d.specs) return null;
     const r = reserve(d, p);
@@ -429,7 +476,9 @@
     const n = Math.min(60, p.niveau || 60);
     const w = poids(p);
     const horde = /horde/i.test(p.faction || '');
-    const accessible = accessibleDans(r.tranche, horde);
+    const reputations = Array.isArray(p.reputations) ? p.reputations : null;
+    const accessible = accessibleDans(r.tranche, horde, reputations);
+    const immediat = reputations ? (c) => accessible(c) && (!c.reputation || etatReputation(reputations, c.reputation).atteinte) : null;
     // Armes : seulement les types que la spé porte dans ses propres listes (bouclier du tank, deux mains du vindicte…)
     const famille = (t) => (['WEAPON', 'WEAPONMAINHAND', 'WEAPONOFFHAND'].includes(t) ? 'UNE_MAIN' : t);
     const typeOk = (slot, o) => {
@@ -445,7 +494,7 @@
     // Les k meilleurs ; pour le BiS, l'objet de la liste JcJ de la tranche passe devant à 15 % près
     const meilleurs = (liste, k, bonus) => liste.slice().sort((a, b) => b.valeur * (bonus && b.conseille ? 1.15 : 1) - a.valeur * (bonus && a.conseille ? 1.15 : 1)).slice(0, k);
     const somme = (xs) => xs.reduce((s, x) => s + x.valeur, 0);
-    const choix = { pre: {}, accessible: {}, bis: {} };
+    const choix = { pre: {}, accessible: {}, bis: {}, immediat: immediat ? {} : null };
     const poser = (palier, slot, xs) => SLOTS[slot].forEach((emp, i) => { choix[palier][emp] = xs[i] || null; });
     for (const slot of Object.keys(SLOTS)) {
       if (slot === 'weapon' || slot === 'offHand') continue;
@@ -455,6 +504,7 @@
       if (somme(bis) < somme(pre)) bis = pre;
       poser('pre', slot, pre);
       poser('accessible', slot, meilleurs(cands(slot, accessible), k, false));
+      if (immediat) poser('immediat', slot, meilleurs(cands(slot, immediat), k, false));
       poser('bis', slot, bis);
     }
     // Armes : une arme à deux mains, ou une à une main et la main gauche, selon ce qui vaut le plus
@@ -473,6 +523,7 @@
     if (val(ab) < val(ap)) ab = ap;
     Object.assign(choix.pre, ap);
     Object.assign(choix.accessible, armes(accessible, false));
+    if (immediat) Object.assign(choix.immediat, armes(immediat, false));
     Object.assign(choix.bis, ab);
     const lignes = ORDRE.filter((emp) => choix.pre[emp] || choix.bis[emp])
       .map((emp) => ({ emplacement: emp, emplacementNom: NOMS_SLOTS[emp], pre: choix.pre[emp], bis: choix.bis[emp] }));
@@ -480,7 +531,7 @@
     const connus = {};
     for (const o of p.equipement || []) if (o.id != null && d.objets[o.id]) connus[o.id] = d.objets[o.id];
     return { spec: r.cle, tranche: r.tranche, niveau: n, horde, sources: r.spec.sources, maj: d.maj, lignes,
-      pre: choix.pre, accessible: choix.accessible, bis: choix.bis, connus };
+      pre: choix.pre, accessible: choix.accessible, bis: choix.bis, immediat: choix.immediat, connus };
   }
 
   // Le personnage rééquipé avec les objets d'un choix (« pre » ou « bis ») ; bijoux et reliques gardés
@@ -604,14 +655,35 @@
   // les emplacements vides. Les deux anneaux sont appariés du meilleur au meilleur, quel que soit le doigt, après avoir
   // mis de côté celui qui est déjà proposé ; les armes sont comparées en ensemble quand le porté et le proposé n'ont
   // pas la même forme (deux mains contre une main et main gauche), et signalées sur l'arme principale.
+  // Avec les réputations de la fiche, chaque objet proposé dit où en est sa réputation (`reputation`) ; quand l'un
+  // d'eux en demande une pas encore atteinte, `enAttendant` propose le meilleur objet sans réputation à monter, s'il
+  // passe le même seuil.
   const SEUIL_AMELIORATION = 0.8;
   const memeObjet = (o, x) => (o.id != null && o.id === x.id) || (!!o.nom && o.nom === x.nom);
   function aAmeliorer(p, choix, seuil = SEUIL_AMELIORATION) {
     if (!Array.isArray(p.equipement) || !choix) return [];
+    const reputations = Array.isArray(p.reputations) ? p.reputations : null;
+    const objet = (c) => ({
+      id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
+      niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', classic: !!c.classic,
+      reputation: etatReputation(reputations, c.reputation),
+    });
+    const aMonter = (c) => { const r = etatReputation(reputations, c.reputation); return !!r && !r.atteinte; };
+    const immediats = reputations && choix.immediat
+      ? new Map(evaluer(p, choix, 'immediat', seuil).map((x) => [x.emplacement, x])) : new Map();
+    return evaluer(p, choix, 'accessible', seuil).map(({ candidats, ...x }) => {
+      const r = { ...x, propose: candidats.map(objet) };
+      const i = candidats.some(aMonter) ? immediats.get(x.emplacement) : null;
+      if (i) r.enAttendant = i.candidats.map(objet);
+      return r;
+    });
+  }
+  // Les objets portés à améliorer d'après un palier de choixBis (« accessible » ou « immediat »)
+  function evaluer(p, choix, palier, seuil) {
     const w = poids(p);
     const val = (o) => valeurPortee(o, p, w, choix);
     const porte = new Map(p.equipement.map((o) => [o.emplacement, o]));
-    const acc = choix.accessible;
+    const acc = choix[palier] || {};
     const garde = (o) => GARDES.includes(o.type);
     const res = [];
     const comparer = (emp, portes, candidats) => {
@@ -619,13 +691,7 @@
       if (!(vp > 0)) return;
       const ratio = portes.reduce((s, o) => s + val(o), 0) / vp;
       if (ratio > seuil) return;
-      res.push({
-        emplacement: emp, objet: porte.get(emp).nom, ratio, tranche: choix.tranche,
-        propose: candidats.map((c) => ({
-          id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
-          niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', classic: !!c.classic,
-        })),
-      });
+      res.push({ emplacement: emp, objet: porte.get(emp).nom, ratio, tranche: choix.tranche, candidats });
     };
     for (const emp of ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hand', 'waist', 'leg', 'foot', 'ranged']) {
       const o = porte.get(emp), c = acc[emp];
@@ -660,6 +726,7 @@
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
     choixBis, profilObjets, analyserBis, valeurObjet, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION,
+    RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, etatReputation,
   };
   racine.Equipement = Equipement;
   if (typeof module !== 'undefined' && module.exports) module.exports = Equipement;

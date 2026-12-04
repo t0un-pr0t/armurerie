@@ -38,12 +38,19 @@ Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et
 - Champs de bataille : victoires et défaites par carte (Bassin d'Arathi, Goulet des Chanteguerres,
   Îles des Sombrelances), lues dans l'onglet JcJ (`…/character/<slug>/pvp.json`). L'armurerie ne liste que les
   cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin. Le détail s'affiche au survol
-  de la pastille VH (ou au focus clavier / à l'appui sur mobile).
+  de la pastille VH (ou au focus clavier / à l'appui sur mobile). Sous chaque carte : la réputation de sa faction JcJ
+  (celle de l'Alliance ou de la Horde selon le personnage), son rang et une barre de progression dans le rang.
+- Réputations : lues dans l'onglet Réputation (`…/character/<slug>/reputation.json`) à chaque lecture de fiche ; une
+  faction jamais rencontrée n'y figure pas (comptée Neutre 0).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
 - « ! » jaune sur un objet porté : il vaut 80 % ou moins du meilleur objet accessible de son emplacement au niveau
   du personnage (valeur pour la spé, comme dans le simulateur ; `Equipement.aAmeliorer`). Au survol, ou au focus
   du « ! », une bulle propose cet objet (jamais le BiS) avec sa source.
-  - Accessible : ni raid, ni rang JcJ supérieur à 6, ni réputation Révéré ou Exalté (Amical et Honoré restent).
+  - Accessible : ni raid, ni rang JcJ supérieur à 6 ; réputations Révéré et Exalté seulement si le personnage les a
+    déjà atteintes (Amical et Honoré restent toujours ; toutes deux écartées tant que ses réputations n'ont pas été lues).
+  - Objet vendu contre une réputation : la bulle dit « ✓ … atteint : achetable », ou le rang actuel et les points qui
+    manquent (« Honoré requis · Neutre 2 400/3 000, encore 6 600 points »). S'il en manque, elle ajoute « En attendant » :
+    le meilleur objet achetable tout de suite, quand il vaut lui aussi nettement mieux que l'objet porté.
   - Les donjons comptent quand ils se font dans la tranche de champ de bataille du personnage (10-19 … 50-59, 60) :
     leur butin commence au plus tard au dernier niveau de la tranche, d'après les niveaux de
     [Timesaver](https://timesaver.gg/tools/wow-forever/dungeon-loot) (table `DONJONS` de `equipement.js`).
@@ -55,6 +62,23 @@ Deux listes de personnages indépendantes, chacune à son adresse : `/labase` et
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
 - Un personnage absent de l'armurerie (pas encore indexé, nom mal orthographié) est affiché
   « introuvable » et retenté à chaque passage.
+
+## Journal d'activité
+
+En haut de la page, un bandeau liste ce que les lectures de l'armurerie ont vu changer chez les personnages de
+l'instance :
+
+- niveau gagné ; nouvel objet rare, épique ou légendaire porté (noté une fois par personnage : changer d'ensemble ne
+  le répète pas) ; grade JcJ ; métier appris, ou palier de 75, 150, 225 ou 300 ; réputation qui atteint un nouveau rang,
+  d'Amical à Exalté ; VH (100, 250, 500, 1 000 … 50 000) ; victoires par carte (1re, 10e, 25e, 50e, 100e … 1 000e).
+  Un seul palier par catégorie et par lecture : le plus haut franchi.
+- Date : la mise à jour de la fiche par l'armurerie quand elle est nouvelle, sinon l'heure de la lecture.
+- Replié : les 6 derniers événements des 48 dernières heures ; « Voir 7 jours » montre la semaine, jour par jour.
+  Le bandeau est relu chaque minute et à la fin de chaque réactualisation.
+- Rien n'est noté à la première lecture d'un personnage, ni pour une catégorie absente de la lecture précédente
+  (réputations des fiches lues avant leur ajout) : pas d'avalanche d'événements.
+- `journal.js` ; `data/journal.json`, commun aux instances comme le cache (90 jours et 5 000 événements au plus).
+  `GET /api/journal` renvoie les 7 derniers jours des personnages de l'instance (`?instance=`, comme les personnages).
 
 ## Hôtel des ventes
 
@@ -69,6 +93,11 @@ colonnes. Chaque instance a sa liste (`data/hv.json`, 25 objets au plus) ; une l
 - **Colonnes** : valeur marchande actuelle (moyenne des 15 % d'unités les moins chères) et prix unitaire le plus bas ;
   moyenne de la valeur marchande sur 4 h, 24 h, 48 h et 96 h (un relevé par heure), avec l'écart du prix actuel
   (▲ au-dessus, ▼ au-dessous) ; courbe des 96 dernières heures, lisible au survol ou au clavier (flèches, Début, Fin).
+- **Heures · 7 j** : heures de Paris où l'objet est en moyenne le moins cher (▼) et le plus cher (▲) sur les 7 jours
+  d'Umbral (`meilleuresHeures`). Chaque relevé est comparé à la moyenne des 24 h qui l'entourent, pour que la tendance
+  de la semaine ne compte pas ; les écarts sont moyennés par heure, puis lissés sur 3 h. Les heures ne s'affichent que
+  si l'écart entre creux et pic dépasse celui de 95 % de 200 semaines où chaque journée est décalée au hasard (une
+  heure qui revient vraiment d'un jour à l'autre), et atteint 1 % ; sinon « pas de cycle ». Moins de 4 jours : « — ».
 - **Hôtel des ventes** : UE, royaumes Normal, faction de la plupart des personnages de l'instance (Alliance à défaut).
 - **Source** : [Umbral Market](https://umbralmarket.com/forever), API gratuite et sans clé (historique horaire sur 7 jours).
   Noms français et icônes : Wowhead. Toutes les 10 min, le serveur regarde si Blizzard a publié un nouvel état de
@@ -138,8 +167,8 @@ Fonctionnement :
 - Le bouton « Simuler » de chaque carte ouvre `/simulateur/?perso=<région>/<slug>&instance=<instance>`.
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
-de `tests/fixtures/`, paliers d'équipement, listes BiS et objets à améliorer, icônes du moteur, suivi de l'hôtel
-des ventes avec un faux Umbral Market).
+de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer et réputations, icônes du moteur, journal
+d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures).
 
 ## Déploiement
 

@@ -89,8 +89,30 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .spin { display: inline-block; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Journal d'activité (public/journal.js) : bandeau pleine largeur entre l'entête et la grille, aligné sur les cartes.
+   Événements en colonnes (une de plus tous les 340 px, trois au plus) ; heure atténuée à gauche, nom à la couleur de
+   la classe, objet à la couleur de sa qualité. */
+.journal { margin: 16px 20px 0; padding: 10px 14px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.journal .tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.journal h2 { margin: 0; font-size: 16px; color: var(--argent); }
+.journal .sous { color: var(--muted); font-size: 13px; }
+.journal .tete button { margin-left: auto; padding: 3px 10px; font-size: 12px; }
+.journal ul { list-style: none; margin: 6px 0 0; padding: 0; columns: 3 340px; column-gap: 28px; }
+.journal li { break-inside: avoid; display: flex; gap: 10px; padding: 3px 0; font-size: 13px; }
+.journal time { flex: none; min-width: 6.6em; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.journal.deplie time { min-width: 3.2em; }
+.journal .quoi { min-width: 0; overflow-wrap: anywhere; }
+.journal h3 { margin: 12px 0 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.journal a.objet { font-weight: 600; text-decoration: none; color: var(--q-common); }
+.journal a.objet:hover { text-decoration: underline; }
+.journal a.objet.UNCOMMON { color: var(--q-uncommon); } .journal a.objet.RARE { color: #3d9bff; }
+.journal a.objet.EPIC { color: #b96cf5; } .journal a.objet.LEGENDARY { color: var(--q-legendary); }
+.journal a.objet img { width: 16px; height: 16px; margin-right: 4px; border-radius: 3px; vertical-align: -3px; }
+.journal .vide { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+
 @media (max-width: 480px) {
   header { padding: 12px 16px; }
+  .journal { margin: 12px 16px 0; }
   main { padding: 16px; grid-template-columns: 1fr; }
   input { min-width: 0; flex: 1; }
   .tools { margin-left: 0; }
@@ -188,13 +210,19 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
   padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
   box-shadow: 0 8px 24px #000a; color: var(--text); font-weight: 400; font-size: 13px; cursor: default; }
 .chip.vh:hover .bulle-champs, .chip.vh:focus-within .bulle-champs { display: block; }
-.champs li { cursor: default; }
-.champs li.vide { opacity: .5; }
+.champs li { cursor: default; flex-wrap: wrap; row-gap: 2px; }
+.champs li.vide > :not(.rep) { opacity: .5; }
 .champs li b em { font-style: normal; }
 .champs li b .v { color: var(--q-uncommon); }
 .champs li b .d { color: var(--danger); }
 .champs li .taux { font-style: normal; font-size: 12px; min-width: 42px; text-align: right; padding: 0 4px; border-radius: 3px;
   background: linear-gradient(90deg, #1eff0033 var(--p), transparent var(--p)); }
+/* Réputation de la faction de la carte : texte atténué sur le fond de la bulle, progression dans le rang en barre dorée
+   de 3 px dessous (le texte ne passe jamais sur la couleur) */
+.champs li .rep { flex-basis: 100%; position: relative; padding-bottom: 6px; color: var(--muted); font-size: 12px; }
+.champs li .rep::before, .champs li .rep::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 2px; }
+.champs li .rep::before { right: 0; background: #ffffff14; }
+.champs li .rep::after { width: var(--p); background: var(--gold); }
 
 /* Objet à améliorer : « ! » jaune dans le coin de l'icône quand le pré-BiS du niveau vaut nettement mieux.
    La bulle (survol de l'objet, ou focus du « ! » au clavier et au toucher) s'ouvre au-dessus de l'équipement,
@@ -227,6 +255,10 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .bulle-objet li img { width: 24px; height: 24px; border-radius: 4px; flex: none; }
 .bulle-objet li small { display: block; margin: 2px 0 0 32px; color: var(--muted); font-size: 12px; }
 .bulle-objet p.note { margin: 8px 0 0; font-size: 12px; }
+/* Réputation demandée par l'objet proposé : coche verte quand elle est atteinte, le texte reste atténué */
+.bulle-objet li small.rep { margin-top: 1px; }
+.bulle-objet li small.rep.ok b { color: var(--vie); font-weight: 700; }
+.bulle-objet p.attente { margin: 10px 0 6px; }
 
 /* Hôtel des ventes (public/hv.js) : dans la grille, après les personnages, sur la largeur de trois cartes (toute la
    largeur quand la grille a moins de trois colonnes : 3 × 340 px + 2 × 16 px = 1 052 px). Fond bronze, plus soutenu en
@@ -275,6 +307,9 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .hv .ecart b { font-size: 10px; font-weight: 400; color: var(--muted); }
 .hv .ecart.hausse b { color: #e0645a; } .hv .ecart.baisse b { color: #4a8ff0; }
 .hv .courbe { width: 1%; }
+.hv .heures { white-space: nowrap; }
+.hv .heures.vide { color: var(--muted); }
+.hv .heures .h { font-weight: 600; }
 .hv svg.spark { display: block; margin-left: auto; overflow: visible; cursor: crosshair; touch-action: pan-y; border-radius: 4px; }
 .hv svg.spark:focus { outline: none; }
 .hv svg.spark:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -290,7 +325,7 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 /* En pied de bloc, comme le pied des cartes, quand la rangée est plus haute que le tableau */
 .hv-note { margin: auto 14px 8px; padding-top: 10px; color: var(--muted); font-size: 12px; }
 .hv .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Écran étroit : chaque objet sur trois rangs (objet et ✕ ; prix actuel et courbe ; les quatre moyennes) */
+/* Écran étroit : chaque objet sur quatre rangs (objet et ✕ ; prix actuel et courbe ; les quatre moyennes ; heures) */
 @media (max-width: 820px) {
   .hv thead { display: none; }
   .hv table, .hv tbody { display: block; }
@@ -302,6 +337,8 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
   .hv td.actuel { grid-area: 2 / 1 / 3 / 3; }
   .hv td.courbe { grid-area: 2 / 3 / 3 / 5; justify-self: end; width: auto; }
   .hv td.fen { grid-row: 3; }
+  .hv td.heures { grid-row: 4; grid-column: 1 / -1; display: flex; flex-wrap: wrap; column-gap: 16px; }
+  .hv td.heures::before { flex-basis: 100%; }
   .hv td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px;
     text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .hv td.courbe::before { text-align: right; }

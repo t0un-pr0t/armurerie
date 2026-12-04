@@ -22,6 +22,13 @@ const ago = (iso) => {
   if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
   return new Date(iso).toLocaleString('fr-FR');
 };
+const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
+// Factions JcJ de chaque champ de bataille (id de l'armurerie sans « the- » en tête) : Alliance, Horde
+const FACTIONS_CHAMPS = {
+  arathi: ['league-of-arathor', 'defilers'],
+  goulet: ['silverwing-sentinels', 'warsong-outriders'],
+  sombrelance: ['theramore-expeditionary-force', 'darkspear-raiders'],
+};
 
 function showError(msg) {
   const el = $('#error');
@@ -69,14 +76,21 @@ function card(c) {
       return `<span class="chip${fini ? ' fini' : ''}"${fini ? ' title="Métier terminé"' : ''}><img src="${esc(x.icon)}" alt="">${esc(x.name)} ${x.skill ?? 0}/${x.max ?? '?'}</span>`;
     }).join('');
   // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le meilleur objet accessible de son emplacement
-  // au niveau du personnage, sans raid ni réputation Révéré ou Exalté, donjons de sa tranche de champ de bataille
-  // compris (calcul du serveur, Equipement.aAmeliorer). La bulle propose cet objet, pas le BiS.
+  // au niveau du personnage, sans raid, réputations Révéré et Exalté seulement si déjà atteintes, donjons de sa tranche
+  // de champ de bataille compris (calcul du serveur, Equipement.aAmeliorer). La bulle propose cet objet, pas le BiS,
+  // dit où en est sa réputation et, s'il en faut encore monter une, ce qui s'achète en attendant.
   const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
+  const reputation = (r) => {
+    if (!r) return '';
+    if (r.atteinte) return `<small class="rep ok"><b aria-hidden="true">✓</b> ${esc(r.faction)} · ${esc(r.requisNom)} atteint : achetable</small>`;
+    const ou = r.connue ? `${esc(r.actuelNom)} ${nombre(r.valeur)}/${nombre(r.max)}` : 'pas encore rencontrée';
+    return `<small class="rep">${esc(r.faction)} · ${esc(r.requisNom)} requis · ${ou}, encore ${nombre(r.manque)} points</small>`;
+  };
   const propose = (x) => {
     const quoi = [x.source.replace(/\s*Classic\s*$/, ''), x.niveauRequis ? `niveau ${x.niveauRequis}` : '',
       x.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
     return `<li><a class="${esc(x.qualite)}" href="${wowhead(x.id)}" target="_blank" rel="noopener">${x.icone
-      ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${esc(quoi)}</small>` : ''}</li>`;
+      ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${esc(quoi)}</small>` : ''}${reputation(x.reputation)}</li>`;
   };
   const gear = p.gear.map((g) => {
     const icone = (attr) => `<a class="icone ${esc(g.quality)}" style="background-image:url('${esc(g.icon)}')"
@@ -91,8 +105,10 @@ function card(c) {
         <div class="label">Amélioration possible · ${esc(g.slotName)}</div>
         <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} pour sa spécialisation :</p>
         <ul>${a.propose.map(propose).join('')}</ul>
-        <p class="note">Avec les donjons${a.tranche < 60 ? ` de la tranche ${a.tranche - 9}-${a.tranche}` : ''},
-          sans raid ni réputation Révéré ou Exalté.</p></div></span>`;
+        ${a.enAttendant?.length ? `<p class="attente">En attendant, sans réputation à monter :</p>
+        <ul>${a.enAttendant.map(propose).join('')}</ul>` : ''}
+        <p class="note">Avec les donjons${a.tranche < 60 ? ` de la tranche ${a.tranche - 9}-${a.tranche}` : ''}, sans raid ;
+          réputations Révéré et Exalté seulement si déjà atteintes.</p></div></span>`;
   }).join('');
   const instances = (p.instances || []).map((i) => {
     const d = i.difficulties[0] || {};
@@ -103,13 +119,24 @@ function card(c) {
       ${i.icon ? `<img src="${esc(i.icon)}" alt="">` : ''}<span>${esc(i.name)}</span>
       <b>${d.count ?? 0}/${d.total ?? '?'}</b></li>`;
   }).join('');
-  // Champs de bataille : victoires et défaites par carte (Arathi, Goulet, Sombrelances…)
+  const horde = p.faction === 'HORDE';
+  // Champs de bataille : victoires et défaites par carte (Arathi, Goulet, Sombrelances…), et la réputation de la
+  // faction JcJ de la carte, avec sa progression dans le rang (rien tant que les réputations n'ont pas été lues)
   const bgs = p.battlegrounds || [];
   const pct = (v, n) => (n ? Math.round((100 * v) / n) : 0);
+  const repChamp = (b) => {
+    const id = FACTIONS_CHAMPS[b.cle]?.[horde ? 1 : 0];
+    if (!id || !Array.isArray(p.reputations)) return '';
+    const f = p.reputations.find((x) => String(x.id).replace(/^the-/, '') === id);
+    if (!f) return '<small class="rep" style="--p:0%">Réputation pas encore rencontrée</small>';
+    const exalte = f.rang === 'EXALTED';
+    const part = exalte || !f.max ? 100 : Math.min(100, Math.round((100 * f.valeur) / f.max));
+    return `<small class="rep" style="--p:${part}%" title="${esc(`${f.nom} : ${f.standing}${exalte ? '' : `, ${nombre(f.valeur)} points sur ${nombre(f.max)} dans ce rang`}`)}">${esc(f.nom)} · ${esc(f.standing)}${exalte ? '' : ` ${nombre(f.valeur)}/${nombre(f.max)}`}</small>`;
+  };
   const champs = bgs.map((b) => `<li class="${b.games ? '' : 'vide'}" title="${b.games} partie${b.games > 1 ? 's' : ''}">
       <span>${esc(b.name)}</span>
       <b><em class="v">${b.wins} V</em> · <em class="d">${b.losses} D</em></b>
-      <i class="taux" style="--p:${pct(b.wins, b.games)}%">${b.games ? `${pct(b.wins, b.games)} %` : '—'}</i></li>`).join('');
+      <i class="taux" style="--p:${pct(b.wins, b.games)}%">${b.games ? `${pct(b.wins, b.games)} %` : '—'}</i>${repChamp(b)}</li>`).join('');
   const totV = bgs.reduce((s, b) => s + b.wins, 0);
   const totN = bgs.reduce((s, b) => s + b.games, 0);
   // Pastille VH : le détail des champs de bataille s'affiche au survol (ou au focus, pour le clavier et le tactile)
@@ -122,7 +149,6 @@ function card(c) {
   const sim = p && p.level
     ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
 
-  const horde = p.faction === 'HORDE';
   // Grade JcJ devant le nom, comme en jeu : « Sergent Goliathe Latasse ».
   // Insigne officiel du rang (icônes achievement_pvp_a_01 à _14 pour l'Alliance, _h_ pour la Horde).
   const insigne = (r) => `https://render.worldofwarcraft.com/eu/icons/56/achievement_pvp_${horde ? 'h' : 'a'}_${String(r).padStart(2, '0')}.jpg`;
@@ -180,9 +206,12 @@ function render() {
 async function load() {
   try { state = await api('GET', '/api/characters'); showError(''); render(); }
   catch (e) { showError(`Serveur injoignable : ${e.message}`); }
-  // Tant qu'un personnage se met à jour, on réinterroge vite.
+  // Tant qu'un personnage se met à jour, on réinterroge vite. À la fin des lectures, le journal est relu tout de suite.
+  const enCours = !!state?.characters.some((c) => c.refreshing || c.status === 'pending');
+  if (load.enCours && !enCours) window.Journal?.relire();
+  load.enCours = enCours;
   clearTimeout(load.t);
-  load.t = setTimeout(load, state?.characters.some((c) => c.refreshing || c.status === 'pending') ? 2000 : POLL_MS);
+  load.t = setTimeout(load, enCours ? 2000 : POLL_MS);
 }
 
 $('#add').addEventListener('submit', async (e) => {
@@ -218,6 +247,7 @@ list.addEventListener('click', async (e) => {
     }
     showError('');
     render();
+    window.Journal?.relire(); // fiche relue (nouveaux événements) ou personnage retiré (ses événements partent)
   } catch (err) { showError(err.message); b.disabled = false; }
 });
 

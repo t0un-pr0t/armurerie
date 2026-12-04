@@ -2,12 +2,24 @@
 // Suivi des prix de l'hôtel des ventes (hv.js), avec un faux Umbral Market et un faux Wowhead.
 const test = require('node:test');
 const assert = require('node:assert');
-const { creerSuivi, lireSaisie, fenetres, aRelire } = require('../hv.js');
+const { creerSuivi, lireSaisie, fenetres, aRelire, meilleuresHeures } = require('../hv.js');
 
 const T = 1796324400; // dernière publication de l'hôtel des ventes (s)
 const MIN = 60 * 1000;
 // Relevés horaires sur 5 jours : la valeur marchande monte de 10 pc par heure, jusqu'à 2190 pc
 const historique = () => Array.from({ length: 120 }, (_, i) => [T - (119 - i) * 3600, 900 + i, 1000 + i * 10, 1100, 50]);
+// 7 jours de relevés jusqu'au 3 décembre 2026 (Paris = UTC+1) : hausse de 0,05 % par heure, bruit fixe de ±2 % et,
+// avec `cycle`, une variation quotidienne de ±cycle, au plus bas à 3 h UTC (4 h à Paris), au plus haut à 15 h UTC (16 h)
+const semaine = (cycle) => {
+  let graine = 7;
+  const alea = () => (graine = (graine * 48271) % 2147483647) / 2147483647;
+  return Array.from({ length: 168 }, (_, i) => {
+    const ts = T - (167 - i) * 3600;
+    const h = new Date(ts * 1000).getUTCHours();
+    const mkt = Math.round(10000 * (1 + 0.0005 * i) * (1 + cycle * Math.cos((2 * Math.PI * (h - 15)) / 24)) * (1 + (alea() - 0.5) * 0.04));
+    return [ts, mkt - 100, mkt, mkt, 40];
+  });
+};
 const OBJETS = {
   7080: { id: 7080, name: 'Essence of Water', q: 2, icon: 'spell_nature_acid_01' },
   7078: { id: 7078, name: 'Essence of Fire', q: 2, icon: 'spell_fire_volcano' },
@@ -69,6 +81,23 @@ test('moyennes sur 4, 24, 48 et 96 h, écart du dernier prix', () => {
   assert.deepStrictEqual(fenetres([])[3], { heures: 96, moyenne: null, min: null, max: null, releves: 0, ecart: null });
 });
 
+test('meilleures heures : cycle quotidien net, bruit seul, trop peu de jours, hausse régulière', () => {
+  const aUneHeurePres = (h, attendue) => Math.min(Math.abs(h - attendue), 24 - Math.abs(h - attendue)) <= 1;
+  const r = meilleuresHeures(semaine(0.04));
+  assert.strictEqual(r.marque, true);
+  assert.strictEqual(r.jours, 7);
+  assert.ok(aUneHeurePres(r.creux.heure, 4), `creux à ${r.creux.heure} h`);
+  assert.ok(aUneHeurePres(r.pic.heure, 16), `pic à ${r.pic.heure} h`);
+  assert.ok(r.creux.ecart < -0.03 && r.pic.ecart > 0.03, JSON.stringify(r));
+  // Même bruit sans cycle : les heures extrêmes ne reviennent pas d'un jour à l'autre
+  assert.strictEqual(meilleuresHeures(semaine(0)).marque, false);
+  // Trois jours de relevés : rien
+  assert.strictEqual(meilleuresHeures(semaine(0.04).slice(-72)), null);
+  assert.strictEqual(meilleuresHeures([]), null);
+  // Hausse parfaitement régulière : aucun écart à la tendance, pas de cycle
+  assert.strictEqual(meilleuresHeures(historique()).marque, false);
+});
+
 test("relecture d'un historique : une par publication, une seconde si Umbral était en retard", () => {
   const maintenant = Date.now();
   assert.strictEqual(aRelire(undefined, T, maintenant), true);
@@ -99,8 +128,24 @@ test('suivi : Essence d\'eau au départ, une lecture par publication', async () 
   assert.deepStrictEqual(o.fenetres.map((f) => f.releves), [4, 24, 48, 96]);
   assert.strictEqual(o.courbe.points.length, 96); // 96 h gardées sur les 7 jours d'Umbral
   assert.strictEqual(o.releve, new Date(T * 1000).toISOString());
+  assert.strictEqual(o.heures.marque, false); // hausse régulière : pas de cycle
   await suivi.cycle([['labase', 'ALLIANCE']]);
   assert.deepStrictEqual(vider(), ['/api/forever/v1/houses?region=eu']); // rien de neuf à relire
+});
+
+test('suivi : meilleures heures calculées sur les 7 jours, aucune sans historique', async () => {
+  let reponse = [200, { res: '1h', fields: ['ts', 'minp', 'mkt', 'med', 'qty'], points: semaine(0.04) }];
+  const { suivi } = monde({ histoire: () => reponse });
+  await suivi.cycle([['labase', 'ALLIANCE']]);
+  const [o] = suivi.vue('labase', 'ALLIANCE').objets;
+  assert.strictEqual(o.courbe.points.length, 96);
+  assert.deepStrictEqual(o.heures, meilleuresHeures(semaine(0.04)));
+  assert.strictEqual(o.heures.jours, 7);
+  reponse = [500, {}];
+  await suivi.ajouter('labase', '7078', 'ALLIANCE'); // historique en échec : pas d'heures
+  const [eau, feu] = suivi.vue('labase', 'ALLIANCE').objets;
+  assert.strictEqual(eau.heures.marque, true);
+  assert.strictEqual(feu.heures, null);
 });
 
 test('suivi : ajout par nom anglais ou numéro, refus expliqués, retrait', async () => {
