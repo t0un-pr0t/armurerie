@@ -16,19 +16,21 @@
       <a class="lien-sim" href="/simulateur/comparateur.html">Comparateur d'objets</a>
       <a class="lien-sim" href="#hv">Hôtel des ventes</a>
     </nav>
-    <form id="add">
-      <input id="full" placeholder="Prénom Nom (ex. Ohm Let)" required autocomplete="off">
-      <select id="region">
-        <option value="eu" selected>Europe</option>
-        <option value="us">Amériques</option>
-        <option value="kr">Corée</option>
-        <option value="tw">Taïwan</option>
-      </select>
-      <button type="submit">Ajouter</button>
-    </form>
-    <div class="tools">
-      <button id="refresh-all" type="button">Tout réactualiser</button>
-      <span id="status"></span>
+    <div class="actions">
+      <form id="add">
+        <input id="full" placeholder="Prénom Nom (ex. Ohm Let)" required autocomplete="off">
+        <select id="region">
+          <option value="eu" selected>Europe</option>
+          <option value="us">Amériques</option>
+          <option value="kr">Corée</option>
+          <option value="tw">Taïwan</option>
+        </select>
+        <button type="submit">Ajouter</button>
+      </form>
+      <div class="tools">
+        <button id="refresh-all" type="button">Tout réactualiser</button>
+        <span id="status"></span>
+      </div>
     </div>
   </header>
   <p id="error" hidden></p>

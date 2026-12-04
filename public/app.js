@@ -22,6 +22,12 @@ const ago = (iso) => {
   if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
   return new Date(iso).toLocaleString('fr-FR');
 };
+// Statut de l'en-tête (dernier passage complet du serveur) : jamais de date complète, sa largeur reste courte
+const relu = (iso) => {
+  if (!iso) return 'Pas encore relu';
+  const j = Math.floor((Date.now() - new Date(iso)) / 86400e3);
+  return j >= 1 ? `Relu il y a ${j} j` : `Relu ${ago(iso)}`;
+};
 const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
 // Factions JcJ de chaque champ de bataille (id de l'armurerie sans « the- » en tête) : Alliance, Horde
 const FACTIONS_CHAMPS = {
@@ -200,7 +206,11 @@ function render() {
   list.insertAdjacentHTML('afterbegin', state.characters.length
     ? state.characters.map(card).join('')
     : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>');
-  $('#status').textContent = `Serveur : toutes les ${state.refreshMinutes} min · dernier passage ${ago(state.lastFullRefresh)}`;
+  // Court, pour que l'en-tête tienne sur une ligne ; la fréquence et la date du dernier passage en infobulle
+  const statut = $('#status');
+  statut.textContent = relu(state.lastFullRefresh);
+  statut.title = `Le serveur relit tous les personnages toutes les ${state.refreshMinutes} min${state.lastFullRefresh
+    ? ` ; dernier passage le ${new Date(state.lastFullRefresh).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`;
 }
 
 async function load() {
