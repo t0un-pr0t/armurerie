@@ -1,6 +1,6 @@
 /*
  * Page BiS et pré-BiS : pour une classe, une spécialisation, un niveau et une faction, le meilleur
- * objet de chaque emplacement sans donjon (pré-BiS) et donjons compris (BiS). Les listes viennent de
+ * objet de chaque emplacement sans donjon (pré-BiS) et donjons compris (BiS). Les listes et le catalogue viennent de
  * data/bis/<classe>.json (outils/bis.js) ; le choix est celui du simulateur (Equipement.choixBis).
  * L'adresse garde la sélection : bis.html?classe=druide&spec=farouche&niveau=60&faction=horde
  */
@@ -61,13 +61,19 @@
     const t = [];
     if (o.arme) t.push(`${n1.format(o.arme.dps)} DPS (${o.arme.min}-${o.arme.max}, ${n1.format(o.arme.vitesse)} s)`);
     if (o.armure) t.push(`${o.armure} armure`);
-    for (const [k, nom] of STATS) if (o.stats && o.stats[k]) t.push(`+${o.stats[k]} ${nom}`);
+    for (const [k, nom] of STATS) if (o.stats && o.stats[k]) t.push(`${o.stats[k] < 0 ? '−' : '+'}${Math.abs(o.stats[k])} ${nom}`);
     for (const [k, v] of Object.entries(o.pct || {})) t.push(`+${v} % ${PCT[k] || k}`);
     return t.join(' · ');
   }
 
-  function cellule(c, quoi) {
-    if (!c) return `<td class="vide" data-l="${quoi}">${quoi === 'Pré-BiS' ? 'aucun objet hors donjon dans les listes' : '—'}</td>`;
+  // Le BiS prend ailleurs une autre récompense de la quête de l'objet pré-BiS (voir Equipement.choixBis)
+  function noteQuete(l) {
+    const a = l.queteAilleurs;
+    return a ? `<div class="note">Une seule récompense par quête : le BiS prend ${esc(a.objet.nom)} (${esc(a.emplacementNom.toLowerCase())}) à la place.</div>` : '';
+  }
+
+  function cellule(c, quoi, note = '') {
+    if (!c) return `<td class="vide" data-l="${quoi}">${quoi === 'Pré-BiS' ? 'aucun objet hors donjon à ce niveau' : '—'}${note}</td>`;
     const o = c.objet;
     const marques = [
       c.conseille ? '<span class="marque liste" title="Objet de la liste BiS JcJ de la tranche">liste JcJ</span>' : '',
@@ -80,7 +86,7 @@
       ${o.icone ? `<img src="${esc(o.icone)}" alt="" width="32" height="32" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}
       <div><a class="${QUALITE_CLS[o.qualite] || ''}" href="https://www.wowhead.com/forever/item=${o.id}" target="_blank" rel="noopener">${esc(o.nom)}</a> <span class="discret" style="font-size:12px">${esc(info)}</span></div>
       <div class="stats">${esc(statsTexte(o))}</div>
-      <div class="source">${marques}${esc((c.source || '').replace(/\s*Classic\s*$/, ''))}${c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>
+      <div class="source">${marques}${esc((c.source || '').replace(/\s*Classic\s*$/, ''))}${c.origine === 'catalogue' ? ' · <span title="Objet du catalogue de Timesaver, absent des listes BiS de la classe">hors listes</span>' : c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>${note}
     </div></td>`;
   }
 
@@ -103,11 +109,12 @@
     const tranche = c.tranche === 60 ? 'niveau 60' : `tranche ${c.tranche - 9}-${c.tranche}`;
     $('intro').innerHTML = `<b>${esc(A.CLASSES[classe].nom)} ${esc(nomSpec)}</b>, niveau ${n}, ${faction === 'horde' ? 'Horde' : 'Alliance'} : `
       + `liste JcJ ${c.tranche === 60 ? 'du niveau 60' : `de la ${esc(tranche)}`}. ${c.lignes.filter((l) => l.pre && l.bis && l.pre.objet.id === l.bis.objet.id).length} emplacements sur ${c.lignes.length} ont déjà leur meilleur objet hors donjon.`;
-    const rows = c.lignes.map((l) => `<tr><td class="slot">${esc(l.emplacementNom)}</td>${cellule(l.pre, 'Pré-BiS')}${l.pre && l.bis && l.pre.objet.id === l.bis.objet.id ? '<td class="vide" data-l="BiS">identique au pré-BiS</td>' : cellule(l.bis, 'BiS')}</tr>`).join('');
+    const rows = c.lignes.map((l) => `<tr><td class="slot">${esc(l.emplacementNom)}</td>${cellule(l.pre, 'Pré-BiS')}${l.pre && l.bis && l.pre.objet.id === l.bis.objet.id ? '<td class="vide" data-l="BiS">identique au pré-BiS</td>' : cellule(l.bis, 'BiS', noteQuete(l))}</tr>`).join('');
     $('liste').innerHTML = `<thead><tr><th>Emplacement</th><th class="pre">Pré-BiS</th><th class="bis">BiS</th></tr></thead><tbody>${rows}</tbody>`;
     const s = c.sources || {};
     $('sources').innerHTML = `Sources : ${[s.bis && `<a href="${esc(s.bis)}" target="_blank" rel="noopener">ForeverBattlegrounds</a> (BiS JcJ par tranche)`,
       s.montee && `<a href="${esc(s.montee)}" target="_blank" rel="noopener">Timesaver</a> (équipement de montée et pré-raid)`,
+      '<a href="https://timesaver.gg/tools/wow-forever/upgrade-finder" target="_blank" rel="noopener">catalogue Timesaver</a> (objets hors listes et leurs sources)',
       '<a href="https://www.wowhead.com/forever" target="_blank" rel="noopener">Wowhead</a> (statistiques Forever des objets)'].filter(Boolean).join(', ')}. Listes mises à jour le ${esc(new Date(c.maj || d.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}.`;
   }
 

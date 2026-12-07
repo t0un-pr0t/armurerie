@@ -270,7 +270,8 @@
 
   // ------------------------------------------------------------------ listes BiS réelles
   // data/bis/<classe>.json (outils/bis.js) : pour chaque spé, le BiS JcJ par tranche de champ de bataille
-  // (ForeverBattlegrounds) et le meilleur objet tous les 5 niveaux (Timesaver), avec les stats Forever des objets.
+  // (ForeverBattlegrounds) et le meilleur objet tous les 5 niveaux (Timesaver), avec les stats Forever des objets ;
+  // pour la classe, le catalogue de Timesaver (tous les objets de Forever qu'elle porte, hors listes compris).
   // Pré-BiS : le meilleur objet obtenable sans donjon, raid ni haut rang JcJ, au niveau du personnage.
   // BiS : l'objet conseillé par la liste JcJ de sa tranche, sauf si la réserve de la spé a nettement mieux.
   // Accessible (améliorations proposées sur la page d'accueil) : sans raid, donjons de la tranche compris, réputations
@@ -433,12 +434,13 @@
     w.lanceur = Math.max(w.ps || 0, w.soins) >= 0.5 && w.physique < 0.5;
     return w;
   }
-  // Stats d'un objet en grandeurs du simulateur (endurance, pa, ps, régénération…)
+  // Stats d'un objet en grandeurs du simulateur (endurance, pa, ps, régénération…). « sp » : un bonus « dégâts et
+  // soins » (SPELL_POWER), compté dans ps pour les dégâts et repris ici pour les soins d'un soigneur.
   function statsObjet(o, p) {
-    const t = { force: 0, agilite: 0, endurance: 0, intelligence: 0, esprit: 0, pa: 0, ps: 0, soins: 0, armure: 0, mp5: 0, defense: 0 };
+    const t = { force: 0, agilite: 0, endurance: 0, intelligence: 0, esprit: 0, pa: 0, ps: 0, soins: 0, sp: 0, armure: 0, mp5: 0, defense: 0 };
     const ecoles = partEcoles(p);
     for (const [k, v] of Object.entries(o.stats || {})) {
-      if (STAT_VERS[k]) t[STAT_VERS[k]] += v;
+      if (STAT_VERS[k]) { t[STAT_VERS[k]] += v; if (k === 'SPELL_POWER') t.sp += v; }
       else if (k === 'SPELL_HEALING_DONE') t.soins += v;
       else if (k === 'EXTRA_ARMOR') t.armure += v;
       else if (k === 'RANGED_ATTACK_POWER') { if (p.classe === 'chasseur') t.pa += v; }
@@ -460,7 +462,7 @@
     const n = p.niveau || 60;
     let v = 0;
     for (const k of ['force', 'agilite', 'endurance', 'intelligence', 'esprit', 'pa', 'ps']) v += t[k] * COUT[k] * (w[k] || 0);
-    v += t.soins * 0.45 * w.soins + t.mp5 * 2.5 * w.mana * 0.5 + t.defense * w.tank + (o.armure || 0) * (w.tank ? 0.05 : 0.01);
+    v += (t.soins + t.sp) * 0.45 * w.soins + t.mp5 * 2.5 * w.mana * 0.5 + t.defense * w.tank + (o.armure || 0) * (w.tank ? 0.05 : 0.01);
     const pct = critiques(o.pct, w);
     // 1 % de critique ou de toucher ≈ 12 points de stat principale au niveau 60 (moins à bas niveau)
     const critPhys = 12 * (n + 10) / 70 * w.physique;
@@ -477,7 +479,19 @@
     return v;
   }
 
-  // Ce qu'a la spé dans les listes : une entrée par objet et par emplacement, du côté de la faction
+  // Emplacements des listes où va un objet du catalogue, selon son type (une arme à une main aussi en main gauche)
+  const SLOTS_TYPE = {
+    HEAD: ['head'], NECK: ['neck'], SHOULDER: ['shoulder'], CLOAK: ['back'], CHEST: ['chest'], ROBE: ['chest'], WRIST: ['wrist'],
+    HAND: ['hand'], WAIST: ['waist'], LEGS: ['leg'], FEET: ['foot'], FINGER: ['finger'], TRINKET: ['trinket'], TWOHWEAPON: ['weapon'],
+    WEAPON: ['weapon', 'offHand'], WEAPONMAINHAND: ['weapon'], WEAPONOFFHAND: ['offHand'], SHIELD: ['offHand'], HOLDABLE: ['offHand'],
+    RANGED: ['ranged'], RANGEDRIGHT: ['ranged'], THROWN: ['ranged'], RELIC: ['ranged'],
+  };
+  // Mailles des chasseurs et chamans, plaques des guerriers et paladins : à partir du niveau 40, comme dans Classic
+  // (les listes n'en donnent pas avant)
+  const ARMURE_40 = { chasseur: 'Mailles', chaman: 'Mailles', guerrier: 'Plaques', paladin: 'Plaques' };
+
+  // Ce qu'a la spé dans les listes, puis dans le catalogue de la classe : une entrée par objet et par emplacement, du
+  // côté de la faction
   function reserve(d, p) {
     const spec = d.specs[p.spec] || d.specs[Object.keys(d.specs).find((k) => !/tank/.test(k))];
     if (!spec) return null;
@@ -504,7 +518,23 @@
       for (const [t, lignes] of Object.entries(sp.tranches)) for (const l of lignes) ajouter(l, `BiS JcJ ${t === '60' ? 'niveau 60' : `tranche ${t}`}${autre}`, !autre && Number(t) === tranche, !autre);
       for (const [niv, lignes] of Object.entries(sp.montee)) for (const l of lignes) ajouter(l, `${niv === 'preraid' ? 'pré-raid niveau 60' : `montée, niveau ${niv}`}${autre}`, false, !autre);
     }
-    return { spec, tranche, parSlot, typesPropres, cle };
+    // Le catalogue : tous les objets de Forever que porte la classe (entrée { id, s } pour les deux factions, sinon
+    // { id, a, h }), les objets des listes compris, dont l'entrée de liste, déjà posée, reste. Armes, main gauche et
+    // distance seulement aux emplacements où la spé en porte dans ses listes. Il dit aussi de quelle quête un objet
+    // est la seule récompense (quete), listes comprises.
+    const quetes = new Map();
+    for (const c of d.catalogue || []) {
+      const s = c.s || (horde ? c.h : c.a);
+      if (s && s.quete != null) quetes.set(c.id, s.quete);
+      const o = s && d.objets[c.id];
+      if (!o) continue;
+      for (const slot of SLOTS_TYPE[o.type] || []) {
+        if (['weapon', 'offHand', 'ranged'].includes(slot) && !typesPropres[slot]) continue;
+        ajouter({ slot, a: { id: c.id, ...s } }, 'catalogue', false, false);
+      }
+    }
+    for (const liste of Object.values(parSlot)) for (const c of liste.values()) c.quete = quetes.get(c.objet.id) ?? null;
+    return { spec, tranche, parSlot, typesPropres, cle, quetes };
   }
 
   // Le pré-BiS et le BiS de chaque emplacement pour ce personnage (classe, spé, niveau, faction), et le meilleur
@@ -529,45 +559,83 @@
       if (slot === 'offHand' && o.type === 'WEAPONMAINHAND') return false;
       return [...propres].some((t) => famille(t) === famille(o.type));
     };
-    const cands = (slot, filtre) => [...((r.parSlot[slot] || new Map()).values())]
-      .filter((c) => niveauDispo(c.objet) <= n && typeOk(slot, c.objet) && (!filtre || filtre(c)))
-      .map((c) => ({ ...c, valeur: valeurObjet(c.objet, p, w) }));
-    // Les k meilleurs ; pour le BiS, l'objet de la liste JcJ de la tranche passe devant à 15 % près
-    const meilleurs = (liste, k, bonus) => liste.slice().sort((a, b) => b.valeur * (bonus && b.conseille ? 1.15 : 1) - a.valeur * (bonus && a.conseille ? 1.15 : 1)).slice(0, k);
-    const somme = (xs) => xs.reduce((s, x) => s + x.valeur, 0);
-    const choix = { pre: {}, accessible: {}, bis: {}, immediat: immediat ? {} : null };
-    const poser = (palier, slot, xs) => SLOTS[slot].forEach((emp, i) => { choix[palier][emp] = xs[i] || null; });
-    for (const slot of Object.keys(SLOTS)) {
-      if (slot === 'weapon' || slot === 'offHand') continue;
-      const k = SLOTS[slot].length;
-      const pre = meilleurs(cands(slot, avantDonjon), k, false);
-      let bis = meilleurs(cands(slot), k, true);
-      if (somme(bis) < somme(pre)) bis = pre;
-      poser('pre', slot, pre);
-      poser('accessible', slot, meilleurs(cands(slot, accessible), k, false));
-      if (immediat) poser('immediat', slot, meilleurs(cands(slot, immediat), k, false));
-      poser('bis', slot, bis);
+    const armureOk = (o) => n >= 40 || !ARMURE_40[p.classe] || o.sousType !== ARMURE_40[p.classe];
+    // Les candidats portables au niveau du personnage, chacun avec sa valeur (calculée une fois), rangés du meilleur au
+    // moins bon ; pour le BiS (bonus), l'objet de la liste JcJ de la tranche passe devant à 15 % près
+    const score = (c, bonus) => c.valeur * (bonus && c.conseille ? 1.15 : 1);
+    const rangs = { false: {}, true: {} };
+    for (const [slot, liste] of Object.entries(r.parSlot)) {
+      const xs = [...liste.values()].filter((c) => niveauDispo(c.objet) <= n && typeOk(slot, c.objet) && armureOk(c.objet))
+        .map((c) => ({ ...c, valeur: valeurObjet(c.objet, p, w) }));
+      rangs.false[slot] = xs.slice().sort((a, b) => b.valeur - a.valeur);
+      rangs.true[slot] = xs.sort((a, b) => score(b, true) - score(a, true));
     }
+    // Les k meilleurs candidats d'un emplacement qui passent le filtre
+    const meilleurs = (slot, filtre, k, bonus) => {
+      const res = [];
+      for (const c of rangs[bonus][slot] || []) if (filtre(c) && res.push(c) >= k) break;
+      return res;
+    };
+    const somme = (xs) => xs.reduce((s, x) => s + (x ? x.valeur : 0), 0);
     // Armes : une arme à deux mains, ou une à une main et la main gauche, selon ce qui vaut le plus
     const armes = (filtre, bonus) => {
-      const main = cands('weapon', filtre);
-      const gauche = cands('offHand', filtre);
-      const deux = meilleurs(main.filter((c) => c.objet.type === 'TWOHWEAPON'), 1, bonus)[0];
-      const une = meilleurs(main.filter((c) => c.objet.type !== 'TWOHWEAPON'), 1, bonus)[0];
-      const mg = meilleurs(gauche.filter((c) => !une || c.objet.id !== une.objet.id), 1, bonus)[0];
-      const v1 = (une ? une.valeur : 0) + (mg ? mg.valeur : 0);
-      return deux && (deux.valeur >= v1 || !une) ? { weapon: deux, offHand: null } : { weapon: une || null, offHand: mg || null };
+      const deux = meilleurs('weapon', (c) => c.objet.type === 'TWOHWEAPON' && filtre(c), 1, bonus)[0];
+      const une = meilleurs('weapon', (c) => c.objet.type !== 'TWOHWEAPON' && filtre(c), 1, bonus)[0];
+      const mg = meilleurs('offHand', (c) => (!une || c.objet.id !== une.objet.id) && filtre(c), 1, bonus)[0];
+      return deux && (deux.valeur >= somme([une, mg]) || !une) ? { weapon: deux, offHand: null } : { weapon: une || null, offHand: mg || null };
     };
-    const ap = armes(avantDonjon, false);
-    let ab = armes(null, true);
-    const val = (a) => (a.weapon ? a.weapon.valeur : 0) + (a.offHand ? a.offHand.valeur : 0);
-    if (val(ab) < val(ap)) ab = ap;
-    Object.assign(choix.pre, ap);
-    Object.assign(choix.accessible, armes(accessible, false));
-    if (immediat) Object.assign(choix.immediat, armes(immediat, false));
-    Object.assign(choix.bis, ab);
+    // Un jeu d'objets : le meilleur de chaque emplacement parmi les candidats qui passent le filtre, sauf les autres
+    // récompenses d'une quête dont l'objet est déjà choisi (gardees : quête → objet). Le BiS ne fait jamais moins bien,
+    // emplacement par emplacement, que les objets hors donjon.
+    const jeu = (filtre, bonus, gardees) => {
+      const ok = (c) => (!filtre || filtre(c)) && (c.quete == null || !gardees.has(c.quete) || gardees.get(c.quete) === c.objet.id);
+      const okPre = (c) => avantDonjon(c) && ok(c);
+      const res = {};
+      for (const slot of Object.keys(SLOTS)) {
+        if (slot === 'weapon' || slot === 'offHand') continue;
+        const k = SLOTS[slot].length;
+        let xs = meilleurs(slot, ok, k, bonus);
+        if (bonus) { const pre = meilleurs(slot, okPre, k, false); if (somme(xs) < somme(pre)) xs = pre; }
+        SLOTS[slot].forEach((emp, i) => { res[emp] = xs[i] || null; });
+      }
+      let a = armes(ok, bonus);
+      if (bonus) { const ap = armes(okPre, false); if (somme([ap.weapon, ap.offHand]) > somme([a.weapon, a.offHand])) a = ap; }
+      return Object.assign(res, a);
+    };
+    // Une quête ne donne qu'une de ses récompenses : un jeu n'en prend qu'une par quête, celle qui laisse le meilleur
+    // jeu ; et une quête dont le personnage porte déjà une récompense ne propose plus les autres
+    const portees = new Map();
+    for (const o of p.equipement || []) if (o && r.quetes.has(o.id)) portees.set(r.quetes.get(o.id), o.id);
+    const choisir = (filtre, bonus) => {
+      let gardees = portees;
+      for (let tour = 0; tour < 12; tour++) {
+        const j = jeu(filtre, bonus, gardees);
+        const parQuete = new Map();
+        for (const c of Object.values(j)) if (c && c.quete != null) parQuete.set(c.quete, new Set([...(parQuete.get(c.quete) || []), c.objet.id]));
+        const conflit = [...parQuete].find(([, ids]) => ids.size > 1);
+        if (!conflit) return j;
+        let mieux = null;
+        for (const id of conflit[1]) {
+          const g = new Map(gardees).set(conflit[0], id);
+          const t = somme(Object.values(jeu(filtre, bonus, g)));
+          if (!mieux || t > mieux.t) mieux = { t, g };
+        }
+        gardees = mieux.g;
+      }
+      return jeu(filtre, bonus, gardees);
+    };
+    const choix = { pre: choisir(avantDonjon, false), accessible: choisir(accessible, false), bis: choisir(null, true),
+      immediat: immediat ? choisir(immediat, false) : null };
+    // Le BiS fait moins bien que le pré-BiS à un emplacement parce qu'il prend ailleurs une autre récompense de la
+    // quête de l'objet pré-BiS : queteAilleurs dit laquelle, et où
+    const ailleurs = (emp) => {
+      const pre = choix.pre[emp], bis = choix.bis[emp];
+      if (!pre || pre.quete == null || (bis && bis.valeur >= pre.valeur)) return null;
+      const e = ORDRE.find((x) => x !== emp && choix.bis[x] && choix.bis[x].quete === pre.quete && choix.bis[x].objet.id !== pre.objet.id);
+      return e ? { emplacement: e, emplacementNom: NOMS_SLOTS[e], objet: choix.bis[e].objet } : null;
+    };
     const lignes = ORDRE.filter((emp) => choix.pre[emp] || choix.bis[emp])
-      .map((emp) => ({ emplacement: emp, emplacementNom: NOMS_SLOTS[emp], pre: choix.pre[emp], bis: choix.bis[emp] }));
+      .map((emp) => ({ emplacement: emp, emplacementNom: NOMS_SLOTS[emp], pre: choix.pre[emp], bis: choix.bis[emp], queteAilleurs: ailleurs(emp) }));
     // Fiche des listes de chaque objet porté qu'elles connaissent (voir valeurPortee)
     const connus = {};
     for (const o of p.equipement || []) if (o.id != null && d.objets[o.id]) connus[o.id] = d.objets[o.id];
@@ -592,7 +660,7 @@
     if (main && main.type === 'TWOHWEAPON') nouveau.delete('offHand');
     else if (neufs.offHand === null && neufs.weapon && porte.get('offHand') && porte.get('weapon') && porte.get('weapon').type === 'TWOHWEAPON') nouveau.delete('offHand');
     const total = (objets) => {
-      const t = { force: 0, agilite: 0, endurance: 0, intelligence: 0, esprit: 0, pa: 0, ps: 0, soins: 0, armure: 0, mp5: 0, defense: 0, objetsArmure: 0, crit: 0, critSort: 0, esquive: 0 };
+      const t = { force: 0, agilite: 0, endurance: 0, intelligence: 0, esprit: 0, pa: 0, ps: 0, soins: 0, sp: 0, armure: 0, mp5: 0, defense: 0, objetsArmure: 0, crit: 0, critSort: 0, esquive: 0 };
       for (const o of objets) {
         if (GARDES.includes(o.type)) continue;
         const s = statsObjet(o, p);

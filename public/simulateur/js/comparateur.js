@@ -109,7 +109,7 @@
     const t = [];
     if (o.arme) t.push(`${o.arme.min}-${o.arme.max} (${n1.format(o.arme.vitesse)} s, ${n1.format(o.arme.dps)} DPS)`);
     if (o.armure) t.push(`${o.armure} armure`);
-    for (const [c, nom] of CHAMPS) if (o.stats && o.stats[c]) t.push(`+${o.stats[c]} ${nom.toLowerCase()}`);
+    for (const [c, nom] of CHAMPS) if (o.stats && o.stats[c]) t.push(`${o.stats[c] < 0 ? '−' : '+'}${Math.abs(o.stats[c])} ${nom.toLowerCase()}`);
     for (const [k, v] of Object.entries(o.pct || {})) t.push(`+${n1.format(v)} % ${k}`);
     return t.join(' · ');
   }

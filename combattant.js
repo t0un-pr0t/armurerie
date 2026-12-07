@@ -45,7 +45,9 @@ const r1 = (x) => Math.round(x * 10) / 10;
 function pourcentages(descriptions) {
   const pct = {};
   for (const l of descriptions) {
-    if (!/^[ÉE]quip[^:]*:\s*augmente (vos|les) chances/i.test(l || '')) continue;
+    // « Équipé : augmente vos chances… » ou « Améliore de 1 % vos chances… », pas les effets d'un seul sort
+    if (!/^[ÉE]quip[^:]*:\s*(?:augmente|améliore)(?: de \d+(?:[.,]\d+)?\s?%)? (vos|les) chances/i.test(l || '')) continue;
+    if (/votre sort|vos prochains sorts|critique d[’']/i.test(l)) continue;
     const m = /(\d+(?:[.,]\d+)?)\s?%/.exec(l);
     if (!m) continue;
     const sorts = /sorts/.test(l);

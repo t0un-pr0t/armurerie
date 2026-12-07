@@ -374,13 +374,15 @@
   }
 
   // Une cellule d'objet des listes : icône, nom (lien Wowhead), d'où il vient
-  function celluleObjet(c, porte) {
-    if (!c) return '<td><span class="discret">—</span></td>';
+  function celluleObjet(c, porte, ailleurs) {
+    // Le BiS prend ailleurs une autre récompense de la quête de l'objet pré-BiS (voir Equipement.choixBis)
+    const note = ailleurs ? `<div class="discret note">Une seule récompense par quête : le BiS prend ${esc(ailleurs.objet.nom)} (${esc(ailleurs.emplacementNom.toLowerCase())}) à la place.</div>` : '';
+    if (!c) return `<td><span class="discret">—</span>${note}</td>`;
     const o = c.objet;
     const quoi = [(c.source || '').replace(/\s*Classic\s*$/, ''), c.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
     return `<td><div class="qui">${o.icone ? `<img src="${esc(o.icone)}" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<div style="min-width:0">`
       + `<a class="nom ${QUALITE_CLS[o.qualite] || ''}" href="https://www.wowhead.com/forever/item=${o.id}" target="_blank" rel="noopener">${esc(o.nom)}</a>${porte ? ' <span class="deja">porté</span>' : ''}`
-      + `<div class="discret source" title="${esc(quoi)}">${esc(quoi)}</div></div></div></td>`;
+      + `<div class="discret source" title="${esc(quoi)}">${esc(quoi)}</div>${note}</div></div></td>`;
   }
   function afficherEquipementReel(eq) {
     const c = eq.choix;
@@ -407,7 +409,7 @@
       const j = (x, nom) => `<div class="mini"><small>${nom}</small>${x == null ? '<span class="discret">—</span>' : jauge(x)}</div>`;
       const jauges = l.garde ? '<td class="discret">non simulé</td>' : `<td style="min-width:140px">${j(l.horsDonjon, 'vs pré-BiS')}${j(l.donjon, 'vs BiS')}</td>`;
       return `<tr class="${retard.has(l.emplacement) ? 'retard' : ''}"><td>${esc(l.emplacementNom)}${retard.has(l.emplacement) ? '<div class="etiquette">à remplacer</div>' : ''}</td><td>${objet}</td>`
-        + `${celluleObjet(l.pre, l.identiquePre)}${l.pre && l.bis && l.pre.objet.id === l.bis.objet.id ? '<td class="discret">identique au pré-BiS</td>' : celluleObjet(l.bis, l.identiqueBis)}${jauges}</tr>`;
+        + `${celluleObjet(l.pre, l.identiquePre)}${l.pre && l.bis && l.pre.objet.id === l.bis.objet.id ? '<td class="discret">identique au pré-BiS</td>' : celluleObjet(l.bis, l.identiqueBis, l.queteAilleurs)}${jauges}</tr>`;
     }).join('');
     $('t-equipement').innerHTML = `<thead><tr><th>Emplacement</th><th>Porté</th><th>Pré-BiS</th><th>BiS</th><th>Valeur du porté</th></tr></thead><tbody>${rows}</tbody>`;
   }

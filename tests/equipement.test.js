@@ -54,6 +54,14 @@ test('sans équipement lu, pas d\'analyse ni de palier', () => {
 
 // ------------------------------------------------------------ listes BiS réelles (data/bis/<classe>.json, outils/bis.js)
 const bis = (c) => require(`../public/simulateur/data/bis/${c}.json`);
+// Emplacements où le BiS fait moins bien que le pré-BiS (anneaux, bijoux, et arme avec main gauche comparés par paire),
+// sauf quand le BiS prend ailleurs une autre récompense de la quête de l'objet pré-BiS
+const PAIRES = [['leftFinger', 'rightFinger'], ['leftTrinket', 'rightTrinket'], ['weapon', 'offHand']];
+function moinsBien(c) {
+  const groupes = [...PAIRES, ...c.lignes.map((l) => [l.emplacement]).filter(([e]) => !PAIRES.flat().includes(e))];
+  const v = (palier, g) => g.reduce((s, e) => s + (c[palier][e] ? c[palier][e].valeur : 0), 0);
+  return groupes.filter((g) => v('bis', g) < v('pre', g) - 1e-9 && !c.lignes.some((l) => g.includes(l.emplacement) && l.queteAilleurs)).map(String);
+}
 const { pourcentages, equipement } = require('../combattant.js');
 
 test('listes BiS : toutes les classes, toutes les spés, toutes les tranches, chaque objet décrit', () => {
@@ -76,13 +84,10 @@ test('choixBis : pré-BiS sans donjon ni haut rang, BiS au moins aussi bon, obje
     assert.strictEqual(c.tranche, E.TRANCHES.find((t) => t >= niveau));
     assert.strictEqual(c.horde, faction === 'Horde');
     for (const l of c.lignes) {
-      if (l.pre) {
-        assert.ok(!l.pre.donjon && !l.pre.raid && !(l.pre.rang > 6), `${classe} ${l.emplacement} : pré-BiS de donjon`);
-        // (une main gauche du pré-BiS disparaît quand le BiS prend une arme à deux mains)
-        if (l.emplacement !== 'offHand') assert.ok(l.bis && l.bis.valeur >= l.pre.valeur - 1e-9, `${classe} ${l.emplacement} : BiS moins bon que le pré-BiS`);
-      }
+      if (l.pre) assert.ok(!l.pre.donjon && !l.pre.raid && !(l.pre.rang > 6), `${classe} ${l.emplacement} : pré-BiS de donjon`);
       for (const x of [l.pre, l.bis]) if (x) assert.ok((x.objet.niveauRequis ?? x.objet.ilvl - 4) <= niveau, `${x.objet.nom} trop haut`);
     }
+    assert.deepStrictEqual(moinsBien(c), [], `${classe} : BiS moins bon que le pré-BiS`);
   }
   // Le tank garde son bouclier ; le mage ne porte pas de main gauche à côté d'un bâton
   const prot = E.choixBis({ classe: 'guerrier', spec: 'protection', niveau: 60 }, bis('guerrier'));
@@ -137,6 +142,116 @@ test('choixBis : l\'objet accessible exclut raids et réputations Révéré ou E
     assert.ok(acc.length >= 12, `${classe} : ${acc.length} emplacements`);
     for (const x of acc) assert.ok(!x.raid && !(x.rang > 6) && !/\b(?:Revered|Exalted)\b/.test(x.source), `${classe} : ${x.objet.nom} (${x.source})`);
     if (niveau >= 29) assert.ok(acc.some((x) => x.donjon), `${classe} niveau ${niveau} : aucun objet de donjon`);
+  }
+});
+
+test('choixBis : le catalogue complète les listes (faction, armes de la spé, mailles et plaques à 40)', () => {
+  const objets = {
+    1: { id: 1, nom: 'Casque des listes', type: 'HEAD', niveauRequis: 10, stats: { STRENGTH: 10 } },
+    2: { id: 2, nom: 'Espadon des listes', type: 'TWOHWEAPON', niveauRequis: 10, stats: { STRENGTH: 10 } },
+    10: { id: 10, nom: 'Casque de quête', type: 'HEAD', niveauRequis: 20, stats: { STRENGTH: 20 } },
+    11: { id: 11, nom: 'Casque de l\'Alliance', type: 'HEAD', niveauRequis: 20, stats: { STRENGTH: 25 } },
+    12: { id: 12, nom: 'Casque de Zul\'Farrak', type: 'HEAD', niveauRequis: 20, stats: { STRENGTH: 30 } },
+    13: { id: 13, nom: 'Heaume de plaques', type: 'HEAD', sousType: 'Plaques', niveauRequis: 30, stats: { STRENGTH: 40 } },
+    14: { id: 14, nom: 'Épée à une main', type: 'WEAPON', niveauRequis: 10, stats: { STRENGTH: 50 } },
+  };
+  const lignes = [{ slot: 'head', a: { id: 1, source: 'Quest: X' } }, { slot: 'weapon', a: { id: 2, source: 'Quest: Y' } }];
+  const catalogue = [
+    { id: 1, s: { source: 'Quest: X' } }, // déjà dans les listes : l'entrée des listes reste
+    { id: 10, s: { source: 'Quest: The Kirin Tor (Alterac Mountains)' } },
+    { id: 11, a: { source: 'Vendor: Quartermaster (Stormwind City)' } },
+    { id: 12, s: { source: "Zul'Farrak: Chief Ukorz Sandscalp", donjon: true } },
+    { id: 13, s: { source: 'Quest: Plates (Badlands)' } },
+    { id: 14, s: { source: 'Quest: Sword (Duskwood)' } },
+  ];
+  const d = { specs: { armes: { tranches: Object.fromEntries(E.TRANCHES.map((t) => [t, lignes])), montee: {} } }, catalogue, objets };
+  const choix = (niveau, faction = 'Alliance', classe = 'guerrier') => E.choixBis({ classe, spec: 'armes', niveau, faction }, d);
+  const ids = (c, palier, emp) => (c[palier][emp] ? c[palier][emp].objet.id : null);
+  // Niveau 15 : rien du catalogue n'est encore portable, la liste seule
+  assert.deepStrictEqual(['pre', 'bis'].map((x) => ids(choix(15), x, 'head')), [1, 1]);
+  // Niveau 39 : le casque de l'Alliance en pré-BiS, celui de Zul'Farrak en BiS ; pas encore de plaques
+  const c39 = choix(39);
+  assert.deepStrictEqual(['pre', 'accessible', 'bis'].map((x) => ids(c39, x, 'head')), [11, 11, 12]);
+  assert.strictEqual(c39.pre.head.origine, 'catalogue');
+  assert.strictEqual(c39.pre.head.source, 'Vendor: Quartermaster (Stormwind City)');
+  assert.strictEqual(c39.lignes.find((l) => l.emplacement === 'head').pre.objet.nom, 'Casque de l\'Alliance');
+  // Horde : pas de casque de l'Alliance
+  assert.strictEqual(ids(choix(39, 'Horde'), 'pre', 'head'), 10);
+  // Niveau 40 : les plaques, qui ne sont pas proposées avant même si le heaume est portable dès 30
+  assert.deepStrictEqual(['pre', 'bis'].map((x) => ids(choix(40), x, 'head')), [13, 13]);
+  // L'épée à une main du catalogue n'entre pas : la spé ne porte que des armes à deux mains dans ses listes
+  assert.strictEqual(ids(choix(60), 'bis', 'weapon'), 2);
+  assert.strictEqual(choix(60).bis.offHand, null);
+
+  // Un bonus « dégâts et soins » (SPELL_POWER) compte pour les soins du soigneur, en plus des dégâts
+  const resto = { classe: 'druide', spec: 'restauration', niveau: 46 };
+  const v = (stats) => E.valeurObjet({ stats }, resto);
+  assert.ok(v({ SPELL_POWER: 40 }) > v({ SPELL_HEALING_DONE: 40 }));
+  assert.ok(v({ SPELL_POWER: 40 }) > 2 * v({ SPELL_DAMAGE_DONE: 40 }));
+  const mage = { classe: 'mage', spec: 'givre', niveau: 46 };
+  assert.ok(E.valeurObjet({ stats: { SPELL_POWER: 40 } }, mage) >= E.valeurObjet({ stats: { SPELL_DAMAGE_DONE: 40 } }, mage));
+
+  // Listes réelles : le druide restauration de niveau 46 n'a plus le gourdin de niveau 4 (5587) en pré-BiS, et la
+  // baguette de Zul'Farrak (9527, quête « Tiara of the Deep ») est candidate
+  const dr = E.choixBis({ classe: 'druide', spec: 'restauration', niveau: 46, faction: 'Alliance' }, bis('druide'));
+  assert.ok(!Object.values(dr.pre).some((x) => x && x.objet.id === 5587));
+  assert.ok(bis('druide').catalogue.some((c) => c.id === 9527 && /Tiara of the Deep/.test((c.s || c.a).source)));
+  for (const x of Object.values(dr.pre).filter(Boolean)) assert.ok((x.objet.niveauRequis ?? 0) >= 20 || x.objet.type === 'TRINKET', `${x.objet.nom} (niveau ${x.objet.niveauRequis})`);
+});
+
+test('choixBis : une seule récompense par quête, aucune d\'une quête dont le personnage porte déjà une récompense', () => {
+  const objets = {
+    1: { id: 1, nom: 'Casque de quête', type: 'HEAD', niveauRequis: 10, stats: { STRENGTH: 20 } },
+    2: { id: 2, nom: 'Gants de quête', type: 'HAND', niveauRequis: 10, stats: { STRENGTH: 30 } },
+    3: { id: 3, nom: 'Casque simple', type: 'HEAD', niveauRequis: 10, stats: { STRENGTH: 1 } },
+    4: { id: 4, nom: 'Gants simples', type: 'HAND', niveauRequis: 10, stats: { STRENGTH: 12 } },
+    5: { id: 5, nom: 'Casque de donjon', type: 'HEAD', niveauRequis: 10, stats: { STRENGTH: 19 } },
+    6: { id: 6, nom: 'Espadon', type: 'TWOHWEAPON', niveauRequis: 10, stats: { STRENGTH: 10 } },
+    7: { id: 7, nom: 'Bottes de quête', type: 'FEET', niveauRequis: 10, stats: { STRENGTH: 10 } },
+    8: { id: 8, nom: 'Ceinture de quête', type: 'WAIST', niveauRequis: 10, stats: { STRENGTH: 9 } },
+  };
+  const q = (quete, source = 'Quest: Q (Elwynn Forest)') => ({ source, quete });
+  const catalogue = [
+    { id: 1, s: q(100) }, { id: 2, s: q(100) },
+    { id: 3, s: { source: 'Vendor: V (Stormwind City)' } }, { id: 4, s: { source: 'Vendor: V (Stormwind City)' } },
+    { id: 5, s: { source: 'The Deadmines: Edwin VanCleef', donjon: true } },
+    // Les bottes : une quête par faction ; la ceinture : la quête de l'Alliance seulement
+    { id: 7, a: q(200, 'Quest: A (Westfall)'), h: q(300, 'Quest: H (The Barrens)') }, { id: 8, a: q(200, 'Quest: A (Westfall)') },
+  ];
+  const lignes = [{ slot: 'weapon', a: { id: 6, source: 'Quest: Y' } }];
+  const d = { specs: { armes: { tranches: Object.fromEntries(E.TRANCHES.map((t) => [t, lignes])), montee: {} } }, catalogue, objets };
+  const choix = (faction, equipement) => E.choixBis({ classe: 'guerrier', spec: 'armes', niveau: 30, faction, equipement }, d);
+  const ids = (c, palier) => ['head', 'hand', 'foot', 'waist'].map((e) => (c[palier][e] ? c[palier][e].objet.id : null));
+  // Sans donjon, casque de quête et gants simples (20 + 12) valent mieux que l'inverse (1 + 30) ; avec, le casque de
+  // donjon laisse la quête aux gants (19 + 30). Les bottes l'emportent sur la ceinture de la même quête.
+  const a = choix('Alliance');
+  assert.deepStrictEqual(ids(a, 'pre'), [1, 4, 7, null]);
+  assert.deepStrictEqual(ids(a, 'bis'), [5, 2, 7, null]);
+  // Le casque du BiS fait moins bien que celui du pré-BiS : la ligne dit où est passée la quête
+  const ligne = (c, emp) => c.lignes.find((l) => l.emplacement === emp);
+  const { emplacement, emplacementNom, objet } = ligne(a, 'head').queteAilleurs;
+  assert.deepStrictEqual([emplacement, emplacementNom, objet.id], ['hand', 'Mains', 2]);
+  assert.strictEqual(ligne(a, 'hand').queteAilleurs, null);
+  assert.deepStrictEqual(moinsBien(a), []);
+  // Horde : les bottes viennent d'une autre quête, la ceinture n'existe pas
+  assert.deepStrictEqual(ids(choix('Horde'), 'bis'), [5, 2, 7, null]);
+  // Casque de quête déjà porté : la quête est faite, ses gants ne sont plus proposés
+  const porte = choix('Alliance', [{ id: 1, emplacement: 'head', nom: 'Casque de quête' }]);
+  assert.deepStrictEqual(ids(porte, 'pre'), [1, 4, 7, null]);
+  assert.deepStrictEqual(ids(porte, 'bis'), [1, 4, 7, null]);
+
+  // Listes réelles : jamais deux récompenses d'une même quête ; BiS au moins aussi bon que le pré-BiS
+  for (const classe of ['guerrier', 'paladin', 'chasseur', 'voleur', 'pretre', 'chaman', 'mage', 'demoniste', 'druide']) {
+    const dc = bis(classe);
+    for (const spec of Object.keys(dc.specs)) for (const niveau of [18, 38, 56]) for (const faction of ['Alliance', 'Horde']) {
+      const c = E.choixBis({ classe, spec, niveau, faction }, dc);
+      const ou = `${classe}/${spec} ${faction} ${niveau}`;
+      for (const palier of ['pre', 'accessible', 'bis']) {
+        const quetes = Object.values(c[palier]).filter((x) => x && x.quete != null).map((x) => x.quete);
+        assert.strictEqual(new Set(quetes).size, quetes.length, `${ou} ${palier} : deux récompenses d'une quête`);
+      }
+      assert.deepStrictEqual(moinsBien(c), [], `${ou} : BiS moins bon que le pré-BiS`);
+    }
   }
 });
 
@@ -274,7 +389,7 @@ test('ameliorationsParSpec : une liste par spé avec ses propres poids, spé mon
   assert.deepStrictEqual(premieres('farouche'), ['agilite', 'force']);
   assert.deepStrictEqual(premieres('restauration'), ['esprit', 'intelligence']);
   const somme = (st, ks) => ks.reduce((t, k) => t + (st[k] || 0), 0);
-  const PHYSIQUE = ['STRENGTH', 'AGILITY', 'ATTACK_POWER'], SOINS = ['INTELLECT', 'SPIRIT', 'SPELL_HEALING_DONE', 'MANA_REGENERATION'];
+  const PHYSIQUE = ['STRENGTH', 'AGILITY', 'ATTACK_POWER'], SOINS = ['INTELLECT', 'SPIRIT', 'SPELL_HEALING_DONE', 'SPELL_POWER', 'MANA_REGENERATION'];
   const proposes = (id) => Object.values(r.specs.find((s) => s.id === id).objets).flatMap((a) => a.propose)
     .map((x) => [x.nom, (d.objets[x.id] || {}).stats || {}]);
   for (const [nom, st] of proposes('farouche')) assert.ok(somme(st, PHYSIQUE) > 0 && somme(st, SOINS) === 0, `farouche : ${nom}`);
@@ -322,7 +437,13 @@ test('ameliorationsParSpec : une liste par spé avec ses propres poids, spé mon
   assert.strictEqual(E.adequation(ohm, null), null);
 });
 
-test('pourcentages : seules les phrases « augmente vos chances » comptent', () => {
+test('pourcentages : seules les phrases « augmente vos chances » générales comptent', () => {
   assert.deepStrictEqual(pourcentages(['Équipé : augmente vos chances d\'infliger un coup critique de 1 %.']), { crit: 1 });
   assert.strictEqual(pourcentages(['Équipé : réduit les chances de toucher des effets de silence de 4 %.']), undefined);
+  assert.deepStrictEqual(pourcentages(['Équipé : Améliore de 1 % vos chances d’infliger un coup critique avec vos sorts.',
+    'Équipé : Augmente de 2 % vos chances d’infliger un coup critique avec vos attaques en mêlée et à distance.']), { critSort: 1, crit: 2 });
+  // Un seul sort : pas compté
+  assert.strictEqual(pourcentages(['Équipé : Augmente les chances de coup critique de votre sort Éclair de 2 %.',
+    'Équipé : Augmente les chances de coup critique d’Éclair lumineux de 2 %.',
+    'Équipé : Augmente les chances de coup critique de vos prochains sorts Vague de soins et Vague de soins inférieurs de 2 %.']), undefined);
 });

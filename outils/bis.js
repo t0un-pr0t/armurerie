@@ -2,13 +2,16 @@
 // Récupère les listes BiS et l'équipement de montée de niveau de chaque spécialisation de WoW Forever,
 // puis les stats Forever de chaque objet (infobulles Wowhead, en français).
 //   node outils/bis.js [dossier de cache]
-// Écrit public/simulateur/data/bis/<classe>.json (une liste par spé, et les objets cités).
+// Écrit public/simulateur/data/bis/<classe>.json (une liste par spé, le catalogue de la classe, et les objets cités).
 //
 // Sources :
 //   - ForeverBattlegrounds (foreverbattlegrounds.com/gearing/<classe>/<spé>/) : BiS JcJ par tranche de
 //     champ de bataille (19, 29, 39, 49, 59, 60), meilleur objet de chaque emplacement, toutes sources ;
 //   - Timesaver (timesaver.gg/tools/wow-forever/leveling-gear/<classe>/<spé>) : meilleur objet de chaque
 //     emplacement tous les 5 niveaux (quêtes, donjons, artisanat), et le pré-raid du niveau 60 ;
+//   - le catalogue de Timesaver (timesaver.gg/tools/wow-forever/upgrade-finder) : tous les objets de Forever et
+//     leurs sources. Ceux que la classe peut porter vont dans `catalogue`, avec la meilleure source de chaque
+//     faction : sans eux, le choix se limitait aux listes (un gourdin de niveau 4 restait pré-BiS au niveau 46) ;
 //   - Wowhead (nether.wowhead.com/forever/tooltip/item/<id>?locale=2) : nom français et stats Forever.
 'use strict';
 
@@ -154,10 +157,12 @@ function lireTs(html) {
 // Infobulle Wowhead (Forever, français) → objet au format de combattant.js
 const STATS = { 3: 'AGILITY', 4: 'STRENGTH', 5: 'INTELLECT', 6: 'SPIRIT', 7: 'STAMINA' };
 // Notes de l'infobulle Wowhead. En JcJ l'adversaire est humanoïde : la puissance « contre les humanoïdes » compte entière.
+// La note 41 sert à deux phrases : « augmente les soins d'un maximum de N » (soins seuls) et « augmente les dégâts et
+// les soins des sorts et effets magiques de N » (les deux : SPELL_POWER), voir lireInfobulle.
 const NOTES = {
   12: 'DEFENSE_SKILL_RATING', 38: 'ATTACK_POWER', 39: 'RANGED_ATTACK_POWER', 41: 'SPELL_HEALING_DONE', 42: 'SPELL_DAMAGE_DONE',
   43: 'MANA_REGENERATION', 45: 'SPELL_POWER', 46: 'HEALTH_REGEN', 47: 'SPELL_PENETRATION', 48: 'BLOCK_VALUE',
-  85: 'FIRE_SPELL_DAMAGE', 86: 'NATURE_SPELL_DAMAGE', 87: 'FROST_SPELL_DAMAGE', 88: 'SHADOW_SPELL_DAMAGE', 89: 'ARCANE_SPELL_DAMAGE',
+  84: 'HOLY_SPELL_DAMAGE', 85: 'FIRE_SPELL_DAMAGE', 86: 'NATURE_SPELL_DAMAGE', 87: 'FROST_SPELL_DAMAGE', 88: 'SHADOW_SPELL_DAMAGE', 89: 'ARCANE_SPELL_DAMAGE',
   125: 'ATTACK_POWER', 133: 'SPELL_DAMAGE_DONE',
 };
 // Bonus contre d'autres familles (démons, bêtes…) et dégâts d'arme : sans effet en duel
@@ -187,7 +192,11 @@ function lireInfobulle(id, d, nomAnglais) {
     else inconnus.set(`stat${m[1]}`, (inconnus.get(`stat${m[1]}`) || 0) + 1);
   }
   for (const m of t.matchAll(/<!--rtg(\d+)-->(\d+)/g)) {
-    const k = NOTES[m[1]];
+    let k = NOTES[m[1]];
+    if (m[1] === '41') {
+      const avant = t.slice(Math.max(0, m.index - 300), m.index);
+      if (/dégâts et les soins/.test(avant.slice(avant.lastIndexOf('quipé')))) k = 'SPELL_POWER';
+    }
     if (k) stats[k] = (stats[k] || 0) + Number(m[2]);
     else if (!IGNORES.has(m[1])) inconnus.set(`rtg${m[1]}`, (inconnus.get(`rtg${m[1]}`) || 0) + 1);
   }
@@ -195,8 +204,14 @@ function lireInfobulle(id, d, nomAnglais) {
   const pct = {};
   for (const ligne of t.split(/<br\s*\/?>|<\/span>|<\/div>/)) {
     const l = texte(ligne);
-    // Seulement « Équipé : augmente vos chances… » (pas « réduit les chances de toucher des silences »)
-    if (!/^[ÉE]quip[^:]*:\s*augmente (vos|les) chances/i.test(l)) continue;
+    // Phrase sans note (deux objets de Forever) : « augmente les dégâts infligés et les soins prodigués par les sorts
+    // et effets magiques de 8 au maximum » (l'effet triplé en forêt n'est pas compté)
+    const ps = /^[ÉE]quip[^:]*:\s*augmente les dégâts infligés et les soins prodigués par les sorts et effets magiques de (\d+) au maximum/i.exec(l);
+    if (ps && !/<!--rtg/.test(ligne)) stats.SPELL_POWER = (stats.SPELL_POWER || 0) + Number(ps[1]);
+    // Seulement « Équipé : augmente vos chances… », « Améliore de 1 % vos chances… » (pas « réduit les chances de
+    // toucher des silences »), et pas les effets d'un seul sort (« critique de votre sort Éclair », « d'Éclair lumineux »)
+    if (!/^[ÉE]quip[^:]*:\s*(?:augmente|améliore)(?: de \d+(?:[.,]\d+)?\s?%)? (vos|les) chances/i.test(l)) continue;
+    if (/votre sort|vos prochains sorts|critique d[’']/i.test(l)) continue;
     const m = /(\d+(?:[.,]\d+)?)\s?%/.exec(l);
     if (!m) continue;
     const v = Number(m[1].replace(',', '.'));
@@ -217,6 +232,123 @@ function lireInfobulle(id, d, nomAnglais) {
   };
 }
 
+// Catalogue de Timesaver : les données de la page sont des modules JSON.parse('…') dans ses scripts. Un objet :
+// [nom anglais, qualité, icône, type d'inventaire, classe (2 arme, 4 armure), sous-classe, niveau requis, vitesse,
+// stats, sources, masque de classes, '', lié quand ramassé (1)] ; une source : [q quête, d butin de donjon,
+// n butin d'un monstre, c artisanat ou v marchand ; quête, boss, monstre, métier ou marchand ; zone ; faction a, h
+// ou b (les deux) ; id ; niveau ; 0]. Un autre module décrit les donjons : { name, bosses: [[boss, id, [objets]]],
+// quests: [[quête, id, faction, [récompenses]]] }.
+const URL_CATALOGUE = 'https://timesaver.gg/tools/wow-forever/upgrade-finder';
+function modulesJson(js) {
+  const res = [];
+  const debut = "JSON.parse('";
+  for (let i = js.indexOf(debut); i >= 0; i = js.indexOf(debut, i)) {
+    let s = '';
+    for (i += debut.length; i < js.length && js[i] !== "'"; i++) {
+      if (js[i] !== '\\') { s += js[i]; continue; }
+      const c = js[++i];
+      if (c === 'u') { s += String.fromCharCode(parseInt(js.slice(i + 1, i + 5), 16)); i += 4; }
+      else if (c === 'x') { s += String.fromCharCode(parseInt(js.slice(i + 1, i + 3), 16)); i += 2; }
+      else s += { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0' }[c] ?? c;
+    }
+    try { res.push(JSON.parse(s)); } catch { /* pas du JSON de données */ }
+  }
+  return res;
+}
+async function lireCatalogue() {
+  const page = await lire(URL_CATALOGUE, 'ts-upgrade-finder.html');
+  const scripts = [...new Set(page.match(/\/_next\/static\/[\w/.-]+?\.js/g) || [])];
+  let objets = null, donjons = null;
+  for (const s of scripts) {
+    const js = await lire(new URL(s, URL_CATALOGUE).href, `tsjs-${path.basename(s)}`);
+    for (const v of modulesJson(js || '')) {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+      if (Array.isArray(v.dungeons)) donjons = v.dungeons;
+      const xs = Object.values(v);
+      if (xs.length > 1000 && xs.every((x) => Array.isArray(x) && x.length >= 13 && Array.isArray(x[9]))) objets = v;
+    }
+  }
+  if (!objets) throw new Error(`${URL_CATALOGUE} : catalogue introuvable dans les scripts de la page`);
+  // Un donjon du catalogue que DONJONS ne reconnaît pas passerait pour une zone ouverte
+  for (const dj of donjons || []) if (!donjon(dj.name)) console.warn(`  donjon du catalogue absent de DONJONS : ${dj.name}`);
+  // Butin des boss et récompenses des quêtes des donjons de Forever
+  const butin = new Set((donjons || []).flatMap((dj) => [
+    ...(dj.bosses || []).flatMap((b) => (Array.isArray(b[2]) ? b[2] : [])),
+    ...(dj.quests || []).flatMap((q) => (Array.isArray(q[3]) ? q[3] : [])),
+  ]));
+  return { objets, butin };
+}
+// Ce que chaque classe porte : masque de classes ; sous-classes d'armure (1 tissu, 2 cuir, 3 mailles, 4 plaques,
+// 6 bouclier, 7 libram, 8 idole, 9 totem ; 0 et moins : cou, doigts, bijoux, main gauche) et d'arme (0-1 hache,
+// 2 arc, 3 arme à feu, 4-5 masse, 6 arme d'hast, 7-8 épée, 10 bâton, 13 pugilat, 15 dague, 16 arme de jet,
+// 18 arbalète, 19 baguette), une et deux mains. Celles de Classic, plus les armes d'hast du druide (dans ses listes).
+const PORT = {
+  guerrier: { bit: 1, armures: [1, 2, 3, 4, 6], armes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18] },
+  paladin: { bit: 2, armures: [1, 2, 3, 4, 6, 7], armes: [0, 1, 4, 5, 6, 7, 8] },
+  chasseur: { bit: 4, armures: [1, 2, 3], armes: [0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18] },
+  voleur: { bit: 8, armures: [1, 2], armes: [2, 3, 4, 7, 13, 15, 16, 18] },
+  pretre: { bit: 16, armures: [1], armes: [4, 10, 15, 19] },
+  chaman: { bit: 64, armures: [1, 2, 3, 6, 9], armes: [0, 1, 4, 5, 10, 13, 15] },
+  mage: { bit: 128, armures: [1], armes: [7, 10, 15, 19] },
+  demoniste: { bit: 256, armures: [1], armes: [7, 10, 15, 19] },
+  druide: { bit: 1024, armures: [1, 2, 8], armes: [4, 5, 6, 10, 13, 15] },
+};
+// Types d'inventaire qui s'équipent (pas les chemises, tabards, sacs ni munitions)
+const EQUIPABLES = new Set([1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 25, 26, 28]);
+const ORDRE_SOURCES = { q: 0, v: 1, c: 2, n: 3, d: 4 };
+// Texte d'une source, au format des listes de Timesaver (« Quest: … (zone) », « Donjon: boss »)
+// Vendeurs du catalogue : seulement les intendants JcJ. Le grade exigé se lit dans le nom de l'objet (« Sergeant
+// Major's … » : rang 5), écrit comme dans les listes (« PvP rank 5 (Sergeant Major) »).
+const GRADES = { Sergeant: 3, 'Master Sergeant': 4, 'Senior Sergeant': 4, 'Sergeant Major': 5, 'First Sergeant': 5 };
+const texteSource = (s, objet) => {
+  const [type, nom, zone] = s;
+  if (type === 'q') return zone ? `Quest: ${nom} (${zone})` : `Quest: ${nom}`;
+  if (type === 'd') return `${zone}: ${nom}`;
+  if (type === 'n') return zone ? `Drop: ${nom} (${zone})` : `Drop: ${nom}`;
+  if (type === 'c') return `Crafted: ${nom}, or the Auction House`;
+  const chez = zone ? `${nom} (${zone})` : nom;
+  const g = /^((?:Master |Senior |First )?Sergeant(?: Major)?)'s /.exec(objet || '');
+  return g && GRADES[g[1]] ? `PvP rank ${GRADES[g[1]]} (${g[1]}), from ${chez}` : `Vendor: ${chez}`;
+};
+// Les objets du catalogue que la classe porte, chacun avec la meilleure source de chaque faction : hors donjon
+// d'abord (quête, marchand, artisanat, monstre), puis le donjon le plus bas. Écartés : la qualité commune et en
+// dessous, l'artisanat lié quand ramassé (il faut le métier), la quête de test des développeurs, la quête réservée
+// à une autre classe. Une entrée : { id, s } (même source pour les deux factions), sinon { id, a, h } (absente : pas
+// pour cette faction) ; source : { source, donjon?, raid?, rang?, quete? } (quete : numéro de la quête dont l'objet
+// est seulement une récompense).
+function catalogueDe(classe, cat) {
+  const port = PORT[classe];
+  const res = [];
+  for (const [id, x] of Object.entries(cat)) {
+    const [, qualite, , inv, cl, sc, , , , sources, masque, , lie] = x;
+    if (qualite < 2 || !EQUIPABLES.has(inv) || !sources.length) continue;
+    if (masque && !(masque & port.bit)) continue;
+    if (cl === 4 ? sc > 0 && !port.armures.includes(sc) : cl === 2 ? !port.armes.includes(sc) : true) continue;
+    // (dernier champ d'une source : les classes à qui la quête est réservée)
+    const ok = sources.filter((s) => !(s[0] === 'c' && lie === 1) && !(s[0] === 'q' && /\bTest Quest\b/i.test(s[1]))
+      && !(s[6] && !(s[6] & port.bit)));
+    const pour = (f) => {
+      const xs = ok.filter((y) => y[3] === 'b' || y[3] === f);
+      const s = xs.map((y) => ({ y, t: texteSource(y, x[0]) }))
+        .sort((a, b) => donjon(a.t) - donjon(b.t) || ORDRE_SOURCES[a.y[0]] - ORDRE_SOURCES[b.y[0]] || (a.y[5] || 0) - (b.y[5] || 0))[0];
+      if (!s) return null;
+      const e = { source: s.t };
+      if (donjon(s.t)) e.donjon = true;
+      if (raid(s.t)) e.raid = true;
+      if (rang(s.t)) e.rang = rang(s.t);
+      // Récompense d'une seule quête, sans autre source : elle exclut les autres récompenses de cette quête
+      const quetes = new Set(xs.map((y) => (y[0] === 'q' ? y[4] : null)));
+      if (quetes.size === 1 && !quetes.has(null)) e.quete = [...quetes][0];
+      return e;
+    };
+    const a = pour('a'), h = pour('h');
+    if (!a && !h) continue;
+    const memes = a && h && a.source === h.source && a.quete === h.quete;
+    res.push(memes ? { id: Number(id), s: a } : { id: Number(id), ...(a && { a }), ...(h && { h }) });
+  }
+  return res;
+}
+
 async function parLots(xs, n, f) {
   const res = [];
   let i = 0;
@@ -228,6 +360,10 @@ async function parLots(xs, n, f) {
   fs.mkdirSync(CACHE, { recursive: true });
   fs.mkdirSync(SORTIE, { recursive: true });
   const maj = new Date().toISOString().slice(0, 10);
+  const { objets: cat, butin } = await lireCatalogue();
+  console.log(`catalogue Timesaver : ${Object.keys(cat).length} objets, ${butin.size} au butin des donjons`);
+  // Présent dans le catalogue avec une source, ou au butin d'un donjon de Forever : l'objet existe dans Forever
+  const confirme = (id) => !!(cat[id] && cat[id][9].length) || butin.has(id);
   for (const [classeEn, classe] of Object.entries(CLASSES)) {
     const specs = {};
     const noms = new Map();
@@ -243,18 +379,28 @@ async function parLots(xs, n, f) {
       };
       const s = specs[spec];
       console.log(`${classe}/${spec} : tranches ${Object.keys(s.tranches).join(',')} · montée ${Object.keys(s.montee).join(',')}`);
-      for (const l of [...Object.values(s.tranches), ...Object.values(s.montee)].flat()) for (const e of [l.a, l.h]) if (e) noms.set(e.id, e.nom);
+      for (const l of [...Object.values(s.tranches), ...Object.values(s.montee)].flat()) for (const e of [l.a, l.h]) if (e) {
+        noms.set(e.id, e.nom);
+        if (e.classic && confirme(e.id)) delete e.classic;
+      }
     }
+    let catalogue = catalogueDe(classe, cat);
+    for (const c of catalogue) if (!noms.has(c.id)) noms.set(c.id, cat[c.id][0]);
     const ids = [...noms.keys()].sort((a, b) => a - b);
     const objets = {};
     await parLots(ids, 3, async (id) => {
       const brut = await lire(`https://nether.wowhead.com/forever/tooltip/item/${id}?locale=2`, `wh-${id}.json`);
       if (!brut) { console.warn(`  objet ${id} (${noms.get(id)}) introuvable sur Wowhead`); return; }
-      objets[id] = lireInfobulle(id, JSON.parse(brut), noms.get(id));
+      const o = lireInfobulle(id, JSON.parse(brut), noms.get(id));
+      // Niveau requis absent de l'infobulle : celui du catalogue
+      if (o.niveauRequis == null && cat[id] && cat[id][6] > 0) o.niveauRequis = cat[id][6];
+      objets[id] = o;
     });
-    const sortie = { classe, maj, specs, objets };
+    const avant = catalogue.length;
+    catalogue = catalogue.filter((c) => objets[c.id] && objets[c.id].type);
+    const sortie = { classe, maj, specs, catalogue, objets };
     fs.writeFileSync(path.join(SORTIE, `${classe}.json`), JSON.stringify(sortie));
-    console.log(`→ ${classe}.json : ${Object.keys(specs).length} spés, ${Object.keys(objets).length} objets`);
+    console.log(`→ ${classe}.json : ${Object.keys(specs).length} spés, ${catalogue.length} objets du catalogue (${avant - catalogue.length} sans fiche), ${Object.keys(objets).length} objets`);
   }
   if (inconnus.size) console.log('Non reconnus :', [...inconnus].sort((a, b) => b[1] - a[1]).slice(0, 30));
 })().catch((e) => { console.error(e); process.exit(1); });

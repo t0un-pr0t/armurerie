@@ -160,21 +160,36 @@ Fonctionnement :
   - **BiS** : le meilleur objet, donjons compris ; à valeur proche, celui de la liste JcJ de la tranche
     de champ de bataille (19, 29, 39, 49, 59, 60) passe en premier.
 
-  Les candidats viennent des listes de toutes les spés de la classe, dans `public/simulateur/data/bis/<classe>.json`,
-  produits par `node outils/bis.js` à partir de trois sources : listes BiS JcJ par tranche de
-  [ForeverBattlegrounds](https://foreverbattlegrounds.com/gearing/), équipement de montée et pré-raid de
-  [Timesaver](https://timesaver.gg/tools/wow-forever/leveling-gear/), statistiques Forever de chaque
-  objet sur [Wowhead](https://www.wowhead.com/forever) (noms en français quand ils existent). Relancer le script
-  pour rafraîchir. `node outils/bis.js cache` réutilise les pages déjà téléchargées.
+  Une quête ne donne qu'une de ses récompenses : chaque jeu (pré-BiS, accessible, BiS) n'en garde qu'une par quête,
+  celle qui laisse le meilleur total, et une quête dont le personnage porte déjà une récompense ne propose plus les
+  autres. Le BiS peut donc faire moins bien que le pré-BiS à un emplacement parce qu'il prend l'autre récompense
+  ailleurs ; la page des listes et le simulateur le disent sous l'objet (`queteAilleurs`). Les sources ne distinguent
+  pas une récompense au choix d'un objet donné d'office : toutes sont traitées comme au choix.
+
+  Les candidats viennent des listes de toutes les spés de la classe et du catalogue de la classe, dans
+  `public/simulateur/data/bis/<classe>.json`, produits par `node outils/bis.js` à partir de quatre sources : listes
+  BiS JcJ par tranche de [ForeverBattlegrounds](https://foreverbattlegrounds.com/gearing/), équipement de montée et
+  pré-raid de [Timesaver](https://timesaver.gg/tools/wow-forever/leveling-gear/), catalogue de
+  [Timesaver](https://timesaver.gg/tools/wow-forever/upgrade-finder), statistiques Forever de chaque objet sur
+  [Wowhead](https://www.wowhead.com/forever) (noms en français quand ils existent).
+  - Le catalogue apporte tous les objets de Forever que la classe peut porter, avec la meilleure source de chaque
+    faction et le numéro de la quête quand elle est leur seule source. Armes, main gauche et distance n'y comptent
+    qu'aux emplacements où la spé en porte dans ses listes ; mailles et plaques, qu'à partir du niveau 40 ; un objet
+    de quête réservée à une autre classe en est écarté. Ses objets sont marqués « hors listes ».
+  - Le script garde les pages téléchargées dans un dossier de cache (`node outils/bis.js <dossier>`, par défaut
+    `armurerie-bis` dans le dossier temporaire) et les réutilise : pour rafraîchir, partir d'un dossier vide.
 
   La valeur d'un objet additionne ses statistiques pondérées pour la spé (répartition de `REPARTITION`,
-  PA, soins, mana, défense et armure des tanks, critique, DPS d'arme). Un objet porté que les listes connaissent
+  PA, soins, mana, défense et armure des tanks, critique, DPS d'arme). Un bonus « dégâts et soins » des sorts compte
+  pour les soins comme pour les dégâts. Seules les phrases générales « augmente vos chances … » comptent comme critique
+  ou toucher : un effet limité à un sort ne compte pas. Un objet porté que les listes connaissent
   vaut le meilleur de sa fiche d'armurerie et de sa fiche Wowhead : l'armurerie omet parfois un effet « Équipé »
   (soins et dégâts des sorts de la Main de la droiture), et seule elle connaît les suffixes aléatoires. Le personnage rééquipé
   (`profilObjets`) reçoit la différence de stats, d'armure et d'arme. Il garde race, talents, enchantements,
   bijoux et reliques. Il joue les mêmes duels, avec les mêmes graines, et apparaît comme repère dans le classement.
   Sans liste pour la classe, l'ancienne estimation par niveau d'objet (`profilPalier`) sert de repli.
-- `/simulateur/bis.html` : les listes pré-BiS et BiS de chaque classe et spé, au niveau et dans la faction choisis.
+- `/simulateur/bis.html` : les listes pré-BiS et BiS de chaque classe et spé, au niveau et dans la faction choisis
+  (même choix que le simulateur, `Equipement.choixBis`).
 - `/simulateur/comparateur.html` : comparateur d'objets. Deux objets saisis à la main remplacent tour à tour l'objet porté
   dans un emplacement (même conversion que le pré-BiS et le BiS, `Equipement.profilObjets`) ; la page montre la fiche
   obtenue et les victoires contre chaque spécialisation, avec les mêmes tirages pour les deux objets (`js/comparateur.js`).

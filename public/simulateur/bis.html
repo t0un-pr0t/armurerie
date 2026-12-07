@@ -86,6 +86,8 @@ td.slot { white-space: nowrap; font-weight: 600; }
 .objet a { font-weight: 600; text-decoration: none; } .objet a:hover { text-decoration: underline; }
 .objet .stats { font-size: 12.5px; }
 .objet .source { font-size: 12px; color: var(--muted); }
+.objet .note { grid-column: 2; font-size: 12px; color: var(--muted); font-style: italic; }
+.vide .note { font-size: 12px; font-style: italic; margin-top: 4px; }
 .marque { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-right: 4px; color: var(--muted); white-space: nowrap; }
 .marque.liste { color: var(--gold); border-color: var(--gold); }
 .marque.donjon { color: var(--q-epique); border-color: currentColor; }
@@ -131,7 +133,7 @@ td.slot { white-space: nowrap; font-weight: 600; }
 
   <footer class="pied">
     <p><b class="q-rare">Pré-BiS</b> : le meilleur objet de l'emplacement obtenable sans donjon, raid ni haut rang JcJ (quêtes, réputations, artisanat, hôtel des ventes, rangs 1 à 6). <b class="q-epique">BiS</b> : le meilleur objet, donjons compris ; à valeur proche, celui de la liste JcJ de la tranche passe en premier.</p>
-    <p>Les deux sont choisis parmi les listes publiques de la classe (toutes spés) et comparés avec les statistiques Forever de chaque objet, pondérées pour la spécialisation. Un objet n'est proposé qu'à partir du niveau où il se porte.</p>
+    <p>Les deux sont choisis parmi les listes publiques de la classe (toutes spés) et le catalogue des objets de Forever qu'elle porte (« hors listes »), et comparés avec les statistiques Forever de chaque objet, pondérées pour la spécialisation. Un objet n'est proposé qu'à partir du niveau où il se porte.</p>
     <p id="sources"></p>
   </footer>
 </div>
