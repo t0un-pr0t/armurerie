@@ -376,9 +376,47 @@
     return !!dj && dj.min <= tranche && (!dj.faction || dj.faction === (horde ? 'horde' : 'alliance'));
   };
 
-  // Poids de chaque stat pour la spé (1 = sa stat principale), tirés de la répartition des paliers
+  // Ce que vaut chaque caractéristique pour la spé, en points de sa caractéristique principale (1). Sert à choisir et à
+  // comparer les objets : améliorations proposées sur la page d'accueil, pré-BiS et BiS. À ne pas confondre avec
+  // REPARTITION, qui dit comment le budget d'un objet type se partage (les paliers du simulateur). Les listes sont
+  // celles des champs de bataille : l'endurance compte pour tous, sans passer devant les caractéristiques de la spé.
+  // « soins » (soigneurs seulement) : le bonus aux soins ; « ps » : les dégâts des sorts, que les objets de soigneur
+  // donnent aussi (« soins +20 et dégâts +7 ») et qui comptent peu pour un soigneur. Les spés absentes prennent
+  // « defaut ».
+  const POIDS_SPES = {
+    guerrier: {
+      defaut: { force: 1, agilite: 0.6, endurance: 0.5 }, // armes, fureur
+      protection: { endurance: 1, agilite: 0.7, force: 0.55 },
+    },
+    paladin: {
+      defaut: { force: 1, agilite: 0.55, endurance: 0.5, intelligence: 0.35, ps: 0.2 }, // vindicte
+      sacre: { intelligence: 1, soins: 0.9, endurance: 0.45, esprit: 0.25, ps: 0.15 },
+      protection: { endurance: 1, force: 0.55, agilite: 0.55, intelligence: 0.4, ps: 0.35 },
+    },
+    chasseur: { defaut: { agilite: 1, endurance: 0.5, intelligence: 0.35 } },
+    voleur: { defaut: { agilite: 1, force: 0.5, endurance: 0.5 } },
+    pretre: {
+      defaut: { intelligence: 1, soins: 0.85, esprit: 0.8, endurance: 0.45, ps: 0.25 }, // discipline, sacré
+      ombre: { ps: 1, intelligence: 0.75, endurance: 0.75, esprit: 0.4 },
+    },
+    chaman: {
+      defaut: { force: 1, agilite: 0.6, endurance: 0.5, intelligence: 0.35 }, // amélioration
+      elementaire: { ps: 1, intelligence: 0.85, endurance: 0.55, esprit: 0.15 },
+      restauration: { intelligence: 1, soins: 0.9, endurance: 0.45, esprit: 0.35, ps: 0.2 },
+    },
+    mage: { defaut: { ps: 1, intelligence: 0.9, endurance: 0.6, esprit: 0.2 } },
+    demoniste: { defaut: { ps: 1, endurance: 0.85, intelligence: 0.7, esprit: 0.15 } },
+    druide: {
+      defaut: { agilite: 1, force: 0.9, endurance: 0.5, intelligence: 0.15 }, // farouche (félin)
+      'farouche-tank': { endurance: 1, agilite: 0.8, force: 0.55 },
+      equilibre: { ps: 1, intelligence: 0.85, endurance: 0.5, esprit: 0.35 },
+      restauration: { intelligence: 1, esprit: 0.9, soins: 0.85, endurance: 0.4, ps: 0.15 },
+    },
+  };
+  // Poids de chaque stat pour la spé (1 = sa stat principale)
   function poids(p) {
-    const rep = repartition(p);
+    const t = POIDS_SPES[p.classe] || POIDS_SPES.guerrier;
+    const rep = t[p.spec] || t.defaut;
     const max = Math.max(...Object.values(rep));
     const w = {};
     for (const [k, v] of Object.entries(rep)) w[k] = v / max;
@@ -386,11 +424,13 @@
     // Pour un combattant physique, 2 PA coûtent un point de caractéristique (COUT.pa) et valent presque autant :
     // sans ce plancher, une pièce « +18 puissance d'attaque » compterait pour rien chez le druide farouche ou le paladin
     if (w.physique >= 0.5) w.pa = Math.max(w.pa || 0, 0.9 * w.physique);
-    w.soins = (SOIGNEURS[p.classe] || []).includes(p.spec) ? (w.ps || 0.8) : 0;
+    w.soins = (SOIGNEURS[p.classe] || []).includes(p.spec) ? (w.soins || w.ps || 0.8) : 0;
     w.tank = p.spec === 'protection' || p.spec === 'farouche-tank' ? 1 : 0;
-    w.mana = (w.intelligence || 0) > 0 ? 1 : 0;
+    // La régénération de mana compte autant que l'intelligence pour la spé : pleinement pour un lanceur de sorts, peu
+    // pour un druide farouche (sinon une pièce « mana toutes les 5 s » de soigneur passerait devant son cuir)
+    w.mana = Math.min(1, 1.5 * (w.intelligence || 0));
     // Les objets Forever disent « coup critique » sans distinguer : pour un lanceur de sorts, c'est son critique des sorts
-    w.lanceur = (w.ps || 0) >= 0.5 && w.physique < 0.5;
+    w.lanceur = Math.max(w.ps || 0, w.soins) >= 0.5 && w.physique < 0.5;
     return w;
   }
   // Stats d'un objet en grandeurs du simulateur (endurance, pa, ps, régénération…)
@@ -425,7 +465,8 @@
     // 1 % de critique ou de toucher ≈ 12 points de stat principale au niveau 60 (moins à bas niveau)
     const critPhys = 12 * (n + 10) / 70 * w.physique;
     v += (pct.crit || 0) * critPhys + (pct.toucher || 0) * critPhys * 0.6;
-    v += ((pct.critSort || 0) + (pct.touchSort || 0) * 0.6) * 12 * (n + 10) / 70 * (w.ps || 0);
+    // Critique des sorts : dégâts ou soins ; toucher des sorts : dégâts seulement
+    v += ((pct.critSort || 0) * Math.max(w.ps || 0, w.soins) + (pct.touchSort || 0) * 0.6 * (w.ps || 0)) * 12 * (n + 10) / 70;
     v += ((pct.esquive || 0) + (pct.parade || 0) + (pct.blocage || 0) * 0.5) * 12 * w.tank;
     if (o.arme && o.arme.dps && p.classe !== 'druide') {
       const distance = ['RANGED', 'RANGEDRIGHT', 'THROWN'].includes(o.type) && o.sousType !== 'Baguette';
@@ -723,9 +764,87 @@
     return res;
   }
 
+  // Les arbres de talents de chaque classe, dans l'ordre du jeu, sous leur nom français (clés des listes BiS ; le
+  // druide farouche y est en félin, l'agilité et la force d'abord, comme la spé « farouche » des listes)
+  const NOMS_SPES = {
+    guerrier: { armes: 'Armes', fureur: 'Fureur', protection: 'Protection' },
+    paladin: { sacre: 'Sacré', protection: 'Protection', vindicte: 'Vindicte' },
+    chasseur: { maitrise: 'Maîtrise des bêtes', precision: 'Précision', survie: 'Survie' },
+    voleur: { assassinat: 'Assassinat', combat: 'Combat', finesse: 'Finesse' },
+    pretre: { discipline: 'Discipline', sacre: 'Sacré', ombre: 'Ombre' },
+    chaman: { elementaire: 'Élémentaire', amelioration: 'Amélioration', restauration: 'Restauration' },
+    mage: { arcanes: 'Arcanes', feu: 'Feu', givre: 'Givre' },
+    demoniste: { affliction: 'Affliction', demonologie: 'Démonologie', destruction: 'Destruction' },
+    druide: { equilibre: 'Équilibre', farouche: 'Combat farouche', restauration: 'Restauration' },
+  };
+  // Le rôle de la spé : « tank », « soins », « physique » ou « sorts »
+  function role(p) {
+    const w = poids(p);
+    return w.tank ? 'tank' : w.soins ? 'soins' : w.physique >= 0.5 ? 'physique' : 'sorts';
+  }
+  // À quel point l'équipement porté convient à la spé : sa valeur pour elle rapportée à celle des meilleurs objets
+  // accessibles (choix.accessible), de 0 à 1 et un peu plus. Bijoux et reliques à part ; armes comptées ensemble (une
+  // arme à deux mains contre une arme et une main gauche) ; chaque emplacement plafonné à 1,5 fois l'accessible, pour
+  // qu'une pièce exceptionnelle ne masque pas le reste.
+  function adequation(p, choix) {
+    if (!Array.isArray(p.equipement) || !choix) return null;
+    const w = poids(p);
+    const porte = new Map(p.equipement.map((o) => [o.emplacement, o]));
+    const acc = choix.accessible || {};
+    const garde = (o) => !!o && GARDES.includes(o.type);
+    let v = 0, total = 0;
+    const ajouter = (portes, candidats) => {
+      const va = candidats.reduce((s, c) => s + c.valeur, 0);
+      if (!(va > 0)) return;
+      total += va;
+      v += Math.min(1.5 * va, portes.reduce((s, o) => s + valeurPortee(o, p, w, choix), 0));
+    };
+    for (const emp of ORDRE) {
+      if (emp === 'weapon' || emp === 'offHand') continue;
+      const c = acc[emp], o = porte.get(emp);
+      if (c && !garde(c.objet) && !garde(o)) ajouter(o ? [o] : [], [c]);
+    }
+    ajouter(['weapon', 'offHand'].map((e) => porte.get(e)).filter((o) => o && !garde(o)),
+      [acc.weapon, acc.offHand].filter((c) => c && !garde(c.objet)));
+    return total > 0 ? v / total : null;
+  }
+
+  // Les objets à améliorer pour chaque spé de la classe (page d'accueil), et la spé à montrer d'abord : celle qui a le
+  // plus de points de talent, sauf quand l'équipement porté convient nettement mieux (ECART_ROLE) à une spé d'un autre
+  // rôle. C'est la double spécialisation : l'armurerie ne montre que les talents actifs, et un druide farouche passé en
+  // restauration pour soigner garde son cuir d'agilité. Sans aucun point de talent : la spé à laquelle l'équipement
+  // convient le mieux. `p.specs` donne les points ([{ id, points }], voir combattant.js).
+  //   → { defaut, specs: [{ id, nom, points, role, adequation, objets: { <emplacement>: objet de aAmeliorer } }] }
+  const ECART_ROLE = 0.15;
+  function ameliorationsParSpec(p, d, seuil = SEUIL_AMELIORATION) {
+    if (!d || !d.specs || !Array.isArray(p.equipement)) return null;
+    const points = new Map((p.specs || []).map((s) => [s.id, s.points || 0]));
+    const specs = [];
+    for (const [id, nom] of Object.entries(NOMS_SPES[p.classe] || {})) {
+      if (!d.specs[id]) continue;
+      const q = { ...p, spec: id };
+      const choix = choixBis(q, d);
+      if (!choix) continue;
+      const objets = {};
+      for (const { emplacement, ...x } of aAmeliorer(q, choix, seuil)) objets[emplacement] = x;
+      specs.push({ id, nom, points: points.get(id) || 0, role: role(q), adequation: adequation(q, choix), objets });
+    }
+    if (!specs.length) return null;
+    const mieux = (a, b) => ((b.adequation || 0) > (a.adequation || 0) ? b : a);
+    const principale = specs.filter((s) => s.points > 0).reduce((m, s) => (!m || s.points > m.points ? s : m), null);
+    let defaut = principale || specs.reduce(mieux);
+    if (principale) {
+      const seuilAutre = (principale.adequation || 0) + ECART_ROLE;
+      const autres = specs.filter((s) => s.role !== principale.role && (s.adequation || 0) >= seuilAutre);
+      if (autres.length) defaut = autres.reduce(mieux);
+    }
+    return { defaut: defaut.id, specs };
+  }
+
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
     choixBis, profilObjets, analyserBis, valeurObjet, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION,
+    NOMS_SPES, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, etatReputation,
   };
   racine.Equipement = Equipement;

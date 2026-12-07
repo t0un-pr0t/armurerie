@@ -39,6 +39,20 @@ const ficheBlizzard = (iso) => {
   return `&nbsp;· <span class="fiche" title="${esc(`Dernière mise à jour par Blizzard : ${quand} (le plus souvent quand le personnage se déconnecte)`)}">fiche Blizzard ${age}</span>`;
 };
 const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
+// Spé choisie pour les améliorations de chaque personnage (pastilles au-dessus de l'équipement) : retenue dans ce
+// navigateur, rien quand c'est celle que propose le serveur (ameliorations.defaut), qui peut alors changer
+const SPE = 'armurerie:spe:';
+const spesChoisies = new Map(); // relu en premier : la valeur vaut même si le stockage du navigateur est indisponible
+const speChoisie = (cle) => {
+  if (spesChoisies.has(cle)) return spesChoisies.get(cle);
+  try { return localStorage.getItem(SPE + cle); } catch { return null; }
+};
+const choisirSpe = (cle, id) => {
+  spesChoisies.set(cle, id);
+  try { if (id) localStorage.setItem(SPE + cle, id); else localStorage.removeItem(SPE + cle); } catch { /* stockage indisponible */ }
+};
+// « Discipline ou Sacré », « Assassinat, Combat ou Finesse »
+const ou = (noms) => (noms.length > 1 ? `${noms.slice(0, -1).join(', ')} ou ${noms.at(-1)}` : noms[0] || '');
 // Factions JcJ de chaque champ de bataille (id de l'armurerie sans « the- » en tête) : Alliance, Horde
 const FACTIONS_CHAMPS = {
   arathi: ['league-of-arathor', 'defilers'],
@@ -93,8 +107,32 @@ function card(c) {
     }).join('');
   // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le meilleur objet accessible de son emplacement
   // au niveau du personnage, sans raid, réputations Révéré et Exalté seulement si déjà atteintes, donjons de sa tranche
-  // de champ de bataille compris (calcul du serveur, Equipement.aAmeliorer). La bulle propose cet objet, pas le BiS,
-  // dit où en est sa réputation et, s'il en faut encore monter une, ce qui s'achète en attendant.
+  // de champ de bataille compris (calcul du serveur, Equipement.ameliorationsParSpec). La bulle propose cet objet, pas
+  // le BiS, dit où en est sa réputation et, s'il en faut encore monter une, ce qui s'achète en attendant.
+  // Le calcul est fait pour chaque spé de la classe, et les pastilles « Améliorations pour » passent de l'une à
+  // l'autre. Les spés aux mêmes « ! » n'en font qu'une (les trois du voleur, Discipline et Sacré du prêtre…) ; sans
+  // différence entre elles, pas de pastilles.
+  const am = Array.isArray(c.ameliorations?.specs) ? c.ameliorations : null;
+  const groupes = [];
+  for (const s of am?.specs || []) {
+    const cle = JSON.stringify(s.objets);
+    const g = groupes.find((x) => x.cle === cle);
+    if (g) g.specs.push(s); else groupes.push({ cle, specs: [s], objets: s.objets });
+  }
+  const dans = (id) => (g) => g.specs.some((s) => s.id === id);
+  const groupe = groupes.find(dans(speChoisie(c.key))) || groupes.find(dans(am?.defaut)) || groupes[0];
+  const nomsGroupe = (g) => ou(g.specs.map((s) => s.nom));
+  const pourSpe = groupes.length > 1 ? `en ${esc(nomsGroupe(groupe))}` : 'pour sa spécialisation';
+  const idSpes = `spes-${c.key}`.replace(/[^\w-]/g, '-');
+  const choixSpes = groupes.length > 1 ? `<div class="choix-spe">
+      <div class="label" id="${idSpes}"><i class="mini-ameliorer" aria-hidden="true">!</i> Améliorations pour</div>
+      <div class="pilules" role="group" aria-labelledby="${idSpes}">${groupes.map((g) => {
+        const n = Object.keys(g.objets).length;
+        // Le bouton porte la spé par défaut si le groupe la contient : la choisir, c'est revenir au choix du serveur
+        const id = (g.specs.find((s) => s.id === am.defaut) || g.specs[0]).id;
+        return `<button type="button" class="spe" data-act="spe" data-key="${esc(c.key)}" data-spe="${esc(id)}"
+          aria-pressed="${g === groupe}" title="${n ? `${n} objet${n > 1 ? 's' : ''} à améliorer` : 'Rien à améliorer'} ${esc(`en ${nomsGroupe(g)}`)}">${esc(g.specs.map((s) => s.nom).join(' · '))}</button>`;
+      }).join('')}</div></div>` : '';
   const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
   const reputation = (r) => {
     if (!r) return '';
@@ -111,7 +149,7 @@ function card(c) {
   const gear = p.gear.map((g) => {
     const icone = (attr) => `<a class="icone ${esc(g.quality)}" style="background-image:url('${esc(g.icon)}')"
       href="${wowhead(g.id)}" target="_blank" rel="noopener" ${attr}></a>`;
-    const a = c.ameliorations?.[g.slot];
+    const a = groupe?.objets[g.slot];
     if (!a) return icone(`title="${esc(g.slotName)} : ${esc(g.name)}"`);
     const taux = `${Math.round(a.ratio * 100)} %`;
     const id = `amelioration-${c.key}-${g.slot}`.replace(/[^\w-]/g, '-');
@@ -119,7 +157,7 @@ function card(c) {
         aria-label="Amélioration possible" aria-describedby="${id}">!</button>
       <div class="bulle-objet" role="tooltip" id="${id}">
         <div class="label">Amélioration possible · ${esc(g.slotName)}</div>
-        <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} pour sa spécialisation :</p>
+        <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} ${pourSpe} :</p>
         <ul>${a.propose.map(propose).join('')}</ul>
         ${a.enAttendant?.length ? `<p class="attente">En attendant, sans réputation à monter :</p>
         <ul>${a.enAttendant.map(propose).join('')}</ul>` : ''}
@@ -190,7 +228,7 @@ function card(c) {
         ${specs}
       </div>
       ${profs ? `<div class="chips">${profs}</div>` : ''}
-      ${gear ? `<div class="gear">${gear}</div>` : ''}
+      ${gear ? `${choixSpes}<div class="gear">${gear}</div>` : ''}
       ${instances ? `<div><div class="label">Donjons et raids</div><ul class="instances">${instances}</ul></div>` : ''}
     </div>
     ${stale}${foot(sim)}</article>`;
@@ -207,15 +245,24 @@ function renderInstances() {
     : `<a class="instance" href="/${esc(n)}">${esc(n)}</a>`).join('');
   document.title = `Armurerie Forever · ${INSTANCE}`;
 }
+// Bouton qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé ou « ! »
+const focusDe = (el) => {
+  if (!el?.matches?.('button[data-act="spe"], button.ameliorer')) return null;
+  return el.dataset.act === 'spe'
+    ? `button[data-act="spe"][data-key="${CSS.escape(el.dataset.key)}"][data-spe="${CSS.escape(el.dataset.spe)}"]`
+    : `button.ameliorer[aria-describedby="${CSS.escape(el.getAttribute('aria-describedby') || '')}"]`;
+};
 function render() {
   if (!state) return;
   renderInstances();
+  const focus = list.contains(document.activeElement) ? focusDe(document.activeElement) : null;
   // Seules les cartes sont redessinées, avant les blocs. Les blocs restent en place sans être détachés : le champ
   // d'ajout de l'hôtel des ventes garde le focus, l'animation des traversées continue (même quand la liste est vide).
   for (const n of [...list.childNodes]) if (!BLOCS.includes(n)) n.remove();
   list.insertAdjacentHTML('afterbegin', state.characters.length
     ? state.characters.map(card).join('')
     : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>');
+  if (focus) list.querySelector(focus)?.focus({ preventScroll: true });
   // Court, pour que l'en-tête tienne sur une ligne ; la fréquence et la date du dernier passage en infobulle
   const statut = $('#status');
   statut.textContent = relu(state.lastFullRefresh);
@@ -255,6 +302,13 @@ $('#refresh-all').addEventListener('click', async () => {
 list.addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-act]');
   if (!b) return;
+  if (b.dataset.act === 'spe') {
+    const defaut = state?.characters.find((x) => x.key === b.dataset.key)?.ameliorations?.defaut;
+    choisirSpe(b.dataset.key, b.dataset.spe === defaut ? null : b.dataset.spe);
+    b.focus({ preventScroll: true }); // Safari ne donne pas le focus au bouton cliqué ; render() le retrouve ainsi
+    render();
+    return;
+  }
   const [region, slug] = b.dataset.key.split('/');
   const base = `/api/characters/${region}/${encodeURIComponent(slug)}`;
   try {

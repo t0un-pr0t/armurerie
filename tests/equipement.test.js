@@ -254,6 +254,74 @@ test('aAmeliorer : objets à 80 % ou moins du meilleur objet accessible de leur 
   assert.deepStrictEqual(E.aAmeliorer({ classe: 'druide' }, c), []);
 });
 
+test('ameliorationsParSpec : une liste par spé avec ses propres poids, spé montrée d\'abord selon les talents et l\'équipement', () => {
+  const d = bis('druide');
+  const r = E.ameliorationsParSpec(ohm, d);
+  // Une entrée par spé de la classe, dans l'ordre des arbres (pas de « farouche-tank » : même arbre que farouche)
+  assert.deepStrictEqual(r.specs.map((s) => [s.id, s.nom, s.points, s.role]),
+    [['equilibre', 'Équilibre', 4, 'sorts'], ['farouche', 'Combat farouche', 19, 'physique'], ['restauration', 'Restauration', 3, 'soins']]);
+  assert.strictEqual(r.defaut, 'farouche');
+  for (const s of r.specs) {
+    assert.ok(s.adequation > 0 && s.adequation <= 1.5, `${s.id} : ${s.adequation}`);
+    const q = { ...ohm, spec: s.id };
+    assert.deepStrictEqual(Object.keys(s.objets), E.aAmeliorer(q, E.choixBis(q, d)).map((a) => a.emplacement), s.id);
+    assert.ok(Object.values(s.objets).every((a) => !('emplacement' in a) && a.ratio <= E.SEUIL_AMELIORATION && a.propose.length), s.id);
+  }
+
+  // Farouche : agilité et force ; restauration : intelligence et esprit. Les objets proposés suivent.
+  const premieres = (spec) => { const w = E.poids({ classe: 'druide', spec });
+    return ['force', 'agilite', 'endurance', 'intelligence', 'esprit'].sort((a, b) => (w[b] || 0) - (w[a] || 0)).slice(0, 2).sort(); };
+  assert.deepStrictEqual(premieres('farouche'), ['agilite', 'force']);
+  assert.deepStrictEqual(premieres('restauration'), ['esprit', 'intelligence']);
+  const somme = (st, ks) => ks.reduce((t, k) => t + (st[k] || 0), 0);
+  const PHYSIQUE = ['STRENGTH', 'AGILITY', 'ATTACK_POWER'], SOINS = ['INTELLECT', 'SPIRIT', 'SPELL_HEALING_DONE', 'MANA_REGENERATION'];
+  const proposes = (id) => Object.values(r.specs.find((s) => s.id === id).objets).flatMap((a) => a.propose)
+    .map((x) => [x.nom, (d.objets[x.id] || {}).stats || {}]);
+  for (const [nom, st] of proposes('farouche')) assert.ok(somme(st, PHYSIQUE) > 0 && somme(st, SOINS) === 0, `farouche : ${nom}`);
+  for (const [nom, st] of proposes('restauration')) assert.ok(somme(st, SOINS) > 0 && somme(st, PHYSIQUE) === 0, `restauration : ${nom}`);
+
+  // Double spécialisation : talents actifs en restauration, équipement farouche (Ohm Let au niveau 46) → farouche
+  const points = (o) => ohm.specs.map((s) => ({ ...s, points: o[s.id] || 0 }));
+  assert.strictEqual(E.ameliorationsParSpec({ ...ohm, specs: points({ farouche: 11, restauration: 26 }) }, d).defaut, 'farouche');
+  // Équipement de restauration : restauration, même avec les talents farouche, et rien à y améliorer
+  const cr = E.choixBis({ ...ohm, spec: 'restauration' }, d);
+  const resto = { ...ohm, equipement: ohm.equipement.map((o) => (cr.accessible[o.emplacement]
+    ? { ...cr.accessible[o.emplacement].objet, emplacement: o.emplacement } : o)) };
+  const rr = E.ameliorationsParSpec(resto, d);
+  assert.strictEqual(rr.defaut, 'restauration');
+  assert.deepStrictEqual(rr.specs.find((s) => s.id === 'restauration').objets, {});
+  // Sans talents lus : la spé à laquelle l'équipement convient le mieux
+  assert.strictEqual(E.ameliorationsParSpec({ ...resto, specs: [] }, d).defaut, 'restauration');
+  assert.strictEqual(E.ameliorationsParSpec({ ...ohm, specs: undefined }, d).defaut, 'farouche');
+
+  // Une spé d'un autre rôle doit convenir à l'équipement de 0,15 de plus pour passer devant les talents :
+  // Goliathe, équipé vindicte, reste en protection si ses talents y sont, mais pas en sacré
+  const paladin = (id) => E.ameliorationsParSpec({ ...goliathe, specs: [{ id, points: 31 }] }, bis('paladin')).defaut;
+  assert.deepStrictEqual(['vindicte', 'protection', 'sacre'].map(paladin), ['vindicte', 'protection', 'vindicte']);
+  // Une spé du même rôle ne passe jamais devant : guerrier armes à une main, qui irait mieux en fureur. Les objets
+  // sont mis en commun entre les spés de la classe ; armes et fureur ne se distinguent que par leurs types d'armes.
+  const objets = { 1: { id: 1, nom: 'Espadon', type: 'TWOHWEAPON', niveauRequis: 10, stats: { STRENGTH: 40 } },
+    2: { id: 2, nom: 'Épée', type: 'WEAPON', niveauRequis: 10, stats: { STRENGTH: 10 } } };
+  const arme = (id) => ({ tranches: Object.fromEntries(E.TRANCHES.map((t) => [t, t === 60 ? [{ slot: 'weapon', a: { id, source: 'Quest: X' } }] : []])), montee: {} });
+  const guerrier = (specs) => E.ameliorationsParSpec({ classe: 'guerrier', spec: 'armes', niveau: 60, faction: 'Alliance', specs,
+    equipement: [{ emplacement: 'weapon', nom: 'Épée courte', type: 'WEAPON', stats: { STRENGTH: 10 } }] }, { specs: { armes: arme(1), fureur: arme(2) }, objets });
+  const g = guerrier([{ id: 'armes', points: 31 }]);
+  assert.deepStrictEqual(g.specs.map((s) => [s.id, s.role, Math.round(s.adequation * 100)]), [['armes', 'physique', 25], ['fureur', 'physique', 100]]);
+  assert.strictEqual(g.defaut, 'armes');
+  assert.strictEqual(guerrier([]).defaut, 'fureur', 'sans talents : la spé à laquelle l\'équipement convient le mieux');
+
+  // Rôles, noms de toutes les spés des listes ; sans liste ni objets lus : rien
+  assert.deepStrictEqual([['guerrier', 'protection'], ['paladin', 'sacre'], ['paladin', 'vindicte'], ['pretre', 'discipline'], ['pretre', 'ombre'],
+    ['chaman', 'amelioration'], ['chaman', 'elementaire'], ['mage', 'givre'], ['druide', 'farouche-tank']].map(([classe, spec]) => E.role({ classe, spec })),
+  ['tank', 'soins', 'physique', 'soins', 'sorts', 'physique', 'sorts', 'sorts', 'tank']);
+  for (const [classe, noms] of Object.entries(E.NOMS_SPES)) {
+    assert.deepStrictEqual(Object.keys(bis(classe).specs).filter((id) => id !== 'farouche-tank').sort(), Object.keys(noms).sort(), classe);
+  }
+  assert.strictEqual(E.ameliorationsParSpec(ohm, null), null);
+  assert.strictEqual(E.ameliorationsParSpec({ ...ohm, equipement: undefined }, d), null);
+  assert.strictEqual(E.adequation(ohm, null), null);
+});
+
 test('pourcentages : seules les phrases « augmente vos chances » comptent', () => {
   assert.deepStrictEqual(pourcentages(['Équipé : augmente vos chances d\'infliger un coup critique de 1 %.']), { crit: 1 });
   assert.strictEqual(pourcentages(['Équipé : réduit les chances de toucher des effets de silence de 4 %.']), undefined);

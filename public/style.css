@@ -263,6 +263,18 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .bulle-objet li small.rep { margin-top: 1px; }
 .bulle-objet li small.rep.ok b { color: var(--vie); font-weight: 700; }
 .bulle-objet p.attente { margin: 10px 0 6px; }
+/* « Améliorations pour » : la spé dont l'équipement montre les « ! », au-dessus de l'équipement (app.js). Pastilles
+   comme le choix de l'instance de l'en-tête, la spé montrée en argent ; 24 px de haut au moins, pour le doigt. */
+.choix-spe .label { display: flex; align-items: center; gap: 6px; }
+.mini-ameliorer { width: 14px; height: 14px; border: 1px solid var(--quete); border-radius: 50%; background: #1d1600;
+  color: var(--quete); font: normal 900 10px/12px system-ui, sans-serif; letter-spacing: 0; text-align: center; }
+.choix-spe .pilules { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--line);
+  border-radius: 15px; background: #0000002e; }
+.choix-spe .spe { padding: 3px 10px; border: 0; border-radius: 999px; background: none; font-size: 12px; line-height: 18px;
+  font-weight: 600; color: var(--muted); }
+.choix-spe .spe:hover { color: var(--argent); background: #ffffff10; }
+.choix-spe .spe:focus-visible { outline: 2px solid var(--argent); outline-offset: 1px; }
+.choix-spe .spe[aria-pressed="true"] { color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); }
 
 /* Hôtel des ventes (public/hv.js) : dans la grille, après les personnages, sur la largeur de trois cartes (toute la
    largeur quand la grille a moins de trois colonnes : 3 × 340 px + 2 × 16 px = 1 052 px). Fond bronze, plus soutenu en

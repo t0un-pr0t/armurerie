@@ -45,8 +45,18 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   faction jamais rencontrée n'y figure pas (comptée Neutre 0).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
 - « ! » jaune sur un objet porté : il vaut 80 % ou moins du meilleur objet accessible de son emplacement au niveau
-  du personnage (valeur pour la spé, comme dans le simulateur ; `Equipement.aAmeliorer`). Au survol, ou au focus
-  du « ! », une bulle propose cet objet (jamais le BiS) avec sa source.
+  du personnage, pour la spé choisie (`Equipement.aAmeliorer`). Au survol, ou au focus du « ! », une bulle propose
+  cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en Combat farouche »).
+  - Une liste par spé (`Equipement.ameliorationsParSpec`) : chaque spé classe les objets des listes de toutes les spés
+    de la classe avec ses propres poids (`POIDS_SPES` : agilité et force en combat farouche, intelligence, esprit et
+    soins en restauration, puissance des sorts et intelligence en équilibre, endurance en protection…).
+  - « Améliorations pour » : une pastille par spé au-dessus de l'équipement. Des spés qui donnent les mêmes « ! » n'en
+    font qu'une (« Discipline · Sacré ») ; si toutes donnent les mêmes, pas de pastilles (souvent le voleur et le
+    chasseur). Le choix est retenu par personnage dans le navigateur (localStorage).
+  - Spé montrée d'abord : celle qui a le plus de points de talent, sauf si l'équipement porté convient nettement mieux
+    (0,15 de plus) à une spé d'un autre rôle (tank, soins, physique, sorts). C'est la double spécialisation :
+    l'armurerie ne montre que les talents actifs, et un druide farouche passé en restauration pour soigner garde son
+    cuir d'agilité. Sans points de talent lus : la spé à laquelle l'équipement convient le mieux.
   - Accessible : ni raid, ni rang JcJ supérieur à 6 ; réputations Révéré et Exalté seulement si le personnage les a
     déjà atteintes (Amical et Honoré restent toujours ; toutes deux écartées tant que ses réputations n'ont pas été lues).
   - Objet vendu contre une réputation : la bulle dit « ✓ … atteint : achetable », ou le rang actuel et les points qui
@@ -59,7 +69,7 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     Gouffre de Ragefeu et Ruins of Lordaeron, que pour la Horde.
   - Bijoux et reliques ne sont pas évalués ; les deux anneaux sont appariés par valeur ; une arme à deux mains est
     comparée à l'ensemble une main et main gauche, et inversement.
-  - Le serveur fait le calcul à chaque lecture de fiche, avec les listes de `public/simulateur/data/bis`.
+  - Le serveur fait le calcul pour chaque spé à chaque lecture de fiche, avec les listes de `public/simulateur/data/bis`.
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
 - Pied de carte : « Lu il y a 5 min » est la dernière lecture par le serveur, « fiche Blizzard d'il y a 3 h » la
   dernière mise à jour de la fiche par Blizzard (heure exacte en infobulle). Blizzard ne la met à jour que de temps
@@ -171,7 +181,7 @@ Fonctionnement :
 - Le bouton « Simuler » de chaque carte ouvre `/simulateur/?perso=<région>/<slug>&instance=<instance>`.
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
-de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer et réputations, icônes du moteur, journal
+de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures).
 
 ## Déploiement

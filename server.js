@@ -296,10 +296,14 @@ function view(nom) {
 const sansCombattant = ({ druide, combattant, ...reste }) => reste;
 
 // Objets portés nettement en dessous du meilleur objet accessible de leur emplacement, au niveau du personnage
-// (« ! » jaune sur la carte) : { <emplacement>: { objet, ratio, tranche, propose: [objets], enAttendant?: [objets] } },
-// ou null sans liste pour la classe. Chaque objet dit où en est la réputation qu'il demande (reputation), d'après les
-// réputations lues dans l'armurerie ; enAttendant : ce qui s'achète tout de suite quand il faut encore en monter une.
-// Listes de public/simulateur/data/bis (outils/bis.js), lues une fois ; calcul refait à chaque nouvelle lecture de fiche.
+// (« ! » jaune sur la carte), pour chaque spé de la classe (Equipement.ameliorationsParSpec) :
+//   { defaut, specs: [{ id, nom, points, role, adequation,
+//       objets: { <emplacement>: { objet, ratio, tranche, propose: [objets], enAttendant?: [objets] } } }] }
+// ou null sans liste pour la classe. defaut : la spé à montrer d'abord (le plus de points de talent, ou celle à laquelle
+// l'équipement porté convient nettement mieux). Chaque objet dit où en est la réputation qu'il demande (reputation),
+// d'après les réputations lues dans l'armurerie ; enAttendant : ce qui s'achète tout de suite quand il faut encore en
+// monter une. Listes de public/simulateur/data/bis (outils/bis.js), lues une fois ; calcul refait à chaque nouvelle
+// lecture de fiche.
 const BIS_DIR = path.join(PUBLIC_DIR, 'simulateur', 'data', 'bis');
 const listesBis = {};
 const donneesBis = (classe) => {
@@ -315,9 +319,7 @@ function ameliorationsDe(entree) {
     let r = null;
     try {
       // Réputations de la fiche : Révéré et Exalté seulement si atteints, points restants pour les autres
-      const q = { ...p, reputations: entree.profile?.reputations };
-      const choix = Equipement.choixBis(q, donneesBis(p.classe));
-      if (choix) r = Object.fromEntries(Equipement.aAmeliorer(q, choix).map(({ emplacement, ...x }) => [emplacement, x]));
+      r = Equipement.ameliorationsParSpec({ ...p, reputations: entree.profile?.reputations }, donneesBis(p.classe));
     } catch (e) { console.error(`Améliorations : ${p.cle} (${e.message})`); }
     memoAmeliorations.set(entree, r);
   }
