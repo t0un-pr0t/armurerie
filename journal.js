@@ -113,4 +113,54 @@ function creerJournal({ fichier, readJson, writeJson, maintenant = () => Date.no
   return { noter, liste };
 }
 
-module.exports = { evenements, creerJournal, PALIERS_METIER, PALIERS_VH, PALIERS_VICTOIRES };
+// ---------- VH du jour et de la semaine ----------
+// L'armurerie ne donne que le total des victoires honorables (ni points d'honneur ni points de rang) : on relève ce
+// total à chaque lecture, jour par jour (heure de Paris), pour en tirer les VH du jour et de la semaine.
+// Relevés : { depuis: <premier relevé, ISO>, jours: { 'AAAA-MM-JJ': [premier total du jour, dernier total du jour] } }.
+const JOURS_VH = 21; // de quoi couvrir la semaine dernière entière
+const JOUR_PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+const jourParis = (t) => JOUR_PARIS.format(new Date(t)); // 'AAAA-MM-JJ'
+const decaler = (j, n) => new Date(Date.parse(`${j}T00:00:00Z`) + n * JOUR).toISOString().slice(0, 10);
+
+// Relevés mis à jour avec le total lu maintenant (relevés inchangés si le total manque)
+function suivreVh(releves, total, maintenant = Date.now()) {
+  if (!Number.isFinite(total)) return releves || null;
+  const jours = { ...(releves?.jours || {}) };
+  const j = jourParis(maintenant);
+  jours[j] = [jours[j]?.[0] ?? total, total];
+  const gardes = Object.keys(jours).sort().slice(-JOURS_VH);
+  return { depuis: releves?.depuis || new Date(maintenant).toISOString(), jours: Object.fromEntries(gardes.map((k) => [k, jours[k]])) };
+}
+
+// VH d'aujourd'hui, depuis mercredi (remise à zéro hebdomadaire) et de la semaine dernière (de mercredi à mercredi).
+// Le total au début d'un jour J est le dernier relevé d'avant J, sinon le premier relevé à partir de J : une période
+// commencée avant le premier relevé est comptée à partir de lui (partiel). Semaine dernière : null sans relevé avant
+// mercredi.
+//   → { total, jour: { n, partiel }, semaine: { n, partiel }, semaineDerniere: { n, partiel } | null, depuis }
+function bilanVh(releves, total, maintenant = Date.now()) {
+  if (!Number.isFinite(total)) return null;
+  const jours = Object.entries(releves?.jours || {}).sort(([a], [b]) => a.localeCompare(b));
+  if (!jours.length) return { total, jour: null, semaine: null, semaineDerniere: null, depuis: null };
+  const debut = (j) => {
+    let avant = null;
+    for (const [k, [premier, dernier]] of jours) {
+      if (k >= j) return avant ?? premier;
+      avant = dernier;
+    }
+    return avant;
+  };
+  const premierJour = jours[0][0];
+  const aujourdhui = jourParis(maintenant);
+  const mercredi = decaler(aujourdhui, -((new Date(`${aujourdhui}T00:00:00Z`).getUTCDay() + 4) % 7));
+  const mercrediAvant = decaler(mercredi, -7);
+  const periode = (a, b, debutPeriode) => ({ n: Math.max(0, a - b), partiel: premierJour >= debutPeriode });
+  return {
+    total,
+    jour: periode(total, debut(aujourdhui), aujourdhui),
+    semaine: periode(total, debut(mercredi), mercredi),
+    semaineDerniere: premierJour >= mercredi ? null : periode(debut(mercredi), debut(mercrediAvant), mercrediAvant),
+    depuis: releves.depuis || null,
+  };
+}
+
+module.exports = { evenements, creerJournal, suivreVh, bilanVh, PALIERS_METIER, PALIERS_VH, PALIERS_VICTOIRES };

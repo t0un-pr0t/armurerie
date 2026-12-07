@@ -37,7 +37,7 @@ button:disabled { opacity: .5; cursor: progress; }
 main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); grid-auto-flow: dense; gap: 16px; padding: 20px;
   container-type: inline-size; }
 /* --cls : couleur de la classe du personnage (contour, lueur, nom). */
-/* Pas d'overflow: hidden : les bulles (champs de bataille, améliorations) peuvent déborder de la carte.
+/* Pas d'overflow: hidden : les bulles des améliorations peuvent déborder de la carte.
    min-width: 0 garde la carte à la largeur de sa colonne, comme le faisait l'overflow. */
 .card { --cls: var(--line); background: var(--panel); border: 2px solid var(--cls); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; }
 .card[class*="cls-"]:not(.cls-) {
@@ -205,63 +205,94 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .traversees.fige .vagues path, .traversees.fige .maelstrom > g { animation: none; }
 @media (prefers-reduced-motion: reduce) { .traversees .vagues path, .traversees .maelstrom > g { animation: none; } }
 
-/* Champs de bataille : V / D et taux de victoire par carte, dans une bulle au survol de la pastille VH,
-   de la largeur de la rangée de pastilles. */
-.chips:has(.avec-detail) { position: relative; }
-.chip.vh.avec-detail { cursor: help; }
-.chip.vh.avec-detail:focus-visible { outline: 2px solid var(--sang); outline-offset: 1px; }
-.bulle-champs { display: none; position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0;
-  padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
-  box-shadow: 0 8px 24px #000a; color: var(--text); font-weight: 400; font-size: 13px; cursor: default; }
-.chip.vh:hover .bulle-champs, .chip.vh:focus-within .bulle-champs { display: block; }
-.champs li { cursor: default; flex-wrap: wrap; row-gap: 2px; }
-.champs li.vide > :not(.rep) { opacity: .5; }
-.champs li b em { font-style: normal; }
-.champs li b .v { color: var(--q-uncommon); }
-.champs li b .d { color: var(--danger); }
-.champs li .taux { font-style: normal; font-size: 12px; min-width: 42px; text-align: right; padding: 0 4px; border-radius: 3px;
+/* Coin haut droit des cartes : niveau (recto) ou insigne du grade (verso), puis le bouton « ⚔ JcJ » qui retourne la
+   carte. Rouge éclairci (#f06a6a : 5,8:1 sur le fond du bouton) ; enfoncé, en argent, sur le verso. */
+.coin { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.retourner { padding: 2px 9px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap;
+  color: #f06a6a; border-color: var(--sang-fonce); }
+.retourner:hover { border-color: var(--sang); }
+.retourner:focus-visible, button.chip.vh:focus-visible { outline: 2px solid var(--argent); outline-offset: 1px; }
+.retourner[aria-pressed="true"] { color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); border-color: #f7f8fa; }
+.retourner[aria-pressed="true"]:hover { background: linear-gradient(180deg, #ffffff, #c3c9d2); border-color: #ffffff; }
+/* Pastille VH : elle aussi retourne la carte, avec l'allure des autres pastilles */
+button.chip { background: none; }
+button.chip.vh:hover { border-color: var(--sang); }
+
+/* Verso JcJ (app.js, verso) : la carte y passe d'un quart de tour (animation dans app.js ; aucune transformation ne
+   reste, les bulles doivent pouvoir déborder). Haut teinté de rouge au lieu de la couleur de la classe, qui garde le
+   contour. Grade en grand et ses 14 rangs, VH, puis un bloc par champ de bataille. */
+.card.verso[class*="cls-"]:not(.cls-) { background: linear-gradient(180deg, color-mix(in srgb, var(--sang) 14%, var(--panel)) 0, var(--panel) 120px); }
+.verso .who .sub > span { display: inline-block; }
+.verso .grade-jcj { font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--gold); text-shadow: 0 0 10px #e8b85a55; }
+.paliers { display: flex; gap: 2px; max-width: 224px; margin-top: 5px; }
+.paliers i { flex: 1; height: 4px; border-radius: 2px; background: #ffffff1a; }
+.paliers i.fait { background: var(--gold); }
+.paliers i.vise { background: none; box-shadow: inset 0 0 0 1px #e8b85a99; }
+.insigne-grand { display: block; width: 56px; height: 56px; border-radius: 8px; border: 2px solid var(--gold); box-shadow: 0 0 12px #e8b85a66; }
+.insigne-grand.vise { filter: grayscale(1); opacity: .4; border-color: var(--line); box-shadow: none; }
+/* VH : total, jour, semaine, semaine précédente. Pointillés et « + » : relevés commencés pendant la période. */
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.tuile { min-width: 0; padding: 6px 4px 5px; border: 1px solid var(--line); border-radius: 8px; background: #0000002e; text-align: center; cursor: help; }
+.tuile b { display: block; font-size: 18px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tuile b sup { font-size: 12px; color: var(--muted); }
+.tuile small { display: block; font-size: 11px; line-height: 1.25; color: var(--muted); }
+.tuile.total { cursor: default; border-color: var(--sang-fonce); }
+.tuile.total b { color: #f06a6a; }
+.tuile.partiel { border-style: dashed; }
+.verso p.note { margin: 0; font-size: 12px; color: var(--muted); }
+/* Champ de bataille : V / D, taux de victoire (fond vert jusqu'au taux), réputation de la faction (barre dorée de 3 px
+   dessous : le texte ne passe jamais sur la couleur), puis l'équipement conseillé */
+.champs-jcj { display: grid; gap: 8px; }
+.champ { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff06; }
+.champ .ligne { display: flex; align-items: baseline; gap: 8px; }
+.champ h3 { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; color: var(--argent); }
+.champ .ligne b { font-size: 12px; font-weight: 600; white-space: nowrap; cursor: help; }
+.champ .ligne em { font-style: normal; }
+.champ .ligne .v { color: var(--q-uncommon); }
+.champ .ligne .d { color: var(--danger); }
+.champ .taux { font-style: normal; font-size: 12px; min-width: 42px; text-align: right; padding: 0 4px; border-radius: 3px;
   background: linear-gradient(90deg, #1eff0033 var(--p), transparent var(--p)); }
-/* Réputation de la faction de la carte : texte atténué sur le fond de la bulle, progression dans le rang en barre dorée
-   de 3 px dessous (le texte ne passe jamais sur la couleur) */
-.champs li .rep { flex-basis: 100%; position: relative; padding-bottom: 6px; color: var(--muted); font-size: 12px; }
-.champs li .rep::before, .champs li .rep::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 2px; }
-.champs li .rep::before { right: 0; background: #ffffff14; }
-.champs li .rep::after { width: var(--p); background: var(--gold); }
+.champ.vide .ligne > :not(h3) { opacity: .5; }
+.champ > .rep { display: block; position: relative; margin-top: 4px; padding-bottom: 6px; color: var(--muted); font-size: 12px; }
+.champ > .rep::before, .champ > .rep::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 2px; }
+.champ > .rep::before { right: 0; background: #ffffff14; }
+.champ > .rep::after { width: var(--p); background: var(--gold); }
+.conseils { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.conseils .gain { white-space: nowrap; color: var(--text); font-weight: 600; cursor: help; }
+.champ .rien { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 480px) { .verso .grade-jcj { font-size: 20px; } }
 
 /* Objet à améliorer : « ! » jaune dans le coin de l'icône quand le pré-BiS du niveau vaut nettement mieux.
-   La bulle (survol de l'objet, ou focus du « ! » au clavier et au toucher) s'ouvre au-dessus de l'équipement,
-   sur toute sa largeur ; elle déborde de la carte si la place manque (personnage sans métier). */
+   La bulle s'ouvre d'un clic sur le « ! » (app.js : une à la fois ; un second clic, un clic ailleurs ou Échap la
+   ferment), au-dessus de l'équipement et sur toute sa largeur ; elle déborde de la carte si la place manque. */
 .gear { position: relative; }
 .gear .piece { display: grid; }
 .gear .piece > .icone, .gear .piece > .ameliorer { grid-area: 1 / 1; }
 .gear .ameliorer { justify-self: end; align-self: start; margin: -6px -6px 0 0; position: relative; z-index: 1;
   width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--quete); background: #1d1600;
-  color: var(--quete); font: 900 12px/14px system-ui, sans-serif; text-align: center; cursor: help; box-shadow: 0 0 4px #000; }
+  color: var(--quete); font: 900 12px/14px system-ui, sans-serif; text-align: center; cursor: pointer; box-shadow: 0 0 4px #000; }
 .gear .ameliorer:hover { border-color: var(--quete); }
 .gear .ameliorer::before { content: ''; position: absolute; inset: -6px; } /* zone de toucher élargie */
 .gear .ameliorer:focus-visible { outline: 2px solid var(--quete); outline-offset: 1px; }
+.gear .ameliorer[aria-expanded="true"] { background: var(--quete); color: #1d1600; }
 .bulle-objet { visibility: hidden; opacity: 0; position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 0; right: 0;
   padding: 8px 10px; border: 1px solid #6b5a1e; border-radius: 8px; background: var(--panel);
-  box-shadow: 0 8px 24px #000a; font-size: 13px;
-  /* fermeture retardée : le temps d'aller cliquer le lien de la bulle */
-  transition: opacity .15s ease .25s, visibility 0s linear .4s; }
-.gear .piece:hover .bulle-objet, .gear .piece:focus-within .bulle-objet { visibility: visible; opacity: 1; z-index: 6; transition-delay: 0s; }
-/* une bulle à la fois : celle de l'objet quitté s'efface dès qu'on en survole un autre */
-.gear:has(.piece:hover) .piece:not(:hover):not(:focus-within) .bulle-objet { visibility: hidden; opacity: 0; transition: none; }
+  box-shadow: 0 8px 24px #000a; font-size: 13px; transition: opacity .12s ease, visibility 0s linear .12s; }
+.gear .piece.ouverte .bulle-objet { visibility: visible; opacity: 1; z-index: 6; transition-delay: 0s; }
 .bulle-objet .label { color: var(--quete); }
 .bulle-objet p { margin: 0 0 6px; color: var(--muted); }
 .bulle-objet p b { color: var(--text); font-weight: 600; }
 .bulle-objet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.bulle-objet li a { display: flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; color: var(--q-common); }
-.bulle-objet li a:hover span { text-decoration: underline; }
-.bulle-objet li a.UNCOMMON { color: var(--q-uncommon); } .bulle-objet li a.RARE { color: #3d9bff; }
-.bulle-objet li a.EPIC { color: #b96cf5; } .bulle-objet li a.POOR { color: var(--q-poor); }
-.bulle-objet li img { width: 24px; height: 24px; border-radius: 4px; flex: none; }
-.bulle-objet li small { display: block; margin: 2px 0 0 32px; color: var(--muted); font-size: 12px; }
+:is(.bulle-objet, .conseils) li a { display: flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; color: var(--q-common); }
+:is(.bulle-objet, .conseils) li a:hover span { text-decoration: underline; }
+:is(.bulle-objet, .conseils) li a.UNCOMMON { color: var(--q-uncommon); } :is(.bulle-objet, .conseils) li a.RARE { color: #3d9bff; }
+:is(.bulle-objet, .conseils) li a.EPIC { color: #b96cf5; } :is(.bulle-objet, .conseils) li a.POOR { color: var(--q-poor); }
+:is(.bulle-objet, .conseils) li img { width: 24px; height: 24px; border-radius: 4px; flex: none; }
+:is(.bulle-objet, .conseils) li small { display: block; margin: 2px 0 0 32px; color: var(--muted); font-size: 12px; }
 .bulle-objet p.note { margin: 8px 0 0; font-size: 12px; }
 /* Réputation demandée par l'objet proposé : coche verte quand elle est atteinte, le texte reste atténué */
-.bulle-objet li small.rep { margin-top: 1px; }
-.bulle-objet li small.rep.ok b { color: var(--vie); font-weight: 700; }
+:is(.bulle-objet, .conseils) li small.rep { margin-top: 1px; }
+:is(.bulle-objet, .conseils) li small.rep.ok b { color: var(--vie); font-weight: 700; }
 .bulle-objet p.attente { margin: 10px 0 6px; }
 /* « Améliorations pour » : la spé dont l'équipement montre les « ! », au-dessus de l'équipement (app.js). Pastilles
    comme le choix de l'instance de l'en-tête, la spé montrée en argent ; 24 px de haut au moins, pour le doigt. */

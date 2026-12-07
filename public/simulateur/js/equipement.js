@@ -434,6 +434,20 @@
     w.lanceur = Math.max(w.ps || 0, w.soins) >= 0.5 && w.physique < 0.5;
     return w;
   }
+  // Poids des stats pour l'équipement conseillé sur le verso JcJ de la carte : la survie avant tout, puisqu'en champ de
+  // bataille on encaisse les coups de plusieurs joueurs sans tank devant. L'endurance devient la stat principale (1),
+  // les caractéristiques de la spé passent aux trois quarts, l'esprit en perd encore la moitié (on ne régénère guère
+  // entre deux combats) et l'armure compte deux fois et demie plus (0,025 par point : 100 points d'armure retirent
+  // environ 2 % des dégâts physiques vers le niveau 50, ce que donnent deux ou trois points d'endurance). POIDS_SPES et
+  // poids() ne changent pas : le reste de l'armurerie garde ses poids.
+  function poidsJcj(p) {
+    const w = { ...poids(p) };
+    for (const k of ['force', 'agilite', 'intelligence', 'esprit', 'pa', 'ps', 'soins', 'physique', 'mana']) if (w[k]) w[k] *= 0.75;
+    if (w.esprit) w.esprit *= 0.5;
+    w.endurance = 1;
+    w.armure = w.tank ? 0.05 : 0.025;
+    return w;
+  }
   // Stats d'un objet en grandeurs du simulateur (endurance, pa, ps, régénération…). « sp » : un bonus « dégâts et
   // soins » (SPELL_POWER), compté dans ps pour les dégâts et repris ici pour les soins d'un soigneur.
   function statsObjet(o, p) {
@@ -462,7 +476,7 @@
     const n = p.niveau || 60;
     let v = 0;
     for (const k of ['force', 'agilite', 'endurance', 'intelligence', 'esprit', 'pa', 'ps']) v += t[k] * COUT[k] * (w[k] || 0);
-    v += (t.soins + t.sp) * 0.45 * w.soins + t.mp5 * 2.5 * w.mana * 0.5 + t.defense * w.tank + (o.armure || 0) * (w.tank ? 0.05 : 0.01);
+    v += (t.soins + t.sp) * 0.45 * w.soins + t.mp5 * 2.5 * w.mana * 0.5 + t.defense * w.tank + (o.armure || 0) * (w.armure ?? (w.tank ? 0.05 : 0.01));
     const pct = critiques(o.pct, w);
     // 1 % de critique ou de toucher ≈ 12 points de stat principale au niveau 60 (moins à bas niveau)
     const critPhys = 12 * (n + 10) / 70 * w.physique;
@@ -489,6 +503,18 @@
   // Mailles des chasseurs et chamans, plaques des guerriers et paladins : à partir du niveau 40, comme dans Classic
   // (les listes n'en donnent pas avant)
   const ARMURE_40 = { chasseur: 'Mailles', chaman: 'Mailles', guerrier: 'Plaques', paladin: 'Plaques' };
+  // Ce que le personnage peut porter à un emplacement des listes (réserve r), au niveau n : niveau requis atteint,
+  // mailles et plaques à partir de 40, armes des seuls types que la spé porte dans ses propres listes (bouclier du tank,
+  // deux mains du vindicte…)
+  const famille = (t) => (['WEAPON', 'WEAPONMAINHAND', 'WEAPONOFFHAND'].includes(t) ? 'UNE_MAIN' : t);
+  const portable = (r, p, n) => (slot, o) => {
+    if (niveauDispo(o) > n || (n < 40 && ARMURE_40[p.classe] && o.sousType === ARMURE_40[p.classe])) return false;
+    const propres = r.typesPropres[slot];
+    if (!['weapon', 'offHand', 'ranged'].includes(slot) || !propres) return true;
+    if (slot === 'weapon' && o.type === 'WEAPONOFFHAND') return false;
+    if (slot === 'offHand' && o.type === 'WEAPONMAINHAND') return false;
+    return [...propres].some((t) => famille(t) === famille(o.type));
+  };
 
   // Ce qu'a la spé dans les listes, puis dans le catalogue de la classe : une entrée par objet et par emplacement, du
   // côté de la faction
@@ -550,22 +576,13 @@
     const reputations = Array.isArray(p.reputations) ? p.reputations : null;
     const accessible = accessibleDans(r.tranche, horde, reputations);
     const immediat = reputations ? (c) => accessible(c) && (!c.reputation || etatReputation(reputations, c.reputation).atteinte) : null;
-    // Armes : seulement les types que la spé porte dans ses propres listes (bouclier du tank, deux mains du vindicte…)
-    const famille = (t) => (['WEAPON', 'WEAPONMAINHAND', 'WEAPONOFFHAND'].includes(t) ? 'UNE_MAIN' : t);
-    const typeOk = (slot, o) => {
-      const propres = r.typesPropres[slot];
-      if (!['weapon', 'offHand', 'ranged'].includes(slot) || !propres) return true;
-      if (slot === 'weapon' && o.type === 'WEAPONOFFHAND') return false;
-      if (slot === 'offHand' && o.type === 'WEAPONMAINHAND') return false;
-      return [...propres].some((t) => famille(t) === famille(o.type));
-    };
-    const armureOk = (o) => n >= 40 || !ARMURE_40[p.classe] || o.sousType !== ARMURE_40[p.classe];
+    const porteOk = portable(r, p, n);
     // Les candidats portables au niveau du personnage, chacun avec sa valeur (calculée une fois), rangés du meilleur au
     // moins bon ; pour le BiS (bonus), l'objet de la liste JcJ de la tranche passe devant à 15 % près
     const score = (c, bonus) => c.valeur * (bonus && c.conseille ? 1.15 : 1);
     const rangs = { false: {}, true: {} };
     for (const [slot, liste] of Object.entries(r.parSlot)) {
-      const xs = [...liste.values()].filter((c) => niveauDispo(c.objet) <= n && typeOk(slot, c.objet) && armureOk(c.objet))
+      const xs = [...liste.values()].filter((c) => porteOk(slot, c.objet))
         .map((c) => ({ ...c, valeur: valeurObjet(c.objet, p, w) }));
       rangs.false[slot] = xs.slice().sort((a, b) => b.valeur - a.valeur);
       rangs.true[slot] = xs.sort((a, b) => score(b, true) - score(a, true));
@@ -909,11 +926,104 @@
     return { defaut: defaut.id, specs };
   }
 
+  // Factions JcJ de chaque champ de bataille, côté Alliance et côté Horde (id de l'armurerie sans « the- » en tête,
+  // comparés avec slugFaction au nom anglais des sources des listes : « League of Arathor Honored, vendor in… »)
+  const FACTIONS_CHAMPS = {
+    arathi: { alliance: 'league-of-arathor', horde: 'defilers' },
+    goulet: { alliance: 'silverwing-sentinels', horde: 'warsong-outriders' },
+    sombrelance: { alliance: 'theramore-expeditionary-force', horde: 'darkspear-raiders' },
+  };
+  // L'équipement JcJ de chaque champ de bataille (verso JcJ des cartes) : parmi ce que vend le fournisseur de la
+  // faction de la carte, du côté du personnage, ce qui améliore le plus son équipement porté, à son niveau et avec les
+  // poids du champ de bataille (poidsJcj). Un objet n'est conseillé que s'il vaut au moins 10 % de plus que ce qu'il
+  // remplace (JCJ_SEUIL) ; au plus JCJ_MAX par carte, du plus grand gain au plus petit, quelle que soit la réputation
+  // demandée (`reputation` dit où en est le personnage). Un même objet existe pour plusieurs tranches : seul le
+  // meilleur à son niveau est gardé. Bijoux et reliques à part, comme pour le « ! ». Un anneau du fournisseur remplace
+  // d'abord son homonyme d'une tranche plus basse, puis le plus faible des anneaux portés ; une arme à deux mains
+  // remplace l'arme et la main gauche, et une main gauche ne se conseille pas avec une arme à deux mains.
+  //   → { arathi: [{ emplacement, emplacementNom, objet, gain, remplace, requis, reputation }], goulet: […], sombrelance: […] }
+  const JCJ_MAX = 3;
+  const JCJ_SEUIL = 0.9;
+  function jcjParChamp(p, d) {
+    if (!d || !d.specs || !Array.isArray(p.equipement)) return null;
+    const r = reserve(d, p);
+    if (!r) return null;
+    const n = Math.min(60, p.niveau || 60);
+    const horde = /horde/i.test(p.faction || '');
+    const w = poidsJcj(p);
+    const porteOk = portable(r, p, n);
+    const reputations = Array.isArray(p.reputations) ? p.reputations : null;
+    const connus = {};
+    for (const o of p.equipement) if (o && o.id != null && d.objets[o.id]) connus[o.id] = d.objets[o.id];
+    const val = (o) => valeurPortee(o, p, w, { connus });
+    const porte = new Map(p.equipement.filter(Boolean).map((o) => [o.emplacement, o]));
+    const garde = (o) => !!o && GARDES.includes(o.type);
+    const meme = (o, x) => !!o && (o.id != null ? o.id === x.id : !!o.nom && o.nom === x.nom);
+    const res = {};
+    for (const [cle, f] of Object.entries(FACTIONS_CHAMPS)) {
+      const faction = horde ? f.horde : f.alliance;
+      // Les objets du fournisseur à chaque emplacement des listes, le meilleur de chaque nom, du meilleur au moins bon
+      const vend = {};
+      for (const [slot, liste] of Object.entries(r.parSlot)) {
+        const m = new Map();
+        for (const c of liste.values()) {
+          if (!c.reputation || slugFaction(c.reputation.faction) !== faction || garde(c.objet) || !porteOk(slot, c.objet)) continue;
+          const v = valeurObjet(c.objet, p, w);
+          const x = m.get(c.objet.nom);
+          if (!x || v > x.valeur) m.set(c.objet.nom, { ...c, valeur: v });
+        }
+        vend[slot] = [...m.values()].sort((a, b) => b.valeur - a.valeur);
+      }
+      const conseils = [];
+      const conseiller = (emp, c, remplaces) => {
+        const vr = remplaces.reduce((s, o) => s + val(o), 0);
+        if (!(c.valeur > 0) || vr > JCJ_SEUIL * c.valeur) return false;
+        const i = RANGS_REP.indexOf(c.reputation.rang);
+        conseils.push({
+          emplacement: emp, emplacementNom: NOMS_SLOTS[emp],
+          objet: { id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
+            niveauRequis: c.objet.niveauRequis ?? null, sousType: c.objet.sousType || null },
+          gain: c.valeur - vr, ratio: vr / c.valeur, remplace: remplaces.map((o) => o.nom).filter(Boolean),
+          requis: { rang: c.reputation.rang, nom: NOMS_REP[i] || c.reputation.rang },
+          reputation: etatReputation(reputations, c.reputation),
+        });
+        return true;
+      };
+      for (const emp of ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hand', 'waist', 'leg', 'foot', 'ranged']) {
+        const o = porte.get(emp) || null, c = (vend[emp] || [])[0];
+        if (c && !garde(o) && !meme(o, c.objet)) conseiller(emp, c, o ? [o] : []);
+      }
+      // Anneaux
+      const libres = (vend.finger || []).slice();
+      const autres = [];
+      for (const emp of ['leftFinger', 'rightFinger']) {
+        const o = porte.get(emp) || null;
+        const i = o ? libres.findIndex((c) => c.objet.nom === o.nom) : -1;
+        if (i < 0) { autres.push({ emp, o, v: val(o) }); continue; }
+        const [c] = libres.splice(i, 1);
+        if (!meme(o, c.objet)) conseiller(emp, c, [o]);
+      }
+      autres.sort((a, b) => a.v - b.v).forEach((a, i) => { if (libres[i]) conseiller(a.emp, libres[i], a.o ? [a.o] : []); });
+      // Armes
+      const main = porte.get('weapon') || null, gauche = porte.get('offHand') || null;
+      const deuxMains = (o) => !!o && o.type === 'TWOHWEAPON';
+      const enMain = (c) => (deuxMains(c.objet) ? [main, gauche] : [main]).filter((o) => o && !garde(o));
+      const armes = (vend.weapon || []).filter((c) => !meme(main, c.objet))
+        .map((c) => ({ c, gain: c.valeur - enMain(c).reduce((s, o) => s + val(o), 0) })).sort((a, b) => b.gain - a.gain);
+      const arme = armes.find((a) => conseiller('weapon', a.c, enMain(a.c)));
+      const mg = (vend.offHand || []).find((c) => !meme(gauche, c.objet) && !(arme && arme.c.objet.id === c.objet.id));
+      if (mg && !garde(gauche) && !(arme ? deuxMains(arme.c.objet) : deuxMains(main))) conseiller('offHand', mg, gauche ? [gauche] : []);
+      res[cle] = conseils.sort((a, b) => b.gain - a.gain).slice(0, JCJ_MAX);
+    }
+    return res;
+  }
+
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
     choixBis, profilObjets, analyserBis, valeurObjet, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION,
     NOMS_SPES, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, etatReputation,
+    poidsJcj, FACTIONS_CHAMPS, jcjParChamp,
   };
   racine.Equipement = Equipement;
   if (typeof module !== 'undefined' && module.exports) module.exports = Equipement;

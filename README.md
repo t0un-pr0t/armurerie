@@ -38,15 +38,34 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   (`characterProfileInitialState`) et les met en cache dans `data/cache.json`.
 - Champs de bataille : victoires et défaites par carte (Bassin d'Arathi, Goulet des Chanteguerres,
   Îles des Sombrelances), lues dans l'onglet JcJ (`…/character/<slug>/pvp.json`). L'armurerie ne liste que les
-  cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin. Le détail s'affiche au survol
-  de la pastille VH (ou au focus clavier / à l'appui sur mobile). Sous chaque carte : la réputation de sa faction JcJ
-  (celle de l'Alliance ou de la Horde selon le personnage), son rang et une barre de progression dans le rang.
+  cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin.
+- Verso JcJ : le bouton « ⚔ JcJ » de la carte, ou sa pastille VH, la retourne ; le même bouton la remet à l'endroit.
+  Le côté montré est retenu par personnage dans le navigateur (localStorage). Le verso remplace l'équipement et les
+  métiers par :
+  - le grade en grand, avec son insigne, ses 14 rangs et le grade suivant ;
+  - les VH : le total, ceux du jour, depuis mercredi (remise à zéro hebdomadaire) et de la semaine dernière.
+    L'armurerie de Blizzard ne publie ni les points d'honneur ni les points de rang, seulement le total des VH : le
+    serveur le relève à chaque lecture de fiche, jour par jour (heure de Paris, 21 jours gardés, `Journal.suivreVh`
+    et `Journal.bilanVh`). Une période commencée avant le premier relevé n'est comptée qu'à partir de lui : chiffre
+    marqué « + », case en pointillés ;
+  - pour chaque carte : victoires, défaites et taux de victoire, puis la réputation de sa faction JcJ (celle de
+    l'Alliance ou de la Horde selon le personnage), avec son rang, une barre de progression et les points qui manquent
+    pour le rang suivant ;
+  - l'équipement conseillé pour chaque carte (`Equipement.jcjParChamp`) : parmi ce que vend le fournisseur de
+    réputation de la carte, à la portée du niveau du personnage, au plus trois objets qui valent au moins 10 % de plus
+    que ce qu'ils remplacent, du plus grand gain au plus petit. Ils sont évalués avec des poids de champ de bataille
+    (`Equipement.poidsJcj`) : l'endurance devient la stat principale, les caractéristiques de la spé comptent aux trois
+    quarts, l'esprit moitié moins encore, et l'armure deux fois et demie plus (sauf pour un tank, chez qui elle compte
+    déjà pleinement). Révéré et Exalté compris, avec les points qui manquent ou « achetable ». Le gain s'affiche en
+    « +24 % », puis en « ×2,4 » à partir du double ; les valeurs JcJ sont en infobulle. Bijoux et reliques à part,
+    comme pour le « ! ». La spé choisie (« Équipement conseillé pour ») est la même qu'au recto.
 - Réputations : lues dans l'onglet Réputation (`…/character/<slug>/reputation.json`) à chaque lecture de fiche ; une
   faction jamais rencontrée n'y figure pas (comptée Neutre 0).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
 - « ! » jaune sur un objet porté : il vaut 80 % ou moins du meilleur objet accessible de son emplacement au niveau
-  du personnage, pour la spé choisie (`Equipement.aAmeliorer`). Au survol, ou au focus du « ! », une bulle propose
-  cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en Combat farouche »).
+  du personnage, pour la spé choisie (`Equipement.aAmeliorer`). Un clic sur le « ! » (ou Entrée au clavier) ouvre une
+  bulle qui propose cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en Combat
+  farouche ») ; un second clic, un clic ailleurs ou Échap la referment.
   - Une liste par spé (`Equipement.ameliorationsParSpec`) : chaque spé classe les objets des listes de toutes les spés
     de la classe avec ses propres poids (`POIDS_SPES` : agilité et force en combat farouche, intelligence, esprit et
     soins en restauration, puissance des sorts et intelligence en équilibre, endurance en protection…).

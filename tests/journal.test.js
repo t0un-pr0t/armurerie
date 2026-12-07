@@ -2,7 +2,7 @@
 // Journal d'activité (journal.js) : ce qui change d'une lecture de l'armurerie à la suivante.
 const test = require('node:test');
 const assert = require('node:assert');
-const { evenements, creerJournal } = require('../journal.js');
+const { evenements, creerJournal, suivreVh, bilanVh } = require('../journal.js');
 
 const champs = (arathi = 0, goulet = 9, sombrelance = 0) => [
   { cle: 'arathi', name: "Bassin d'Arathi", wins: arathi, losses: 2, games: arathi + 2 },
@@ -114,4 +114,36 @@ test('journal : date, doublons, filtre par personnage, fenêtre et élagage', ()
   assert.deepStrictEqual(fichiers['/d/journal.json'].evenements.map((e) => e.a), [51]);
   const relu = creerJournal({ fichier: '/d/journal.json', readJson: (f, d) => fichiers[f] ?? d, writeJson() {}, maintenant: () => ici });
   assert.deepStrictEqual(relu.liste(['eu/ohm-let']).map((e) => e.a), [51]);
+});
+
+test('VH : relevés par jour de Paris, VH du jour, depuis mercredi et de la semaine dernière', () => {
+  const t = (iso) => Date.parse(iso);
+  let r = null;
+  for (const [iso, total] of [['2026-12-01T10:00:00Z', 100], ['2026-12-01T20:00:00Z', 120], ['2026-12-02T09:00:00Z', 130],
+    ['2026-12-02T23:30:00Z', 150], ['2026-12-07T10:00:00Z', 170]]) r = suivreVh(r, total, t(iso));
+  // Premier et dernier total de chaque jour ; 23 h 30 UTC le 2 décembre, c'est déjà le 3 à Paris
+  assert.deepStrictEqual(r, { depuis: '2026-12-01T10:00:00.000Z',
+    jours: { '2026-12-01': [100, 120], '2026-12-02': [130, 130], '2026-12-03': [150, 150], '2026-12-07': [170, 170] } });
+  assert.strictEqual(suivreVh(r, undefined, t('2026-12-07T11:00:00Z')), r, 'total illisible : relevés inchangés');
+  assert.strictEqual(suivreVh(null, NaN), null);
+
+  // Lundi 7 décembre, 175 VH. Aujourd'hui : 175 − 150 (dernier relevé d'avant, le 3). Depuis mercredi 2 : 175 − 120
+  // (dernier relevé du 1er). Semaine dernière : 120 − 100, comptée à partir du premier relevé seulement (partielle).
+  const p = (n, partiel) => ({ n, partiel });
+  const depuis = '2026-12-01T10:00:00.000Z';
+  assert.deepStrictEqual(bilanVh(r, 175, t('2026-12-07T12:00:00Z')),
+    { total: 175, jour: p(25, false), semaine: p(55, false), semaineDerniere: p(20, true), depuis });
+  // Mercredi 9 : nouvelle semaine ; celle du 2 au 8 est entière (170 − 120)
+  assert.deepStrictEqual(bilanVh(r, 175, t('2026-12-09T12:00:00Z')),
+    { total: 175, jour: p(5, false), semaine: p(5, false), semaineDerniere: p(50, false), depuis });
+  // Premier relevé aujourd'hui : jour et semaine partiels, pas de semaine dernière
+  assert.deepStrictEqual(bilanVh({ depuis: 'x', jours: { '2026-12-07': [170, 175] } }, 175, t('2026-12-07T12:00:00Z')),
+    { total: 175, jour: p(5, true), semaine: p(5, true), semaineDerniere: null, depuis: 'x' });
+  assert.deepStrictEqual(bilanVh(null, 175), { total: 175, jour: null, semaine: null, semaineDerniere: null, depuis: null });
+  assert.strictEqual(bilanVh(r, null), null);
+
+  // 21 jours gardés au plus ; le premier relevé reste la date de départ
+  let long = null;
+  for (let i = 0; i < 25; i++) long = suivreVh(long, 1000 + i, t('2026-11-01T12:00:00Z') + i * 86400000);
+  assert.deepStrictEqual([Object.keys(long.jours).length, Object.keys(long.jours)[0], long.depuis], [21, '2026-11-05', '2026-11-01T12:00:00.000Z']);
 });

@@ -59,6 +59,56 @@ const FACTIONS_CHAMPS = {
   goulet: ['silverwing-sentinels', 'warsong-outriders'],
   sombrelance: ['theramore-expeditionary-force', 'darkspear-raiders'],
 };
+// Noms des champs de bataille quand la fiche n'en a pas encore (même ordre que simplifyBattlegrounds du serveur)
+const NOMS_CHAMPS = { arathi: "Bassin d'Arathi", goulet: 'Goulet des Chanteguerres', sombrelance: 'Îles des Sombrelances' };
+// Rangs de réputation de l'armurerie, du plus bas au plus haut, et leurs noms
+const RANGS_REP = ['HATED', 'HOSTILE', 'UNFRIENDLY', 'NEUTRAL', 'FRIENDLY', 'HONORED', 'REVERED', 'EXALTED'];
+const NOMS_REP = ['Détesté', 'Hostile', 'Inamical', 'Neutre', 'Amical', 'Honoré', 'Révéré', 'Exalté'];
+const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
+// Insigne officiel d'un rang JcJ (icônes achievement_pvp_a_01 à _14 pour l'Alliance, _h_ pour la Horde)
+const insigne = (horde, r) => `https://render.worldofwarcraft.com/eu/icons/56/achievement_pvp_${horde ? 'h' : 'a'}_${String(r).padStart(2, '0')}.jpg`;
+const pct = (v, n) => (n ? Math.round((100 * v) / n) : 0);
+// Cartes retournées sur leur verso JcJ : retenues dans ce navigateur (relues d'abord ici, au cas où le stockage manque)
+const JCJ = 'armurerie:jcj:';
+const retournees = new Map();
+const estRetournee = (cle) => {
+  if (retournees.has(cle)) return retournees.get(cle);
+  try { return localStorage.getItem(JCJ + cle) === '1'; } catch { return false; }
+};
+const retourner = (cle, oui) => {
+  retournees.set(cle, oui);
+  try { if (oui) localStorage.setItem(JCJ + cle, '1'); else localStorage.removeItem(JCJ + cle); } catch { /* stockage indisponible */ }
+};
+// Bulle du « ! » ouverte, une à la fois : { cle, slot }, gardée quand les cartes sont redessinées
+let ouverte = null;
+
+// Spés aux mêmes résultats réunies en un groupe (les trois du voleur, Discipline et Sacré du prêtre…). Groupe montré :
+// celui de la spé choisie dans ce navigateur, sinon celui de la spé par défaut du serveur (ameliorations.defaut),
+// sinon le premier. Le choix vaut pour les deux faces de la carte.
+function groupesDeSpes(c, specs, resultat) {
+  const groupes = [];
+  for (const s of specs || []) {
+    const cle = JSON.stringify(resultat(s));
+    const g = groupes.find((x) => x.cle === cle);
+    if (g) g.specs.push(s); else groupes.push({ cle, specs: [s], resultat: resultat(s) });
+  }
+  const defaut = c.ameliorations?.defaut;
+  const dans = (id) => (g) => g.specs.some((s) => s.id === id);
+  return { groupes, defaut, groupe: groupes.find(dans(speChoisie(c.key))) || groupes.find(dans(defaut)) || groupes[0] };
+}
+const nomsGroupe = (g) => ou(g.specs.map((s) => s.nom));
+// Pastilles du choix de la spé, à partir de deux groupes. Le bouton porte la spé par défaut quand son groupe la
+// contient : la choisir, c'est revenir au choix du serveur.
+function pilulesSpes(c, { groupes, groupe, defaut }, { id, label, titre }) {
+  if (groupes.length < 2) return '';
+  return `<div class="choix-spe">
+      <div class="label" id="${id}">${label}</div>
+      <div class="pilules" role="group" aria-labelledby="${id}">${groupes.map((g) => {
+        const spe = (g.specs.find((s) => s.id === defaut) || g.specs[0]).id;
+        return `<button type="button" class="spe" data-act="spe" data-key="${esc(c.key)}" data-spe="${esc(spe)}"
+          aria-pressed="${g === groupe}" title="${esc(`${titre(g)} en ${nomsGroupe(g)}`)}">${esc(g.specs.map((s) => s.nom).join(' · '))}</button>`;
+      }).join('')}</div></div>`;
+}
 
 function showError(msg) {
   const el = $('#error');
@@ -90,12 +140,22 @@ function card(c) {
 
   if (!p) {
     const msg = c.status === 'pending' ? 'Chargement…' : esc(c.error);
-    return `<article class="card">
+    return `<article class="card" data-key="${esc(c.key)}">
       <div class="top"><div class="avatar"></div><div class="who">
         <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${title}</a></h2>
         <div class="sub">${esc(c.region.toUpperCase())}</div></div></div>
       <div class="msg ${c.status === 'pending' ? '' : 'err'}">${msg}</div>${foot()}</article>`;
   }
+
+  const horde = p.faction === 'HORDE';
+  const stale = c.status !== 'ok' ? `<div class="msg err">Dernière lecture en échec : ${esc(c.error)}</div>` : '';
+  const sim = p && p.level
+    ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
+  // Bouton du coin haut droit, sur les deux faces : retourne la carte sur son verso JcJ, et la remet à l'endroit
+  const dos = estRetournee(c.key);
+  const bouton = `<button type="button" class="retourner" data-act="jcj" data-key="${esc(c.key)}" aria-pressed="${dos}"
+        title="${dos ? "Revenir à l'équipement" : 'Mode JcJ : champs de bataille, VH, grade et équipement conseillé'}">⚔ JcJ</button>`;
+  if (dos) return verso(c, { horde, bouton, pied: `${stale}${foot(sim)}` });
 
   const specs = p.specs.filter((s) => s.points > 0)
     .map((s) => `<span class="chip"><img src="${esc(s.icon)}" alt="">${esc(s.name)} ${s.points}</span>`).join('');
@@ -107,33 +167,20 @@ function card(c) {
     }).join('');
   // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le meilleur objet accessible de son emplacement
   // au niveau du personnage, sans raid, réputations Révéré et Exalté seulement si déjà atteintes, donjons de sa tranche
-  // de champ de bataille compris (calcul du serveur, Equipement.ameliorationsParSpec). La bulle propose cet objet, pas
-  // le BiS, dit où en est sa réputation et, s'il en faut encore monter une, ce qui s'achète en attendant.
+  // de champ de bataille compris (calcul du serveur, Equipement.ameliorationsParSpec). Un clic sur le « ! » ouvre la
+  // bulle : elle propose cet objet, pas le BiS, dit où en est sa réputation et, s'il en faut encore monter une, ce qui
+  // s'achète en attendant.
   // Le calcul est fait pour chaque spé de la classe, et les pastilles « Améliorations pour » passent de l'une à
-  // l'autre. Les spés aux mêmes « ! » n'en font qu'une (les trois du voleur, Discipline et Sacré du prêtre…) ; sans
-  // différence entre elles, pas de pastilles.
+  // l'autre. Les spés aux mêmes « ! » n'en font qu'une ; sans différence entre elles, pas de pastilles.
   const am = Array.isArray(c.ameliorations?.specs) ? c.ameliorations : null;
-  const groupes = [];
-  for (const s of am?.specs || []) {
-    const cle = JSON.stringify(s.objets);
-    const g = groupes.find((x) => x.cle === cle);
-    if (g) g.specs.push(s); else groupes.push({ cle, specs: [s], objets: s.objets });
-  }
-  const dans = (id) => (g) => g.specs.some((s) => s.id === id);
-  const groupe = groupes.find(dans(speChoisie(c.key))) || groupes.find(dans(am?.defaut)) || groupes[0];
-  const nomsGroupe = (g) => ou(g.specs.map((s) => s.nom));
+  const spes = groupesDeSpes(c, am?.specs, (s) => s.objets);
+  const { groupes, groupe } = spes;
   const pourSpe = groupes.length > 1 ? `en ${esc(nomsGroupe(groupe))}` : 'pour sa spécialisation';
-  const idSpes = `spes-${c.key}`.replace(/[^\w-]/g, '-');
-  const choixSpes = groupes.length > 1 ? `<div class="choix-spe">
-      <div class="label" id="${idSpes}"><i class="mini-ameliorer" aria-hidden="true">!</i> Améliorations pour</div>
-      <div class="pilules" role="group" aria-labelledby="${idSpes}">${groupes.map((g) => {
-        const n = Object.keys(g.objets).length;
-        // Le bouton porte la spé par défaut si le groupe la contient : la choisir, c'est revenir au choix du serveur
-        const id = (g.specs.find((s) => s.id === am.defaut) || g.specs[0]).id;
-        return `<button type="button" class="spe" data-act="spe" data-key="${esc(c.key)}" data-spe="${esc(id)}"
-          aria-pressed="${g === groupe}" title="${n ? `${n} objet${n > 1 ? 's' : ''} à améliorer` : 'Rien à améliorer'} ${esc(`en ${nomsGroupe(g)}`)}">${esc(g.specs.map((s) => s.nom).join(' · '))}</button>`;
-      }).join('')}</div></div>` : '';
-  const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
+  const choixSpes = pilulesSpes(c, spes, {
+    id: `spes-${c.key}`.replace(/[^\w-]/g, '-'),
+    label: '<i class="mini-ameliorer" aria-hidden="true">!</i> Améliorations pour',
+    titre: (g) => { const n = Object.keys(g.resultat).length; return n ? `${n} objet${n > 1 ? 's' : ''} à améliorer` : 'Rien à améliorer'; },
+  });
   const reputation = (r) => {
     if (!r) return '';
     if (r.atteinte) return `<small class="rep ok"><b aria-hidden="true">✓</b> ${esc(r.faction)} · ${esc(r.requisNom)} atteint : achetable</small>`;
@@ -149,13 +196,15 @@ function card(c) {
   const gear = p.gear.map((g) => {
     const icone = (attr) => `<a class="icone ${esc(g.quality)}" style="background-image:url('${esc(g.icon)}')"
       href="${wowhead(g.id)}" target="_blank" rel="noopener" ${attr}></a>`;
-    const a = groupe?.objets[g.slot];
+    const a = groupe?.resultat[g.slot];
     if (!a) return icone(`title="${esc(g.slotName)} : ${esc(g.name)}"`);
-    const taux = `${Math.round(a.ratio * 100)} %`;
+    const taux = `${Math.round(a.ratio * 100)}\u202f%`;
     const id = `amelioration-${c.key}-${g.slot}`.replace(/[^\w-]/g, '-');
-    return `<span class="piece">${icone(`aria-label="${esc(`${g.slotName} : ${g.name}`)}"`)}<button type="button" class="ameliorer"
-        aria-label="Amélioration possible" aria-describedby="${id}">!</button>
-      <div class="bulle-objet" role="tooltip" id="${id}">
+    const ouvert = ouverte?.cle === c.key && ouverte.slot === g.slot;
+    return `<span class="piece${ouvert ? ' ouverte' : ''}">${icone(`aria-label="${esc(`${g.slotName} : ${g.name}`)}"`)}<button type="button" class="ameliorer"
+        data-act="ameliorer" data-key="${esc(c.key)}" data-slot="${esc(g.slot)}" aria-expanded="${ouvert}" aria-controls="${id}"
+        aria-label="${esc(`Amélioration possible : ${g.slotName}`)}">!</button>
+      <div class="bulle-objet" id="${id}">
         <div class="label">Amélioration possible · ${esc(g.slotName)}</div>
         <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} ${pourSpe} :</p>
         <ul>${a.propose.map(propose).join('')}</ul>
@@ -173,42 +222,15 @@ function card(c) {
       ${i.icon ? `<img src="${esc(i.icon)}" alt="">` : ''}<span>${esc(i.name)}</span>
       <b>${d.count ?? 0}/${d.total ?? '?'}</b></li>`;
   }).join('');
-  const horde = p.faction === 'HORDE';
-  // Champs de bataille : victoires et défaites par carte (Arathi, Goulet, Sombrelances…), et la réputation de la
-  // faction JcJ de la carte, avec sa progression dans le rang (rien tant que les réputations n'ont pas été lues)
-  const bgs = p.battlegrounds || [];
-  const pct = (v, n) => (n ? Math.round((100 * v) / n) : 0);
-  const repChamp = (b) => {
-    const id = FACTIONS_CHAMPS[b.cle]?.[horde ? 1 : 0];
-    if (!id || !Array.isArray(p.reputations)) return '';
-    const f = p.reputations.find((x) => String(x.id).replace(/^the-/, '') === id);
-    if (!f) return '<small class="rep" style="--p:0%">Réputation pas encore rencontrée</small>';
-    const exalte = f.rang === 'EXALTED';
-    const part = exalte || !f.max ? 100 : Math.min(100, Math.round((100 * f.valeur) / f.max));
-    return `<small class="rep" style="--p:${part}%" title="${esc(`${f.nom} : ${f.standing}${exalte ? '' : `, ${nombre(f.valeur)} points sur ${nombre(f.max)} dans ce rang`}`)}">${esc(f.nom)} · ${esc(f.standing)}${exalte ? '' : ` ${nombre(f.valeur)}/${nombre(f.max)}`}</small>`;
-  };
-  const champs = bgs.map((b) => `<li class="${b.games ? '' : 'vide'}" title="${b.games} partie${b.games > 1 ? 's' : ''}">
-      <span>${esc(b.name)}</span>
-      <b><em class="v">${b.wins} V</em> · <em class="d">${b.losses} D</em></b>
-      <i class="taux" style="--p:${pct(b.wins, b.games)}%">${b.games ? `${pct(b.wins, b.games)} %` : '—'}</i>${repChamp(b)}</li>`).join('');
-  const totV = bgs.reduce((s, b) => s + b.wins, 0);
-  const totN = bgs.reduce((s, b) => s + b.games, 0);
-  // Pastille VH : le détail des champs de bataille s'affiche au survol (ou au focus, pour le clavier et le tactile)
-  const bulleChamps = champs ? `<div class="bulle-champs" role="tooltip">
-      <div class="label">Champs de bataille${totN ? ` · ${totV} V / ${totN - totV} D (${pct(totV, totN)} %)` : ''}</div>
-      <ul class="instances champs">${champs}</ul></div>` : '';
-  const vh = p.honorableKills || totN
-    ? `<span class="chip vh${champs ? ' avec-detail' : ''}"${champs ? ' tabindex="0"' : ''}>⚔ ${p.honorableKills ?? 0} VH${bulleChamps}</span>` : '';
-  const stale = c.status !== 'ok' ? `<div class="msg err">Dernière lecture en échec : ${esc(c.error)}</div>` : '';
-  const sim = p && p.level
-    ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
+  // Pastille VH : retourne aussi la carte (le détail des champs de bataille est au verso)
+  const parties = (p.battlegrounds || []).reduce((s, b) => s + b.games, 0);
+  const vh = p.honorableKills || parties
+    ? `<button type="button" class="chip vh" data-act="jcj" data-key="${esc(c.key)}" title="Champs de bataille, VH du jour et de la semaine : voir le verso JcJ">⚔ ${nombre(p.honorableKills)} VH</button>` : '';
 
-  // Grade JcJ devant le nom, comme en jeu : « Sergent Goliathe Latasse ».
-  // Insigne officiel du rang (icônes achievement_pvp_a_01 à _14 pour l'Alliance, _h_ pour la Horde).
-  const insigne = (r) => `https://render.worldofwarcraft.com/eu/icons/56/achievement_pvp_${horde ? 'h' : 'a'}_${String(r).padStart(2, '0')}.jpg`;
+  // Grade JcJ devant le nom, comme en jeu : « Sergent Goliathe Latasse »
   const grade = p.pvpRank
-    ? `<span class="grade" title="Grade JcJ, rang ${p.pvpRank.rang}"><img class="insigne" src="${insigne(p.pvpRank.rang)}" alt="">${esc(p.pvpRank.nom || `Rang ${p.pvpRank.rang}`)}</span> ` : '';
-  return `<article class="card cls-${esc(p.classSlug)}">
+    ? `<span class="grade" title="Grade JcJ, rang ${p.pvpRank.rang}"><img class="insigne" src="${insigne(horde, p.pvpRank.rang)}" alt="">${esc(p.pvpRank.nom || `Rang ${p.pvpRank.rang}`)}</span> ` : '';
+  return `<article class="card cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">
     <div class="top">
       <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
       <div class="who">
@@ -217,7 +239,7 @@ function card(c) {
           <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
         <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())} · niv. objets ${p.itemLevel ?? '—'}</div>
       </div>
-      <div class="lvl">${p.level}<small>niveau</small></div>
+      <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div>${bouton}</div>
     </div>
     <div class="body">
       <div class="chips">
@@ -234,6 +256,127 @@ function card(c) {
     ${stale}${foot(sim)}</article>`;
 }
 
+// Verso JcJ de la carte : grade en grand et progression sur les 14 rangs, VH du jour et de la semaine, puis chaque
+// champ de bataille avec ses victoires et défaites, la réputation de sa faction et, pour la spé choisie, les objets
+// de son fournisseur qui améliorent le plus l'équipement porté (calcul du serveur, Equipement.jcjParChamp). Ni
+// métiers ni donjons. L'armurerie ne publie ni les points d'honneur ni les points de rang, seulement le total des
+// VH : ceux du jour et de la semaine viennent des relevés du serveur (Journal.bilanVh).
+function verso(c, { horde, bouton, pied }) {
+  const p = c.profile, j = c.jcj || {};
+  const g = j.grade || { rang: p.pvpRank?.rang || 0, nom: p.pvpRank?.nom || null, prochain: null, sur: 14 };
+  const rang = g.rang || 0, sur = g.sur || 14;
+  const paliers = Array.from({ length: sur }, (_, i) => `<i class="${i < rang ? 'fait' : i === rang ? 'vise' : ''}"></i>`).join('');
+  const ouEnEst = [rang ? `Rang ${rang} sur ${sur}` : '', g.prochain ? `prochain\u00a0: ${g.prochain}` : rang ? 'grade le plus haut' : '']
+    .filter(Boolean);
+
+  // VH : le total de l'armurerie ; le jour, la semaine (remise à zéro le mercredi) et la précédente, d'après les
+  // relevés. Case en pointillés et chiffre marqué + : relevés commencés pendant la période, le chiffre ne compte que
+  // depuis (au moins autant de VH).
+  const vh = j.vh;
+  const total = vh?.total ?? p.honorableKills;
+  const debut = vh?.depuis ? new Date(vh.depuis) : null;
+  const quand = debut && !Number.isNaN(+debut) ? debut.toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: 'numeric' }) : null;
+  let partiel = false;
+  const tuile = (label, x, periode) => {
+    if (x?.partiel) partiel = true;
+    const titre = !x ? `Pas encore de relevé pour ${periode}`
+      : `${nombre(x.n)} VH ${periode}${x.partiel && quand ? ` (au moins : nos relevés commencent le ${quand})` : ''}`;
+    return `<div class="tuile${x?.partiel ? ' partiel' : ''}" title="${esc(titre)}"><b>${x ? `${nombre(x.n)}${x.partiel ? '<sup>+</sup>' : ''}` : '—'}</b><small>${label}</small></div>`;
+  };
+  const tuiles = `<div class="tuiles">
+      <div class="tuile total"><b>${Number.isFinite(total) ? nombre(total) : '—'}</b><small>VH au total</small></div>
+      ${tuile("Aujourd'hui", vh?.jour, "aujourd'hui, depuis minuit")}
+      ${tuile('Depuis mercredi', vh?.semaine, 'depuis mercredi, jour de la remise à zéro hebdomadaire')}
+      ${tuile('Semaine dernière', vh?.semaineDerniere, 'la semaine dernière, de mercredi à mardi')}
+    </div>`;
+  const releves = !vh ? '' : !quand ? ' : ceux du jour et de la semaine seront comptés à partir de la prochaine lecture de la fiche'
+    : ` : ceux du jour et de la semaine (remise à zéro le mercredi) viennent de nos relevés de la fiche${partiel ? `, commencés le ${quand} : les chiffres marqués + ne comptent que depuis` : ''}`;
+
+  // Champs de bataille, avec la réputation de la faction de chacun et la progression dans le rang (barre dorée)
+  const repChamp = (b) => {
+    const id = FACTIONS_CHAMPS[b.cle]?.[horde ? 1 : 0];
+    if (!id || !Array.isArray(p.reputations)) return '';
+    const f = p.reputations.find((x) => String(x.id).replace(/^the-/, '') === id);
+    if (!f) return '<small class="rep" style="--p:0%">Réputation pas encore rencontrée</small>';
+    const exalte = f.rang === 'EXALTED';
+    const part = exalte || !f.max ? 100 : Math.min(100, Math.round((100 * f.valeur) / f.max));
+    const i = RANGS_REP.indexOf(f.rang);
+    const reste = !exalte && f.max && i >= 0 ? ` · encore ${nombre(f.max - f.valeur)} pour ${NOMS_REP[i + 1]}` : '';
+    return `<small class="rep" style="--p:${part}%">${esc(f.nom)} · ${esc(f.standing)}${exalte ? '' : ` ${nombre(f.valeur)}/${nombre(f.max)}`}${reste}</small>`;
+  };
+  // Équipement conseillé : par spé, réunies quand leurs conseils sont les mêmes (pastilles partagées avec le recto)
+  const spes = groupesDeSpes(c, j.specs, (s) => s.conseils);
+  const conseils = spes.groupe?.resultat || null;
+  const pilules = pilulesSpes(c, spes, {
+    id: `spes-jcj-${c.key}`.replace(/[^\w-]/g, '-'),
+    label: 'Équipement conseillé pour',
+    titre: (x) => {
+      const n = Object.values(x.resultat).reduce((s, l) => s + l.length, 0);
+      return n ? `${n} objet${n > 1 ? 's' : ''} conseillé${n > 1 ? 's' : ''}` : 'Rien à conseiller';
+    },
+  });
+  // Gain sur ce que l'objet remplace, en valeur JcJ : « +24 % », puis « ×2,4 » à partir du double (un objet porté qui
+  // ne vaut presque rien en JcJ, un bâton d'intelligence et d'esprit pour un farouche, donnerait « +1 246 % »).
+  // Rien face à un emplacement vide ou un objet sans valeur JcJ.
+  const dec = (v) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  const gain = (x) => {
+    if (!(x.ratio > 0 && x.ratio < 1 && x.gain > 0)) return '';
+    const f = 1 / x.ratio, vaut = x.gain / (1 - x.ratio);
+    const texte = f < 2 ? `+${Math.round((f - 1) * 100)}\u202f%` : `×${f.toLocaleString('fr-FR', { maximumFractionDigits: f < 10 ? 1 : 0 })}`;
+    const titre = `Valeur JcJ : ${dec(vaut)}, contre ${dec(vaut - x.gain)} pour ${x.remplace.join(' et ') || "l'objet porté"}`;
+    return `\u00a0·\u00a0<span class="gain" title="${esc(titre)}">${texte}</span>`;
+  };
+  const conseil = (x) => {
+    const o = x.objet, r = x.reputation;
+    const quoi = [x.emplacementNom, o.sousType, x.remplace.length ? `remplace ${x.remplace.join(' et ')}` : 'emplacement vide']
+      .filter(Boolean).join(' · ');
+    const rep = r?.atteinte ? `<small class="rep ok"><b aria-hidden="true">✓</b> ${esc(r.requisNom)} atteint : achetable</small>`
+      : `<small class="rep">${esc(x.requis.nom)} requis${r ? ` · encore ${nombre(r.manque)} points` : ''}</small>`;
+    return `<li><a class="${esc(o.qualite)}" href="${wowhead(o.id)}" target="_blank" rel="noopener">${o.icone
+      ? `<img src="${esc(o.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(o.nom)}</span></a><small>${esc(quoi)}${gain(x)}</small>${rep}</li>`;
+  };
+  const bgs = p.battlegrounds || Object.entries(NOMS_CHAMPS).map(([cle, name]) => ({ cle, name, wins: 0, losses: 0, games: 0 }));
+  const totV = bgs.reduce((s, b) => s + b.wins, 0);
+  const totD = bgs.reduce((s, b) => s + b.losses, 0);
+  const totN = bgs.reduce((s, b) => s + b.games, 0);
+  const champs = bgs.map((b) => {
+    const liste = conseils && b.cle ? conseils[b.cle] : null;
+    const taux = pct(b.wins, b.games);
+    return `<section class="champ${b.games ? '' : ' vide'}">
+        <div class="ligne"><h3>${esc(b.name)}</h3><b title="${nombre(b.games)} partie${b.games > 1 ? 's' : ''}"><em class="v">${nombre(b.wins)} V</em> · <em class="d">${nombre(b.losses)} D</em></b><i class="taux" style="--p:${taux}%">${b.games ? `${taux}\u202f%` : '—'}</i></div>
+        ${repChamp(b)}
+        ${!liste ? '' : liste.length ? `<ul class="conseils">${liste.map(conseil).join('')}</ul>`
+          : "<p class=\"rien\">Rien chez ce fournisseur ne vaut au moins 10\u202f% de plus que l'équipement porté.</p>"}
+      </section>`;
+  }).join('');
+
+  return `<article class="card verso cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">
+    <div class="top">
+      <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
+      <div class="who">
+        <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${esc(p.name)} ${esc(p.surname)}</a></h2>
+        <div class="grade-jcj">${esc(rang ? g.nom || `Rang ${rang}` : 'Sans grade')}</div>
+        ${ouEnEst.length ? `<div class="sub">${ouEnEst.map((x) => `<span>${esc(x)}</span>`).join(' · ')}</div>` : ''}
+        <div class="paliers" aria-hidden="true">${paliers}</div>
+      </div>
+      <div class="coin"><img class="insigne-grand${rang ? '' : ' vise'}" src="${insigne(horde, rang || 1)}" alt=""
+        title="${esc(rang ? `Insigne de ${g.nom || `rang ${rang}`}` : g.prochain ? `Prochain grade : ${g.prochain}` : 'Sans grade')}">${bouton}</div>
+    </div>
+    <div class="body">
+      ${tuiles}
+      <p class="note">L'armurerie de Blizzard ne publie ni les points d'honneur ni les points de rang, seulement le total des VH${releves}.</p>
+      ${pilules}
+      <div>
+        <div class="label">Champs de bataille${totN ? ` · ${nombre(totN)} partie${totN > 1 ? 's' : ''} · ${nombre(totV)} V / ${nombre(totD)} D (${pct(totV, totN)}\u202f%)` : ''}</div>
+        <div class="champs-jcj">${champs}</div>
+      </div>
+      ${conseils ? `<p class="note">Équipement conseillé : les objets du fournisseur de réputation de chaque champ de bataille qui
+        valent au moins 10\u202f% de plus que l'objet porté, en valeur JcJ (l'endurance et l'armure comptent davantage, l'esprit
+        moins), au niveau ${esc(p.level)} ; Révéré et Exalté compris, avec les points qui manquent.</p>` : ''}
+    </div>
+    ${pied}</article>`;
+}
+
 let state = null;
 // Sélecteur d'instance dans l'entête
 function renderInstances() {
@@ -245,12 +388,14 @@ function renderInstances() {
     : `<a class="instance" href="/${esc(n)}">${esc(n)}</a>`).join('');
   document.title = `Armurerie Forever · ${INSTANCE}`;
 }
-// Bouton qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé ou « ! »
+// Bouton qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé, « ! », bouton JcJ du coin
+// ou pastille VH
 const focusDe = (el) => {
-  if (!el?.matches?.('button[data-act="spe"], button.ameliorer')) return null;
-  return el.dataset.act === 'spe'
-    ? `button[data-act="spe"][data-key="${CSS.escape(el.dataset.key)}"][data-spe="${CSS.escape(el.dataset.spe)}"]`
-    : `button.ameliorer[aria-describedby="${CSS.escape(el.getAttribute('aria-describedby') || '')}"]`;
+  if (!el?.matches?.('button[data-act="spe"], button[data-act="ameliorer"], button[data-act="jcj"]')) return null;
+  const cle = `[data-key="${CSS.escape(el.dataset.key)}"]`;
+  if (el.dataset.act === 'spe') return `button[data-act="spe"]${cle}[data-spe="${CSS.escape(el.dataset.spe)}"]`;
+  if (el.dataset.act === 'ameliorer') return `button[data-act="ameliorer"]${cle}[data-slot="${CSS.escape(el.dataset.slot)}"]`;
+  return `button[data-act="jcj"]${cle}.${el.classList.contains('vh') ? 'vh' : 'retourner'}`;
 };
 function render() {
   if (!state) return;
@@ -281,6 +426,42 @@ async function load() {
   load.t = setTimeout(load, enCours ? 2000 : POLL_MS);
 }
 
+// Ouvre la bulle d'un « ! » ({ cle, slot }) en fermant les autres, ou les ferme toutes (null), sans redessiner
+function ouvrirBulle(x) {
+  ouverte = x;
+  for (const b of list.querySelectorAll('button[data-act="ameliorer"]')) {
+    const oui = !!x && b.dataset.key === x.cle && b.dataset.slot === x.slot;
+    b.setAttribute('aria-expanded', String(oui));
+    b.closest('.piece')?.classList.toggle('ouverte', oui);
+  }
+}
+// Retourne la carte d'un personnage : un quart de tour, la carte change de face, un quart de tour (rien d'animé si le
+// système demande moins de mouvement). Seule cette carte est redessinée ; le focus passe au bouton JcJ de l'autre face.
+const enRotation = new Set();
+async function retournerCarte(cle) {
+  if (enRotation.has(cle)) return;
+  enRotation.add(cle);
+  const trouver = () => list.querySelector(`article.card[data-key="${CSS.escape(cle)}"]`);
+  const anime = typeof Element.prototype.animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tourner = (el, de, a, duree, easing, fill = 'none') => el.animate(
+    [{ transform: `perspective(900px) rotateY(${de}deg)` }, { transform: `perspective(900px) rotateY(${a}deg)` }],
+    { duration: duree, easing, fill }).finished.catch(() => {});
+  try {
+    const avant = trouver();
+    if (anime && avant) await tourner(avant, 0, 90, 160, 'ease-in', 'forwards');
+    retourner(cle, !estRetournee(cle));
+    if (ouverte?.cle === cle) ouverte = null;
+    // La carte a pu être redessinée pendant le quart de tour : on reprend celle du moment, et ses données du moment
+    const el = trouver(), c = state?.characters.find((x) => x.key === cle);
+    if (!el || !c) { render(); return; }
+    el.insertAdjacentHTML('afterend', card(c));
+    const neuf = el.nextElementSibling;
+    neuf.querySelector('button.retourner')?.focus({ preventScroll: true });
+    el.remove();
+    if (anime) tourner(neuf, -90, 0, 200, 'ease-out');
+  } finally { enRotation.delete(cle); }
+}
+
 $('#add').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = e.target.querySelector('button');
@@ -305,10 +486,20 @@ list.addEventListener('click', async (e) => {
   if (b.dataset.act === 'spe') {
     const defaut = state?.characters.find((x) => x.key === b.dataset.key)?.ameliorations?.defaut;
     choisirSpe(b.dataset.key, b.dataset.spe === defaut ? null : b.dataset.spe);
+    ouverte = null;
     b.focus({ preventScroll: true }); // Safari ne donne pas le focus au bouton cliqué ; render() le retrouve ainsi
     render();
     return;
   }
+  // « ! » : un clic ouvre sa bulle, un second la ferme
+  if (b.dataset.act === 'ameliorer') {
+    const deja = ouverte?.cle === b.dataset.key && ouverte.slot === b.dataset.slot;
+    ouvrirBulle(deja ? null : { cle: b.dataset.key, slot: b.dataset.slot });
+    b.focus({ preventScroll: true });
+    return;
+  }
+  // Bouton JcJ du coin, ou pastille VH : la carte se retourne
+  if (b.dataset.act === 'jcj') { retournerCarte(b.dataset.key); return; }
   const [region, slug] = b.dataset.key.split('/');
   const base = `/api/characters/${region}/${encodeURIComponent(slug)}`;
   try {
@@ -323,6 +514,22 @@ list.addEventListener('click', async (e) => {
     render();
     window.Journal?.relire(); // fiche relue (nouveaux événements) ou personnage retiré (ses événements partent)
   } catch (err) { showError(err.message); b.disabled = false; }
+});
+
+// La bulle ouverte se ferme d'un clic ailleurs (un clic dedans, sur un lien, la garde), quand le focus clavier la
+// quitte, ou avec Échap (le focus revient alors à son « ! »)
+document.addEventListener('click', (e) => {
+  if (ouverte && !e.target.closest?.('.piece.ouverte')) ouvrirBulle(null);
+});
+list.addEventListener('focusout', (e) => {
+  const piece = e.target.closest?.('.piece.ouverte');
+  if (piece && e.relatedTarget && !piece.contains(e.relatedTarget)) ouvrirBulle(null);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !ouverte) return;
+  const piece = list.querySelector('.piece.ouverte');
+  ouvrirBulle(null);
+  if (piece?.contains(document.activeElement)) piece.querySelector('button[data-act="ameliorer"]')?.focus();
 });
 
 setInterval(render, 30 * 1000); // garde les « il y a x min » à jour

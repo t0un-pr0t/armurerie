@@ -447,3 +447,136 @@ test('pourcentages : seules les phrases « augmente vos chances » générales c
     'Équipé : Augmente les chances de coup critique d’Éclair lumineux de 2 %.',
     'Équipé : Augmente les chances de coup critique de vos prochains sorts Vague de soins et Vague de soins inférieurs de 2 %.']), undefined);
 });
+
+const pres = (a, b) => Math.abs(a - b) < 1e-9;
+
+test('poidsJcj : l\'endurance d\'abord, l\'armure deux fois et demie plus, les poids de la spé inchangés', () => {
+  const p = { classe: 'druide', spec: 'restauration', niveau: 60 };
+  const w = E.poidsJcj(p), base = E.poids(p);
+  assert.strictEqual(w.endurance, 1);
+  assert.ok(pres(w.intelligence, 0.75 * base.intelligence));
+  assert.ok(pres(w.esprit, 0.375 * base.esprit), 'esprit : les trois quarts, puis la moitié');
+  assert.strictEqual(base.armure, undefined, 'poids() garde son armure à 0,01');
+  // 10 d'endurance et 100 d'armure : 10 + 100 × 0,025 en champ de bataille, 10 × 0,4 + 100 × 0,01 ailleurs
+  const o = { type: 'CHEST', stats: { STAMINA: 10 }, armure: 100 };
+  assert.ok(pres(E.valeurObjet(o, p, w), 12.5));
+  assert.ok(pres(E.valeurObjet(o, p), 5));
+  assert.strictEqual(E.poidsJcj({ classe: 'guerrier', spec: 'protection' }).armure, 0.05, 'tank : l\'armure compte autant qu\'ailleurs');
+});
+
+test('jcjParChamp : le fournisseur de chaque champ de bataille, du côté du personnage, à son niveau', () => {
+  const objets = {}, lignes = [];
+  // Un objet vendu à un emplacement des listes ; `horde` : l'objet qui le remplace côté Horde
+  const vendu = (slot, id, nom, type, niveauRequis, stats, source, horde) => {
+    objets[id] = { id, nom, type, niveauRequis, stats };
+    const l = { slot, a: { id, source } };
+    if (horde) { objets[horde.id] = { ...objets[id], id: horde.id, nom: horde.nom }; l.h = { id: horde.id, source: horde.source }; }
+    lignes.push(l);
+  };
+  const ligue = 'League of Arathor', ailes = 'Silverwing Sentinels', theramore = 'Theramore Expeditionary Force';
+  vendu('head', 1, 'Heaume de la Ligue', 'HEAD', 45, { STAMINA: 20, STRENGTH: 10 }, `${ligue} Revered, vendor in Refuge Pointe, Arathi Highlands`,
+    { id: 2, nom: 'Heaume des Profanateurs', source: 'Defilers Revered, vendor in Hammerfall, Arathi Highlands' });
+  vendu('foot', 3, 'Bottes de la Ligue', 'FEET', 55, { STAMINA: 30 }, `${ligue} Honored, vendor in Refuge Pointe, Arathi Highlands`);
+  vendu('trinket', 4, 'Insigne de la Ligue', 'TRINKET', 30, { STAMINA: 50 }, `${ligue} Exalted, vendor in Refuge Pointe, Arathi Highlands`);
+  vendu('ranged', 5, 'Idole de la Ligue', 'RELIC', 30, { STAMINA: 40 }, `${ligue} Honored, vendor in Refuge Pointe, Arathi Highlands`);
+  // Le même anneau pour deux tranches
+  vendu('finger', 10, "Anneau d'éclaireur", 'FINGER', 30, { STAMINA: 6 }, `${ailes} Honored, vendor in Ashenvale`);
+  vendu('finger', 11, "Anneau d'éclaireur", 'FINGER', 45, { STAMINA: 12 }, `${ailes} Honored, vendor in Ashenvale`);
+  vendu('finger', 12, 'Bague de sentinelle', 'FINGER', 40, { STAMINA: 7 }, `${ailes} Honored, vendor in Ashenvale`);
+  vendu('back', 13, 'Cape des Sentinelles', 'CLOAK', 40, { STAMINA: 25, STRENGTH: 5 }, `${ailes} Friendly, vendor in Ashenvale`);
+  vendu('weapon', 14, 'Grande hache des Sentinelles', 'TWOHWEAPON', 45, { STRENGTH: 20, STAMINA: 10 }, `${ailes} Revered, vendor in Ashenvale`);
+  vendu('offHand', 15, 'Lame des Sentinelles', 'WEAPON', 40, { STRENGTH: 6 }, `${ailes} Friendly, vendor in Ashenvale`);
+  vendu('back', 20, 'Cape de Theramore', 'CLOAK', 40, { STAMINA: 20 }, `${theramore} Honored, vendor in Dustwallow Marsh`);
+  vendu('wrist', 21, 'Brassards de Theramore', 'WRIST', 40, { STAMINA: 10 }, `${theramore} Honored, vendor in Dustwallow Marsh`);
+  const d = { specs: { armes: { tranches: Object.fromEntries(E.TRANCHES.map((t) => [t, t === 60 ? lignes : []])), montee: {} } }, objets };
+  const porte = [
+    { emplacement: 'head', nom: 'Heaume usé', type: 'HEAD', stats: { STAMINA: 5 } },
+    { emplacement: 'foot', nom: 'Bottes usées', type: 'FEET', stats: { STAMINA: 10 } },
+    { emplacement: 'back', nom: 'Cape correcte', type: 'CLOAK', stats: { STAMINA: 19 } },
+    { emplacement: 'leftFinger', id: 10, nom: "Anneau d'éclaireur", type: 'FINGER', stats: { STAMINA: 6 } },
+    { emplacement: 'rightFinger', nom: 'Anneau usé', type: 'FINGER', stats: { STAMINA: 2 } },
+    { emplacement: 'leftTrinket', nom: 'Patte de lapin', type: 'TRINKET', stats: { STAMINA: 1 } },
+    { emplacement: 'weapon', nom: 'Épée courte', type: 'WEAPON', stats: { STRENGTH: 3 } },
+    { emplacement: 'offHand', nom: 'Dague', type: 'WEAPON', stats: { STRENGTH: 2 } },
+  ];
+  const sans = (...emps) => porte.filter((o) => !emps.includes(o.emplacement));
+  const perso = (x) => ({ classe: 'guerrier', spec: 'armes', niveau: 50, faction: 'Alliance', equipement: porte, ...x });
+  // Par carte, « emplacement:id » du plus grand gain au plus petit
+  const vus = (x) => Object.fromEntries(Object.entries(E.jcjParChamp(perso(x), d)).map(([k, l]) => [k, l.map((c) => `${c.emplacement}:${c.objet.id}`)]));
+
+  // Niveau 50, Alliance. Arathi : le casque, ni les bottes du niveau 55 ni le bijou ni la relique. Goulet : quatre objets valent 10 %
+  // de plus que ce qu'ils remplacent, trois sont gardés. La hache à deux mains remplace l'épée et la dague, et la lame
+  // de main gauche ne va pas avec elle ; l'anneau de la tranche 40-49 remplace son homonyme de la tranche 30-39 et la
+  // bague, l'anneau le plus faible (plus petit gain : quatrième, écartée). Sombrelances : la cape ne vaut que 5 % de
+  // plus que celle portée ; les brassards vont aux poignets vides.
+  assert.deepStrictEqual(vus(), { arathi: ['head:1'], goulet: ['weapon:14', 'back:13', 'leftFinger:11'], sombrelance: ['wrist:21'] });
+  const r = E.jcjParChamp(perso(), d);
+  const [casque] = r.arathi, [hache] = r.goulet, [brassards] = r.sombrelance;
+  // 20 d'endurance et 10 de force × 0,75 (27,5) contre 5 d'endurance
+  assert.deepStrictEqual([casque.emplacementNom, casque.objet.nom, casque.objet.niveauRequis, casque.remplace, casque.requis, casque.reputation],
+    ['Tête', 'Heaume de la Ligue', 45, ['Heaume usé'], { rang: 'REVERED', nom: 'Révéré' }, null]);
+  assert.ok(pres(casque.gain, 22.5) && pres(casque.ratio, 5 / 27.5));
+  assert.deepStrictEqual(hache.remplace, ['Épée courte', 'Dague']);
+  assert.ok(pres(hache.gain, 25 - 3.75) && pres(hache.ratio, 3.75 / 25));
+  assert.deepStrictEqual([brassards.remplace, brassards.ratio, brassards.gain], [[], 0, 10]);
+
+  // Niveau 60 : les bottes aussi. Niveau 44 : ni casque ni hache ; l'anneau d'éclaireur de son niveau est celui qu'il
+  // porte, la bague prend l'anneau le plus faible et la lame va en main gauche, à côté de l'épée à une main.
+  assert.deepStrictEqual(vus({ niveau: 60 }).arathi, ['head:1', 'foot:3']);
+  assert.deepStrictEqual(vus({ niveau: 44 }), { arathi: [], goulet: ['back:13', 'rightFinger:12', 'offHand:15'], sombrelance: ['wrist:21'] });
+  // Un doigt libre : la bague y va, sans rien remplacer
+  const libre = E.jcjParChamp(perso({ equipement: sans('rightFinger') }), d).goulet.find((c) => c.emplacement === 'rightFinger');
+  assert.deepStrictEqual([libre.objet.id, libre.remplace, libre.ratio], [12, [], 0]);
+  // Une arme à deux mains portée qui vaut 96 % de la hache : pas la hache, et au niveau 44, pas la lame de main gauche
+  // qui n'irait pas avec elle
+  const epee = { emplacement: 'weapon', nom: 'Grande épée', type: 'TWOHWEAPON', stats: { STRENGTH: 32 } };
+  assert.deepStrictEqual(vus({ equipement: [...sans('weapon', 'offHand'), epee] }).goulet, ['back:13', 'leftFinger:11', 'rightFinger:12']);
+  assert.deepStrictEqual(vus({ niveau: 44, equipement: [...sans('weapon', 'offHand'), epee] }).goulet, ['back:13', 'rightFinger:12']);
+  // Anneaux et cape du Goulet déjà portés : rien de ce qu'il porte, la hache seule, sans la lame de main gauche
+  const deja = (emplacement, id) => ({ ...objets[id], emplacement });
+  assert.deepStrictEqual(vus({ equipement: [...sans('leftFinger', 'rightFinger', 'back'), deja('leftFinger', 11), deja('rightFinger', 12), deja('back', 13)] }).goulet,
+    ['weapon:14']);
+  // Horde : le casque des Profanateurs, rien des Sentinelles d'Aile-argent ni de Theramore
+  assert.deepStrictEqual(vus({ faction: 'Horde' }), { arathi: ['head:2'], goulet: [], sombrelance: [] });
+
+  // Réputations lues : où en est le personnage pour chaque objet
+  const rep = (id, nom, rang, valeur, max) => ({ id, nom, groupe: null, standing: null, rang, valeur, max });
+  const a = E.jcjParChamp(perso({ reputations: [rep('the-league-of-arathor', "La Ligue d'Arathor", 'NEUTRAL', 2400, 3000)] }), d);
+  assert.deepStrictEqual([a.arathi[0].reputation.faction, a.arathi[0].reputation.manque, a.arathi[0].reputation.connue], ["La Ligue d'Arathor", 18600, true]);
+  assert.deepStrictEqual([a.goulet[1].reputation.manque, a.goulet[1].reputation.connue], [3000, false], 'Aile-argent pas encore rencontrée');
+  const h = E.jcjParChamp(perso({ faction: 'Horde', reputations: [rep('the-defilers', 'Les Profanateurs', 'REVERED', 10, 21000)] }), d);
+  assert.ok(h.arathi[0].reputation.atteinte && h.arathi[0].reputation.manque === 0);
+
+  // Sans équipement lu ou sans listes : rien
+  assert.strictEqual(E.jcjParChamp({ classe: 'guerrier', spec: 'armes', niveau: 50 }, d), null);
+  assert.strictEqual(E.jcjParChamp(perso(), null), null);
+});
+
+test('jcjParChamp : la fiche d\'Ohm Let, cuir en farouche et tissu en équilibre', () => {
+  const d = bis('druide');
+  const conseils = (spec) => E.jcjParChamp({ ...ohm, spec, reputations: [] }, d);
+  const farouche = conseils('farouche'), equilibre = conseils('equilibre');
+  for (const [spec, r] of [['farouche', farouche], ['equilibre', equilibre]]) {
+    assert.deepStrictEqual(Object.keys(r), ['arathi', 'goulet', 'sombrelance']);
+    for (const [champ, l] of Object.entries(r)) {
+      assert.ok(l.length >= 1 && l.length <= 3, `${spec} ${champ} : ${l.length} conseils`);
+      assert.deepStrictEqual(l.map((c) => c.gain), l.map((c) => c.gain).sort((a, b) => b - a), `${spec} ${champ} : du plus grand gain au plus petit`);
+      for (const c of l) {
+        const ou = `${spec} ${champ} ${c.objet.nom}`;
+        assert.ok(c.gain > 0 && c.ratio <= 0.9, ou);
+        assert.ok((c.objet.niveauRequis ?? 0) <= ohm.niveau, `${ou} : niveau ${c.objet.niveauRequis}`);
+        assert.ok(!E.GARDES.includes(d.objets[c.objet.id].type), `${ou} : bijou ou relique`);
+        assert.ok(['FRIENDLY', 'HONORED', 'REVERED', 'EXALTED'].includes(c.requis.rang), ou);
+        assert.ok(c.reputation && c.reputation.connue === false && !c.reputation.atteinte, `${ou} : faction pas encore rencontrée`);
+      }
+    }
+  }
+  // Bassin d'Arathi : la ceinture en cuir pour le farouche (armure, agilité, PA), en tissu pour l'équilibre
+  const taille = (r) => r.arathi.find((c) => c.emplacement === 'waist')?.objet.nom;
+  assert.strictEqual(taille(farouche), 'Ceinturon des Hautes-terres en cuir');
+  assert.strictEqual(taille(equilibre), 'Ceinturon des Hautes-terres en tissu');
+  // Goulet : le bâton de gardien du savoir (Révéré) à la place de la canne à pêche, le plus grand gain
+  const [baton] = farouche.goulet;
+  assert.deepStrictEqual([baton.emplacement, baton.objet.nom, baton.requis.rang, baton.remplace, baton.reputation.manque],
+    ['weapon', 'Bâton de gardien du savoir', 'REVERED', ['Canne à pêche de la famille Blump'], 21000]);
+});

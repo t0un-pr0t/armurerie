@@ -244,6 +244,8 @@ async function refreshOne(c) {
     profile.battlegrounds = await fetchBattlegrounds(c).catch(() => prev.profile?.battlegrounds || null);
     // Idem pour les réputations
     profile.reputations = await fetchReputations(c).catch(() => prev.profile?.reputations || null);
+    // VH relevés jour par jour, pour le verso JcJ des cartes (l'armurerie ne donne que le total)
+    profile.vhSuivi = Journal.suivreVh(prev.profile?.vhSuivi, profile.honorableKills);
     // Le journal ne fait jamais échouer une lecture
     try { journal.noter(key, prev.profile, profile); } catch (e) { console.error(`Journal : ${key} (${e.message})`); }
     cache[key] = { status: 'ok', fetchedAt: new Date().toISOString(), profile, combattant: combattantDe(c, raw) };
@@ -290,10 +292,16 @@ function view(nom) {
       refreshing: refreshing.has(keyOf(c)),
       ...sansCombattant(cache[keyOf(c)] || { status: 'pending' }),
       ameliorations: ameliorationsDe(cache[keyOf(c)]),
+      jcj: jcjDe(cache[keyOf(c)]),
     })),
   };
 }
-const sansCombattant = ({ druide, combattant, ...reste }) => reste;
+// Ce que l'interface n'affiche pas : la fiche du simulateur et les relevés de VH
+const sansCombattant = ({ druide, combattant, ...reste }) => {
+  if (!reste.profile?.vhSuivi) return reste;
+  const { vhSuivi, ...profile } = reste.profile;
+  return { ...reste, profile };
+};
 
 // Objets portés nettement en dessous du meilleur objet accessible de leur emplacement, au niveau du personnage
 // (« ! » jaune sur la carte), pour chaque spé de la classe (Equipement.ameliorationsParSpec) :
@@ -326,6 +334,32 @@ function ameliorationsDe(entree) {
   return memoAmeliorations.get(entree);
 }
 
+// Verso JcJ des cartes : grade et grade suivant, VH du jour et de la semaine (relevés de Journal.suivreVh) et, pour
+// chaque spé, l'équipement des fournisseurs de champ de bataille qui améliore le plus l'équipement porté
+// (Equipement.jcjParChamp) :
+//   { grade: { rang, nom, prochain, sur }, vh: Journal.bilanVh(…), specs: [{ id, nom, conseils: { arathi: […], … } }] | null }
+// Les conseils sont refaits à chaque nouvelle lecture de fiche ; les VH, qui dépendent de l'heure, à chaque requête.
+const memoJcj = new WeakMap(); // entrée du cache -> { grade, specs }
+function jcjDe(entree) {
+  const prof = entree?.profile;
+  if (!prof) return null;
+  if (!memoJcj.has(entree)) {
+    const p = entree.combattant;
+    const d = p && donneesBis(p.classe);
+    let specs = null;
+    if (d?.specs) {
+      try {
+        specs = Object.entries(Equipement.NOMS_SPES[p.classe] || {}).filter(([id]) => d.specs[id])
+          .map(([id, nom]) => ({ id, nom, conseils: Equipement.jcjParChamp({ ...p, reputations: prof.reputations, spec: id }, d) }))
+          .filter((s) => s.conseils);
+      } catch (e) { console.error(`JcJ : ${p.cle} (${e.message})`); specs = null; }
+    }
+    const grades = GRADES_JCJ[prof.faction] || GRADES_JCJ.ALLIANCE;
+    const rang = prof.pvpRank?.rang || 0;
+    memoJcj.set(entree, { grade: { rang, nom: prof.pvpRank?.nom || null, prochain: grades[rang] || null, sur: grades.length }, specs });
+  }
+  return { ...memoJcj.get(entree), vh: Journal.bilanVh(prof.vhSuivi, prof.honorableKills) };
+}
 
 // Suivi des prix de l'hôtel des ventes (hv.js) : une liste d'objets par instance, dans data/hv.json.
 const suiviHv = Hv.creerSuivi({ dossier: DATA_DIR, readJson, writeJson });
