@@ -220,10 +220,22 @@ button.chip.vh:hover { border-color: var(--sang); }
 
 /* Verso JcJ (app.js, verso) : la carte y passe d'un quart de tour (animation dans app.js ; aucune transformation ne
    reste, les bulles doivent pouvoir déborder). Haut teinté de rouge au lieu de la couleur de la classe, qui garde le
-   contour. Grade en grand et ses 14 rangs, VH, puis un bloc par champ de bataille. */
+   contour. Grade en grand et ses 14 rangs, VH, puis un bloc par champ de bataille.
+   La carte garde la taille de son recto, resté dessous (.cachee : invisible et inerte) : se retourner ne change rien à
+   la grille. Le verso (.dos) s'y pose, en-tête et pied fixes, et son détail défile entre les deux. Une ombre en haut ou
+   en bas dit qu'il en reste à voir ; les fonds « local » défilent avec le contenu et la couvrent aux deux bouts. */
+.card.verso { position: relative; }
 .card.verso[class*="cls-"]:not(.cls-) { background: linear-gradient(180deg, color-mix(in srgb, var(--sang) 14%, var(--panel)) 0, var(--panel) 120px); }
-.verso .who .sub > span { display: inline-block; }
-.verso .grade-jcj { font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--gold); text-shadow: 0 0 10px #e8b85a55; }
+.card > .face { display: flex; flex-direction: column; min-width: 0; }
+.face.cachee { flex: 1 0 auto; visibility: hidden; }
+.face.dos { position: absolute; inset: 0; }
+.dos > .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  background: linear-gradient(var(--panel) 30%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--panel) 70%) bottom / 100% 24px no-repeat local,
+    linear-gradient(#000000b0, transparent) top / 100% 8px no-repeat scroll,
+    linear-gradient(transparent, #000000b0) bottom / 100% 8px no-repeat scroll; }
+.dos .who .sub > span { display: inline-block; }
+.dos .grade-jcj { font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--gold); text-shadow: 0 0 10px #e8b85a55; }
 .paliers { display: flex; gap: 2px; max-width: 224px; margin-top: 5px; }
 .paliers i { flex: 1; height: 4px; border-radius: 2px; background: #ffffff1a; }
 .paliers i.fait { background: var(--gold); }
@@ -239,7 +251,7 @@ button.chip.vh:hover { border-color: var(--sang); }
 .tuile.total { cursor: default; border-color: var(--sang-fonce); }
 .tuile.total b { color: #f06a6a; }
 .tuile.partiel { border-style: dashed; }
-.verso p.note { margin: 0; font-size: 12px; color: var(--muted); }
+.dos p.note { margin: 0; font-size: 12px; color: var(--muted); }
 /* Champ de bataille : V / D, taux de victoire (fond vert jusqu'au taux), réputation de la faction (barre dorée de 3 px
    dessous : le texte ne passe jamais sur la couleur), puis l'équipement conseillé */
 .champs-jcj { display: grid; gap: 8px; }
@@ -260,7 +272,7 @@ button.chip.vh:hover { border-color: var(--sang); }
 .conseils { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .conseils .gain { white-space: nowrap; color: var(--text); font-weight: 600; cursor: help; }
 .champ .rien { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
-@media (max-width: 480px) { .verso .grade-jcj { font-size: 20px; } }
+@media (max-width: 480px) { .dos .grade-jcj { font-size: 20px; } }
 
 /* Objet à améliorer : « ! » jaune dans le coin de l'icône quand le pré-BiS du niveau vaut nettement mieux.
    La bulle s'ouvre d'un clic sur le « ! » (app.js : une à la fois ; un second clic, un clic ailleurs ou Échap la

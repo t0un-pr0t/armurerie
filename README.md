@@ -40,8 +40,9 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   Îles des Sombrelances), lues dans l'onglet JcJ (`…/character/<slug>/pvp.json`). L'armurerie ne liste que les
   cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin.
 - Verso JcJ : le bouton « ⚔ JcJ » de la carte, ou sa pastille VH, la retourne ; le même bouton la remet à l'endroit.
-  Le côté montré est retenu par personnage dans le navigateur (localStorage). Le verso remplace l'équipement et les
-  métiers par :
+  Le côté montré est retenu par personnage dans le navigateur (localStorage). La carte garde la taille de son recto :
+  se retourner ne déplace rien dans la page, et le détail JcJ défile dans la carte, entre l'en-tête et le pied. Le
+  verso remplace l'équipement et les métiers par :
   - le grade en grand, avec son insigne, ses 14 rangs et le grade suivant ;
   - les VH : le total, ceux du jour, depuis mercredi (remise à zéro hebdomadaire) et de la semaine dernière.
     L'armurerie de Blizzard ne publie ni les points d'honneur ni les points de rang, seulement le total des VH : le

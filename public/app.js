@@ -153,9 +153,8 @@ function card(c) {
     ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
   // Bouton du coin haut droit, sur les deux faces : retourne la carte sur son verso JcJ, et la remet à l'endroit
   const dos = estRetournee(c.key);
-  const bouton = `<button type="button" class="retourner" data-act="jcj" data-key="${esc(c.key)}" aria-pressed="${dos}"
-        title="${dos ? "Revenir à l'équipement" : 'Mode JcJ : champs de bataille, VH, grade et équipement conseillé'}">⚔ JcJ</button>`;
-  if (dos) return verso(c, { horde, bouton, pied: `${stale}${foot(sim)}` });
+  const bouton = (auVerso) => `<button type="button" class="retourner" data-act="jcj" data-key="${esc(c.key)}" aria-pressed="${auVerso}"
+        title="${auVerso ? "Revenir à l'équipement" : 'Mode JcJ : champs de bataille, VH, grade et équipement conseillé'}">⚔ JcJ</button>`;
 
   const specs = p.specs.filter((s) => s.points > 0)
     .map((s) => `<span class="chip"><img src="${esc(s.icon)}" alt="">${esc(s.name)} ${s.points}</span>`).join('');
@@ -230,7 +229,7 @@ function card(c) {
   // Grade JcJ devant le nom, comme en jeu : « Sergent Goliathe Latasse »
   const grade = p.pvpRank
     ? `<span class="grade" title="Grade JcJ, rang ${p.pvpRank.rang}"><img class="insigne" src="${insigne(horde, p.pvpRank.rang)}" alt="">${esc(p.pvpRank.nom || `Rang ${p.pvpRank.rang}`)}</span> ` : '';
-  return `<article class="card cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">
+  const recto = `
     <div class="top">
       <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
       <div class="who">
@@ -239,7 +238,7 @@ function card(c) {
           <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
         <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())} · niv. objets ${p.itemLevel ?? '—'}</div>
       </div>
-      <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div>${bouton}</div>
+      <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div>${bouton(false)}</div>
     </div>
     <div class="body">
       <div class="chips">
@@ -253,14 +252,21 @@ function card(c) {
       ${gear ? `${choixSpes}<div class="gear">${gear}</div>` : ''}
       ${instances ? `<div><div class="label">Donjons et raids</div><ul class="instances">${instances}</ul></div>` : ''}
     </div>
-    ${stale}${foot(sim)}</article>`;
+    ${stale}${foot(sim)}`;
+  const article = (classe, contenu) => `<article class="card${classe} cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">${contenu}</article>`;
+  if (!dos) return article('', recto);
+  // Carte retournée : le verso se pose sur le recto, gardé dessous, invisible et inerte, qui donne sa taille à la
+  // carte. Se retourner ne change donc rien à la grille ; le détail JcJ défile dans la carte.
+  return article(' verso', `${verso(c, { horde, bouton: bouton(true), pied: `${stale}${foot(sim)}` })}
+    <div class="face cachee" inert>${recto}</div>`);
 }
 
 // Verso JcJ de la carte : grade en grand et progression sur les 14 rangs, VH du jour et de la semaine, puis chaque
 // champ de bataille avec ses victoires et défaites, la réputation de sa faction et, pour la spé choisie, les objets
 // de son fournisseur qui améliorent le plus l'équipement porté (calcul du serveur, Equipement.jcjParChamp). Ni
 // métiers ni donjons. L'armurerie ne publie ni les points d'honneur ni les points de rang, seulement le total des
-// VH : ceux du jour et de la semaine viennent des relevés du serveur (Journal.bilanVh).
+// VH : ceux du jour et de la semaine viennent des relevés du serveur (Journal.bilanVh). C'est une face, posée par
+// card() sur le recto : en-tête et pied fixes, le reste défile dans la carte.
 function verso(c, { horde, bouton, pied }) {
   const p = c.profile, j = c.jcj || {};
   const g = j.grade || { rang: p.pvpRank?.rang || 0, nom: p.pvpRank?.nom || null, prochain: null, sur: 14 };
@@ -350,7 +356,7 @@ function verso(c, { horde, bouton, pied }) {
       </section>`;
   }).join('');
 
-  return `<article class="card verso cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">
+  return `<div class="face dos">
     <div class="top">
       <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
       <div class="who">
@@ -374,7 +380,7 @@ function verso(c, { horde, bouton, pied }) {
         valent au moins 10\u202f% de plus que l'objet porté, en valeur JcJ (l'endurance et l'armure comptent davantage, l'esprit
         moins), au niveau ${esc(p.level)} ; Révéré et Exalté compris, avec les points qui manquent.</p>` : ''}
     </div>
-    ${pied}</article>`;
+    ${pied}</div>`;
 }
 
 let state = null;
@@ -389,24 +395,31 @@ function renderInstances() {
   document.title = `Armurerie Forever · ${INSTANCE}`;
 }
 // Bouton qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé, « ! », bouton JcJ du coin
-// ou pastille VH
+// ou pastille VH. Jamais dans le recto caché sous un verso (inerte), qui porte les mêmes boutons.
+const VISIBLE = ':not([inert] *)';
 const focusDe = (el) => {
   if (!el?.matches?.('button[data-act="spe"], button[data-act="ameliorer"], button[data-act="jcj"]')) return null;
   const cle = `[data-key="${CSS.escape(el.dataset.key)}"]`;
-  if (el.dataset.act === 'spe') return `button[data-act="spe"]${cle}[data-spe="${CSS.escape(el.dataset.spe)}"]`;
-  if (el.dataset.act === 'ameliorer') return `button[data-act="ameliorer"]${cle}[data-slot="${CSS.escape(el.dataset.slot)}"]`;
-  return `button[data-act="jcj"]${cle}.${el.classList.contains('vh') ? 'vh' : 'retourner'}`;
+  if (el.dataset.act === 'spe') return `button[data-act="spe"]${cle}[data-spe="${CSS.escape(el.dataset.spe)}"]${VISIBLE}`;
+  if (el.dataset.act === 'ameliorer') return `button[data-act="ameliorer"]${cle}[data-slot="${CSS.escape(el.dataset.slot)}"]${VISIBLE}`;
+  return `button[data-act="jcj"]${cle}.${el.classList.contains('vh') ? 'vh' : 'retourner'}${VISIBLE}`;
 };
 function render() {
   if (!state) return;
   renderInstances();
   const focus = list.contains(document.activeElement) ? focusDe(document.activeElement) : null;
+  // Défilement du détail de chaque verso, repris après le redessin (toutes les 30 s, et à chaque relecture)
+  const defile = new Map([...list.querySelectorAll('.dos > .body')].map((b) => [b.closest('.card').dataset.key, b.scrollTop]));
   // Seules les cartes sont redessinées, avant les blocs. Les blocs restent en place sans être détachés : le champ
   // d'ajout de l'hôtel des ventes garde le focus, l'animation des traversées continue (même quand la liste est vide).
   for (const n of [...list.childNodes]) if (!BLOCS.includes(n)) n.remove();
   list.insertAdjacentHTML('afterbegin', state.characters.length
     ? state.characters.map(card).join('')
     : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>');
+  for (const [cle, y] of defile) {
+    const corps = y && list.querySelector(`article.card[data-key="${CSS.escape(cle)}"] .dos > .body`);
+    if (corps) corps.scrollTop = y;
+  }
   if (focus) list.querySelector(focus)?.focus({ preventScroll: true });
   // Court, pour que l'en-tête tienne sur une ligne ; la fréquence et la date du dernier passage en infobulle
   const statut = $('#status');
@@ -436,7 +449,8 @@ function ouvrirBulle(x) {
   }
 }
 // Retourne la carte d'un personnage : un quart de tour, la carte change de face, un quart de tour (rien d'animé si le
-// système demande moins de mouvement). Seule cette carte est redessinée ; le focus passe au bouton JcJ de l'autre face.
+// système demande moins de mouvement). Seule cette carte est redessinée, à la même taille (le recto reste sous le
+// verso, voir card()) ; le focus passe au bouton JcJ de l'autre face.
 const enRotation = new Set();
 async function retournerCarte(cle) {
   if (enRotation.has(cle)) return;
@@ -456,7 +470,7 @@ async function retournerCarte(cle) {
     if (!el || !c) { render(); return; }
     el.insertAdjacentHTML('afterend', card(c));
     const neuf = el.nextElementSibling;
-    neuf.querySelector('button.retourner')?.focus({ preventScroll: true });
+    neuf.querySelector(`button.retourner${VISIBLE}`)?.focus({ preventScroll: true });
     el.remove();
     if (anime) tourner(neuf, -90, 0, 200, 'ease-out');
   } finally { enRotation.delete(cle); }
