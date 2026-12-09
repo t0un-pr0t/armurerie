@@ -185,8 +185,10 @@
       cine.decompte[k] = { items, cle: null };
       $('cine-decompte' + k).replaceChildren(...(items.size ? items.values() : [el('li', { class: 'avenir seul', text: 'Attaques automatiques seulement.' })]));
     }
-    $('cine-titre-dc0').textContent = `Sorts et techniques de ${cine.opts.moi.nom}`;
-    $('cine-titre-dc1').textContent = `Sorts et techniques de ${cine.opts.adv.nom}`;
+    // « de Ohm Let » → « d'Ohm Let » (pas devant un h, muet ou aspiré selon le nom)
+    const de = (nom) => (/^[aeiouàâäéèêëîïôöùûüœæ]/i.test(nom) ? `d'${nom}` : `de ${nom}`);
+    $('cine-titre-dc0').textContent = `Sorts et techniques ${de(cine.opts.moi.nom)}`;
+    $('cine-titre-dc1').textContent = `Sorts et techniques ${de(cine.opts.adv.nom)}`;
   }
 
   // ------------------------------------------------------------ scénarios

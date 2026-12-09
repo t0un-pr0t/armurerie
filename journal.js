@@ -97,23 +97,46 @@ function creerJournal({ fichier, readJson, writeJson, maintenant = () => Date.no
     // Personnage en tête, puis l'événement ; un champ de l'événement du même nom n'écrase pas le personnage
     const qui = { t, cle, perso, classe: apres.classSlug || null };
     const notes = ev.map((e) => ({ ...qui, ...e, ...qui }));
+    ranger(notes, ici);
+    return notes;
+  }
+
+  // Événement qui ne vient pas d'une fiche (vainqueur du tournoi de la semaine), daté de maintenant. Le même événement
+  // (mêmes champs, hors personnage et date) déjà noté pour ce personnage ne l'est pas deux fois.
+  //   → l'événement noté, ou null
+  function ajouter(cle, evenement, { perso = '', classe = null } = {}) {
+    const champs = propres(evenement);
+    if (!cle || tous.some((x) => x.cle === cle && propres(x) === champs)) return null;
+    const ici = maintenant();
+    const qui = { t: new Date(ici).toISOString(), cle, perso, classe };
+    const note = { ...qui, ...evenement, ...qui };
+    ranger([note], ici);
+    return note;
+  }
+
+  // Ajoute des événements, oublie ceux de plus de 90 jours (5000 au plus), puis écrit le fichier
+  function ranger(notes, ici) {
     const limite = ici - GARDE_JOURS * JOUR;
     tous = [...tous, ...notes].filter((e) => Date.parse(e.t) >= limite)
       .sort((a, b) => Date.parse(a.t) - Date.parse(b.t)).slice(-MAX_EVENEMENTS);
     writeJson(fichier, { evenements: tous });
-    return notes;
   }
 
   // Événements des personnages `cles` des `jours` derniers jours, du plus récent au plus ancien (`max` au plus).
-  function liste(cles, { jours = 7, max = 200 } = {}) {
+  // Un événement propre à une instance (tournoi) n'apparaît que dans celle-ci.
+  function liste(cles, { jours = 7, max = 200, instance } = {}) {
     const suivis = new Set(cles);
     const depuis = maintenant() - jours * JOUR;
-    return tous.filter((e) => suivis.has(e.cle) && Date.parse(e.t) >= depuis)
+    return tous.filter((e) => suivis.has(e.cle) && Date.parse(e.t) >= depuis && (!e.instance || !instance || e.instance === instance))
       .sort((a, b) => Date.parse(b.t) - Date.parse(a.t)).slice(0, max);
   }
 
-  return { noter, liste };
+  return { noter, ajouter, liste };
 }
+
+// Champs d'un événement sans le personnage ni la date, dans un ordre fixe : de quoi reconnaître un doublon
+const QUI = new Set(['t', 'cle', 'perso', 'classe']);
+const propres = (e) => JSON.stringify(Object.entries(e).filter(([k]) => !QUI.has(k)).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 // ---------- VH du jour et de la semaine ----------
 // L'armurerie ne donne que le total des victoires honorables (ni points d'honneur ni points de rang) : on relève ce

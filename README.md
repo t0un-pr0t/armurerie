@@ -160,7 +160,8 @@ l'instance :
 
 - niveau gagné ; nouvel objet rare, épique ou légendaire porté (noté une fois par personnage : changer d'ensemble ne
   le répète pas) ; grade JcJ ; métier appris, ou palier de 75, 150, 225 ou 300 ; réputation qui atteint un nouveau rang,
-  d'Amical à Exalté ; VH (100, 250, 500, 1 000 … 50 000) ; victoires par carte (1re, 10e, 25e, 50e, 100e … 1 000e).
+  d'Amical à Exalté ; VH (100, 250, 500, 1 000 … 50 000) ; victoires par carte (1re, 10e, 25e, 50e, 100e … 1 000e) ; chaque mercredi, le vainqueur du tournoi de chaque tranche
+  (voir plus bas), dans le journal de l'instance du tournoi seulement.
   Un seul palier par catégorie et par lecture : le plus haut franchi.
 - Date : la mise à jour de la fiche par l'armurerie quand elle est nouvelle, sinon l'heure de la lecture.
 - Replié : les 6 derniers événements des 48 dernières heures ; « Voir 7 jours » montre la semaine, jour par jour.
@@ -298,11 +299,39 @@ Fonctionnement :
   obtenue et les victoires contre chaque spécialisation, avec les mêmes tirages pour les deux objets (`js/comparateur.js`).
 - Le bouton « Simuler » de chaque carte ouvre `/simulateur/?perso=<région>/<slug>&instance=<instance>`.
 
+## Tournoi hebdomadaire
+
+`/simulateur/tournoi.html` (lien « Tournoi » de l'accueil, qui transmet l'instance) : chaque mercredi, les personnages de
+l'instance s'affrontent dans leur tranche de niveau (10-19, 20-29 … 50-59, 60), chacun contre chacun.
+
+- **Quand** : à la fin de la première lecture complète des fiches après mercredi 9 h (heure de Paris), puis plus rien
+  jusqu'au mercredi suivant ; au premier lancement, celui de la semaine en cours est joué tout de suite. La graine des
+  duels est la date du mercredi (`20261209`).
+- **Match** : 40 duels du moteur du simulateur (`Arene.serie`), dans la spécialisation principale de chacun, avec les
+  personnages du simulateur (`combattants(nom)` : l'arme du sac remplace une canne à pêche). Il revient à celui qui
+  gagne le plus de duels, nul à égalité. Classement : matchs gagnés, puis part des duels gagnés ; à égalité sur les
+  deux, même rang, et pas de vainqueur si c'est pour la première place.
+- **Page** : par tranche, le classement (matchs gagnés et perdus, part des duels gagnés) et la matrice des matchs (part
+  des duels gagnés par la ligne contre la colonne). Chaque case rejoue le match en cinématique, avec les instantanés
+  gardés par le serveur et la graine de la semaine : les mêmes duels que le tournoi, même si l'équipement a changé
+  depuis. Un personnage seul dans sa tranche est signalé ; les 8 dernières semaines se choisissent en haut de la page
+  (`?semaine=AAAA-MM-JJ`).
+- **Journal** : le vainqueur de chaque tranche y entre (« remporte le tournoi des 40-49 (2 matchs sur 2) », avec un lien
+  vers la page), dans le journal de l'instance du tournoi seulement.
+- Un personnage suivi par deux instances est figé une fois par semaine : même équipement dans les deux tournois, et un
+  match déjà joué n'est pas recalculé. Les matchs laissent la main entre eux (`setImmediate`) : le serveur répond
+  pendant le tournoi (environ 3 s pour 9 matchs).
+- `tournoi.js` ; `data/tournois.json`, commun aux instances : `{ semaines: [{ semaine, graine, n, combattants,
+  instances }] }`, 8 semaines ; `combattants` garde l'instantané de chaque personnage (classe, spécialisation, talents,
+  stats, armes), environ 6 Ko par personnage et par semaine. `GET /api/tournois` renvoie les semaines de l'instance
+  (`?instance=`), sans les instantanés ; `GET /api/tournois/AAAA-MM-JJ`, une semaine avec ceux de ses personnages.
+- Styles du duel raconté : `public/simulateur/css/cinematique.css`, communs au simulateur et au tournoi.
+
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
-fourchette des taux de victoire, créneaux de jeu).
+fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire).
 
 ## Déploiement
 
@@ -315,7 +344,7 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
 ### Sauvegarde
 
 Tout ce que Blizzard ne redonnera pas (listes de personnages, journal, VH jour par jour, réputation par partie, sac
-connu, créneaux de jeu, suivi de l'hôtel des ventes) est dans le volume `donnees` : un `docker compose down -v` ou un changement de serveur l'effacerait.
+connu, créneaux de jeu, tournois, suivi de l'hôtel des ventes) est dans le volume `donnees` : un `docker compose down -v` ou un changement de serveur l'effacerait.
 Le serveur en fait donc une copie chaque jour (`sauvegarde.js`, sans dépendance) :
 
 - au démarrage puis toutes les heures, s'il manque celle du jour (heure de Paris) : `armurerie-AAAA-MM-JJ.json.gz`,

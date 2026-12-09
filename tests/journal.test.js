@@ -116,6 +116,30 @@ test('journal : date, doublons, filtre par personnage, fenêtre et élagage', ()
   assert.deepStrictEqual(relu.liste(['eu/ohm-let']).map((e) => e.a), [51]);
 });
 
+test('journal : événement ajouté par le serveur (tournoi), une seule fois, visible dans son instance seulement', () => {
+  const fichiers = {};
+  const ici = Date.parse('2026-12-09T13:00:00Z');
+  const j = creerJournal({ fichier: '/d/journal.json', readJson: (f, d) => fichiers[f] ?? d,
+    writeJson: (f, v) => { fichiers[f] = structuredClone(v); }, maintenant: () => ici });
+  const ev = { type: 'tournoi', instance: 'labase', semaine: '2026-12-09', tranche: '40-49', gagnes: 2, matchs: 2 };
+  const qui = { perso: 'Ohm Let', classe: 'druid' };
+  // Personnage en tête, daté de maintenant ; un champ de l'événement du même nom n'écrase pas le personnage
+  assert.deepStrictEqual(j.ajouter('eu/ohm-let', { ...ev, perso: 'X' }, qui),
+    { t: '2026-12-09T13:00:00.000Z', cle: 'eu/ohm-let', perso: 'Ohm Let', classe: 'druid', ...ev });
+  // Mêmes champs, dans un autre ordre : déjà noté
+  assert.strictEqual(j.ajouter('eu/ohm-let', { matchs: 2, gagnes: 2, tranche: '40-49', semaine: '2026-12-09', instance: 'labase', type: 'tournoi' }, qui), null);
+  assert.strictEqual(j.ajouter('', ev, qui), null);
+  assert.ok(j.ajouter('eu/ohm-let', { ...ev, instance: 'reroll' }, qui));
+  assert.ok(j.ajouter('eu/goliathe-latasse', ev, { perso: 'Goliathe Latasse', classe: 'paladin' }));
+  j.noter('eu/ohm-let', fiche(), fiche({ level: 41, armoryUpdatedAt: '2026-12-09T10:00:00Z' }));
+  assert.strictEqual(fichiers['/d/journal.json'].evenements.length, 4);
+  // Sans instance : tout ; avec : les événements d'une autre instance écartés, ceux des fiches gardés
+  const vus = (opts) => j.liste(['eu/ohm-let'], opts).map((e) => `${e.type} ${e.instance || ''}`.trim());
+  assert.deepStrictEqual(vus(), ['tournoi labase', 'tournoi reroll', 'niveau']);
+  assert.deepStrictEqual(vus({ instance: 'labase' }), ['tournoi labase', 'niveau']);
+  assert.deepStrictEqual(vus({ instance: 'pvp' }), ['niveau']);
+});
+
 test('VH : relevés par jour de Paris, VH du jour, depuis mercredi et de la semaine dernière', () => {
   const t = (iso) => Date.parse(iso);
   let r = null;

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tournoi · Armurerie Forever</title>
+<style>
+/* Mêmes couleurs que l'armurerie (sombre, or) ; une version claire pour les systèmes en mode clair. */
+:root {
+  --bg: #f3f0e8; --panel: #fffdf8; --panel-2: #ece7db; --line: #d9d1c1;
+  --text: #1f1d18; --muted: #686356; --gold: #8f600c; --gold-soft: #f3e4c4;
+  --bon: #2f7d33; --moyen: #8a6a00; --mauvais: #b3392f;
+  --vous: #a86c06; --adv: #2f62b8;
+  --q-mediocre: #7a7a7a; --q-commun: #3d3b36; --q-inhabituel: #1c7a12; --q-rare: #0a5fb8; --q-epique: #8434c4; --q-legendaire: #b85a00;
+  --retard: #fbe9e6;
+  --vie: #2f7d33; --mana: #2c63c4; --rage: #b8352a; --energie: #8a6a00; --sol: #e2dccc;
+  --ciel: #ece7db; --forme-ours: #8a5a34; --forme-felin: #c9a227;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+    --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
+    --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+    --vous: #e8b85a; --adv: #6f9be8;
+    --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
+    --retard: #2d1a18;
+    --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
+    --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+  --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
+  --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+  --vous: #e8b85a; --adv: #6f9be8;
+  --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
+  --retard: #2d1a18;
+  --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
+  --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+img { max-width: 100%; }
+a { color: var(--gold); text-underline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: 1.15rem; }
+p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.discret { color: var(--muted); }
+.page { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+button, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--gold); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* En-tête */
+.entete { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; padding-block: 16px; border-bottom: 1px solid var(--line); }
+.entete h1 { font-size: 22px; color: var(--gold); letter-spacing: .02em; }
+.entete .gauche { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.entete label { display: flex; flex: 0 1 340px; min-width: 0; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.entete select { flex: 1; min-width: 0; width: 100%; }
+.intro { color: var(--muted); font-size: 14px; max-width: 80ch; }
+.message { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+
+/* Tranches : classement et matrice des matchs, côte à côte quand la largeur le permet */
+.tranches { display: grid; gap: 20px; min-width: 0; }
+.bloc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.tranche-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.tranche-tete h2 { color: var(--gold); }
+.tranche-tete .discret { font-size: 13px; }
+.palmares { display: flex; align-items: baseline; gap: 8px; }
+.volets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 18px 32px; align-items: start; }
+.volet { display: grid; gap: 8px; min-width: 0; }
+.volet h3 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.aide { font-size: 13px; color: var(--muted); }
+/* relative : les textes .lecteur (en absolu) restent dans le cadre au lieu d'élargir la page */
+.defile { overflow-x: auto; position: relative; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qui { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.qui img { width: 24px; height: 24px; border-radius: 4px; flex: none; }
+.qui .sous { font-size: 12px; color: var(--muted); }
+.pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--cls, var(--muted)); box-shadow: 0 0 0 1px var(--line); flex: none; }
+.barre { position: relative; height: 8px; min-width: 70px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.barre i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--c, var(--gold)); }
+.barre::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--muted); opacity: .6; }
+.taux { font-weight: 600; }
+.bon { --c: var(--bon); color: var(--bon); }
+.moyen { --c: var(--moyen); color: var(--moyen); }
+.mauvais { --c: var(--mauvais); color: var(--mauvais); }
+
+/* Classement */
+.classement td.rang { width: 1%; font-weight: 600; }
+.classement tr.premier td.rang { color: var(--gold); }
+.classement .duels { display: flex; gap: 8px; align-items: center; }
+.classement .duels .barre { flex: 1; }
+.classement .duels .taux { min-width: 3.1em; text-align: right; }
+.note-outil { font-size: 13px; color: var(--muted); }
+
+/* Matrice : part des duels gagnés par la ligne contre la colonne, chaque case rejoue le match */
+.matrice { width: auto; }
+.matrice th, .matrice td { border: 0; padding: 3px; }
+.matrice th { text-transform: none; letter-spacing: 0; color: var(--text); }
+.matrice thead th { font-size: 12.5px; text-align: center; vertical-align: bottom; padding-bottom: 6px; }
+.matrice tbody th { font-size: 13px; padding-right: 10px; }
+.matrice tbody th .pastille { display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.matrice td.diag { text-align: center; color: var(--muted); }
+.matrice .case { display: block; width: 100%; min-width: 3.8em; padding: 7px 4px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--text); background: color-mix(in srgb, var(--c) 15%, var(--panel)); border-color: color-mix(in srgb, var(--c) 45%, var(--panel)); }
+.matrice .case:hover { border-color: var(--c); background: color-mix(in srgb, var(--c) 24%, var(--panel)); }
+.cles { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.cles span { display: inline-flex; align-items: center; gap: 6px; }
+.cles i { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--c) 15%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 45%, var(--panel)); }
+
+.pied { color: var(--muted); font-size: 13px; max-width: 80ch; border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
+/* Téléphone (en fin de feuille, pour primer sur les règles ci-dessus) : ni barre ni portrait (la pastille garde la couleur de la classe), en-têtes sur deux lignes, marges
+   serrées ; le nom garde la place */
+@media (max-width: 480px) {
+  .classement th, .classement td { padding-inline: 4px; }
+  .classement thead th { white-space: normal; vertical-align: bottom; }
+  .classement .duels .barre, .classement .qui img { display: none; }
+}
+/* Petit téléphone : cadre et matrice resserrés, 4 personnages tiennent à 360 px ; au-delà, la matrice défile dans
+   son cadre */
+@media (max-width: 400px) {
+  .bloc { padding: 14px 12px; }
+  .classement th, .classement td { padding-inline: 3px; }
+  .matrice th, .matrice td { padding: 2px; }
+  .matrice thead th { font-size: 11.5px; }
+  .matrice tbody th { font-size: 12.5px; padding-right: 6px; }
+  .matrice tbody th .pastille { display: none; }
+  .matrice .case { min-width: 3.3em; padding: 7px 2px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<link rel="stylesheet" href="css/cinematique.css">
+</head>
+<body>
+<div class="page">
+  <header class="entete">
+    <div class="gauche">
+      <a href="/" id="retour">← Armurerie Forever</a>
+      <h1 id="titre">Tournoi de la semaine</h1>
+    </div>
+    <label id="choix-semaine" hidden>Semaine du <select id="semaine"></select></label>
+  </header>
+
+  <div id="message" class="message" hidden></div>
+  <p class="intro" id="intro">Chargement…</p>
+  <div class="tranches" id="tranches"></div>
+
+  <footer class="pied">
+    <p>Le tournoi se joue chaque mercredi à partir de 9 h (heure de Paris), à la première lecture des fiches de la semaine : chaque personnage de l'instance affronte tous ceux de sa tranche de niveau (10-19, 20-29… 50-59, 60).</p>
+    <p>Un match, ce sont 40 duels simulés par le moteur du simulateur, dans la spécialisation principale de chacun et avec l'équipement lu ce jour-là ; une canne à pêche lue en main est remplacée par la dernière arme vue portée. Le match revient à celui qui gagne le plus de duels ; le classement compte les matchs gagnés, puis la part des duels gagnés.</p>
+    <p>Les 8 derniers tournois restent consultables, et chaque duel se rejoue à l'identique.</p>
+  </footer>
+</div>
+
+<dialog id="duel" aria-labelledby="duel-titre">
+  <div class="dlg">
+    <header>
+      <div>
+        <h2 id="duel-titre"></h2>
+        <p class="discret" id="duel-sous"></p>
+      </div>
+      <button type="button" id="duel-fermer">Fermer</button>
+    </header>
+    <p class="discret" id="duel-attente" hidden>Calcul des duels du match…</p>
+    <div class="cine" id="cine">
+      <div class="scenarios" id="cine-scenarios" role="group" aria-label="Issues des duels du match"></div>
+      <div class="scene">
+        <div class="cadres">
+          <div class="cadre camp0" id="cine-cadre0"></div>
+          <div class="cadre camp1" id="cine-cadre1"></div>
+        </div>
+        <div class="arene" id="cine-arene" role="img" aria-label="Les deux combattants vus de côté"><div class="monde" id="cine-monde"></div></div>
+        <div class="bandeau"><span class="num" id="cine-t">0,0 s</span><span id="cine-legende"></span></div>
+      </div>
+      <div class="controles">
+        <button type="button" class="principal" id="cine-lecture">▶ Lecture</button>
+        <button type="button" id="cine-debut">↺ Début</button>
+        <div class="segments" id="cine-vitesse" role="group" aria-label="Vitesse de lecture">
+          <button type="button" data-v="1" aria-pressed="false">×1</button>
+          <button type="button" data-v="2" aria-pressed="true">×2</button>
+          <button type="button" data-v="4" aria-pressed="false">×4</button>
+          <button type="button" data-v="8" aria-pressed="false">×8</button>
+        </div>
+      </div>
+      <div class="frise">
+        <span class="etiq" id="cine-etiq0">Vous</span><div class="piste" id="cine-piste0"></div>
+        <span class="etiq" id="cine-etiq1">Adversaire</span><div class="piste adv" id="cine-piste1"></div>
+        <span></span><input type="range" id="cine-temps" min="0" max="10" step="0.1" value="0" aria-label="Moment du duel">
+      </div>
+      <div class="decomptes">
+        <div><h3 id="cine-titre-dc0">Vos sorts et techniques</h3><ol class="decompte" id="cine-decompte0"></ol></div>
+        <div><h3 id="cine-titre-dc1">Sorts et techniques de l'adversaire</h3><ol class="decompte" id="cine-decompte1"></ol></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="js/arene.js"></script>
+<script src="js/cinematique.js"></script>
+<script src="js/tournoi.js"></script>
+</body>
+</html>

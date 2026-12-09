@@ -12,6 +12,7 @@ const Journal = require('./journal.js');
 const Sauvegarde = require('./sauvegarde.js');
 const Sac = require('./sac.js');
 const Creneaux = require('./creneaux.js');
+const Tournoi = require('./tournoi.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -74,6 +75,8 @@ const creneaux = Creneaux.creerCreneaux({
     return dates;
   },
 });
+// Tournoi hebdomadaire (tournoi.js) : résultats et instantanés des combattants, 8 semaines
+const tournois = Tournoi.creerTournois({ fichier: path.join(DATA_DIR, 'tournois.json'), readJson, writeJson });
 // Copie quotidienne des données dans SAUVEGARDE_DIR (sauvegarde.js) ; rien sans ce dossier
 const sauvegarde = Sauvegarde.creerSauvegarde({ source: DATA_DIR, dossier: process.env.SAUVEGARDE_DIR || null });
 
@@ -429,6 +432,31 @@ function combattants(nom) {
   };
 }
 
+// Tournoi de la semaine des instances qui ne l'ont pas encore : joué à la première lecture complète des fiches après
+// mercredi 9 h, avec les personnages du simulateur. Les matchs laissent la main entre eux (setImmediate) : le serveur
+// répond pendant le tournoi. Le vainqueur de chaque tranche entre au journal.
+async function tournoiDeLaSemaine() {
+  const noms = tournois.manquantes(Object.keys(INSTANCES));
+  if (!noms.length) return;
+  const debut = Date.now();
+  let res;
+  try {
+    res = await tournois.jouer(noms.map((n) => [n, combattants(n).personnages]), { pause: () => new Promise((r) => setImmediate(r)) });
+  } catch (err) {
+    console.error(`Tournoi : ${err.message}`);
+    return;
+  }
+  const joues = noms.filter((n) => !tournois.manquantes([n]).length);
+  if (joues.length) console.log(`Tournoi de la semaine du ${res.semaine} : ${joues.join(', ')} (${((Date.now() - debut) / 1000).toFixed(1)} s)`);
+  for (const v of res.vainqueurs) {
+    const profil = cache[v.cle]?.profile;
+    try {
+      journal.ajouter(v.cle, { type: 'tournoi', instance: v.instance, semaine: res.semaine, tranche: v.tranche, gagnes: v.gagnes, matchs: v.matchs },
+        { perso: [profil?.name, profil?.surname].filter(Boolean).join(' ') || v.cle, classe: profil?.classSlug || null });
+    } catch (err) { console.error(`Journal : tournoi de ${v.cle} (${err.message})`); }
+  }
+}
+
 function send(res, code, body, type = 'application/json; charset=utf-8', cacheControl = 'no-store', entetes = {}) {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': cacheControl, ...entetes });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
@@ -533,13 +561,22 @@ const server = http.createServer(async (req, res) => {
       return send(res, 202, view(instance));
     }
 
-    // Journal d'activité des personnages de l'instance, sur 7 jours
-    if (p === '/api/journal' && req.method === 'GET') return send(res, 200, { evenements: journal.liste(characters.map(keyOf)) });
+    // Journal d'activité des personnages de l'instance, sur 7 jours (tournois : ceux de l'instance)
+    if (p === '/api/journal' && req.method === 'GET') return send(res, 200, { evenements: journal.liste(characters.map(keyOf), { instance }) });
 
     // Créneaux de jeu des personnages de l'instance (8 semaines), avec le nom et la classe de chacun
     if (p === '/api/creneaux' && req.method === 'GET') {
       const personnages = characters.map((c) => ({ cle: keyOf(c), nom: `${c.name} ${c.surname}`, classe: cache[keyOf(c)]?.profile?.classSlug || null }));
       return send(res, 200, { ...creneaux.grille(personnages.map((x) => x.cle)), personnages });
+    }
+
+    // Tournois de l'instance (8 semaines, sans les instantanés), puis une semaine avec les instantanés de ses
+    // personnages, de quoi rejouer chaque duel
+    if (p === '/api/tournois' && req.method === 'GET') return send(res, 200, tournois.vue(instance));
+    m = p.match(/^\/api\/tournois\/(\d{4}-\d{2}-\d{2})$/);
+    if (m && req.method === 'GET') {
+      const d = tournois.detail(instance, m[1]);
+      return d ? send(res, 200, d) : send(res, 404, { error: 'Pas de tournoi cette semaine-là.' });
     }
 
     // Hôtel des ventes : prix des objets suivis, ajout (numéro, lien Wowhead ou Umbral, nom anglais), retrait
@@ -580,8 +617,10 @@ server.listen(PORT, HOST, () => {
   // Copie du jour avant la première lecture, puis vérifiée toutes les heures
   sauvegarde.verifier();
   setInterval(sauvegarde.verifier, 3600 * 1000);
-  refreshAll();
-  setInterval(refreshAll, REFRESH_MINUTES * 60 * 1000);
+  // Lecture de toutes les fiches, puis le tournoi de la semaine s'il manque
+  const cycle = async () => { await refreshAll(); await tournoiDeLaSemaine(); };
+  cycle();
+  setInterval(cycle, REFRESH_MINUTES * 60 * 1000);
   // Prix de l'hôtel des ventes : publications vérifiées toutes les 10 min, chaque objet relu une fois par publication
   majHv();
   setInterval(majHv, 10 * 60 * 1000);

@@ -522,6 +522,8 @@ function renderInstances() {
     : `<a class="instance" href="/${esc(n)}">${esc(n)}</a>`).join('');
   document.title = `Armurerie Forever · ${INSTANCE}`;
 }
+// Lien du tournoi : celui de cette instance, même si une autre a été ouverte depuis dans un autre onglet
+$('#lien-tournoi').href = avecInstance('/simulateur/tournoi.html');
 // Bouton qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé, « ! », bouton JcJ du coin
 // ou pastille VH. Jamais dans le recto caché sous un verso (inerte), qui porte les mêmes boutons.
 const VISIBLE = ':not([inert] *)';

@@ -112,6 +112,8 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .journal a.objet.UNCOMMON { color: var(--q-uncommon); } .journal a.objet.RARE { color: #3d9bff; }
 .journal a.objet.EPIC { color: #b96cf5; } .journal a.objet.LEGENDARY { color: var(--q-legendary); }
 .journal a.objet img { width: 16px; height: 16px; margin-right: 4px; border-radius: 3px; vertical-align: -3px; }
+.journal a.tournoi { font-weight: 600; color: var(--gold); text-decoration: none; }
+.journal a.tournoi:hover { text-decoration: underline; }
 .journal .vide { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 
 @media (max-width: 480px) {

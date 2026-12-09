@@ -71,6 +71,11 @@ window.Journal = (() => {
       }
       case 'reputation':
         return `atteint ${esc(e.standing)} · ${esc(e.faction)}`;
+      case 'tournoi': {
+        const page = `/simulateur/tournoi.html?instance=${encodeURIComponent(e.instance || '')}&amp;semaine=${encodeURIComponent(e.semaine || '')}`;
+        const n = Number(e.gagnes);
+        return `remporte le <a class="tournoi" href="${page}">tournoi des ${esc(e.tranche)}</a> (${n} match${n > 1 ? 's' : ''} sur ${Number(e.matchs)})`;
+      }
       default:
         return null;
     }
@@ -92,7 +97,7 @@ window.Journal = (() => {
     let html;
     if (!evenements.length) {
       html = `<p class="vide">Le journal se remplit à chaque lecture de l'armurerie : niveaux, objets rares et épiques,
-        grades, métiers, réputations, VH et victoires en champ de bataille.</p>`;
+        grades, métiers, réputations, VH et victoires en champ de bataille ; et chaque semaine, les vainqueurs du tournoi.</p>`;
     } else if (!montres.length) {
       html = '<p class="vide">Rien de nouveau depuis 48 h.</p>';
     } else if (deplie) {

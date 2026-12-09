@@ -8,5 +8,6 @@ data/hv-cache.json
 data/journal.json
 data/sac.json
 data/creneaux.json
+data/tournois.json
 data/*.tmp
 sauvegardes/
