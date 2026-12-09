@@ -59,7 +59,10 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     quarts, l'esprit moitié moins encore, et l'armure deux fois et demie plus (sauf pour un tank, chez qui elle compte
     déjà pleinement). Révéré et Exalté compris, avec les points qui manquent ou « achetable ». Le gain s'affiche en
     « +24 % », puis en « ×2,4 » à partir du double ; les valeurs JcJ sont en infobulle. Bijoux et reliques à part,
-    comme pour le « ! ». La spé choisie (« Équipement conseillé pour ») est la même qu'au recto.
+    comme pour le « ! ». La spé choisie (« Équipement conseillé pour ») est la même qu'au recto ;
+  - quand la spé Hybride JcJ du druide est choisie, ses talents face à ceux de la fiche (`Equipement.suiviBuild`) :
+    pour chaque arbre, les points en place sur ceux du build et les talents pas encore au rang visé, puis les points
+    placés hors du build (« À retirer »). Les talents sont comparés par leur nom.
 - Réputations : lues dans l'onglet Réputation (`…/character/<slug>/reputation.json`) à chaque lecture de fiche ; une
   faction jamais rencontrée n'y figure pas (comptée Neutre 0).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
@@ -77,6 +80,11 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     (0,15 de plus) à une spé d'un autre rôle (tank, soins, physique, sorts). C'est la double spécialisation :
     l'armurerie ne montre que les talents actifs, et un druide farouche passé en restauration pour soigner garde son
     cuir d'agilité. Sans points de talent lus : la spé à laquelle l'équipement convient le mieux.
+  - Druide : une quatrième spé, « Hybride JcJ » (`SPES_HYBRIDES`), une tri-spé : Équilibre 18, Combat farouche 11,
+    Restauration 22, le build 05322201102-052021001-055330010311 du calculateur Icy Veins, lu dans l'ordre des arbres
+    de Forever (warcraft.wiki.gg). Elle prend les listes de la restauration, avec ses propres poids : intelligence,
+    soins, endurance, un peu d'esprit et de puissance des sorts. Elle est montrée d'abord quand chacun des trois
+    arbres a au moins 10 points, jamais sinon.
   - Accessible : ni raid, ni rang JcJ supérieur à 6 ; réputations Révéré et Exalté seulement si le personnage les a
     déjà atteintes (Amical et Honoré restent toujours ; toutes deux écartées tant que ses réputations n'ont pas été lues).
   - Objet vendu contre une réputation : la bulle dit « ✓ … atteint : achetable », ou le rang actuel et les points qui

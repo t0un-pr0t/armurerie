@@ -290,7 +290,7 @@
   };
   const ORDRE = ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hand', 'waist', 'leg', 'foot', 'leftFinger', 'rightFinger',
     'leftTrinket', 'rightTrinket', 'weapon', 'offHand', 'ranged'];
-  const SOIGNEURS = { pretre: ['sacre', 'discipline'], paladin: ['sacre'], chaman: ['restauration'], druide: ['restauration'] };
+  const SOIGNEURS = { pretre: ['sacre', 'discipline'], paladin: ['sacre'], chaman: ['restauration'], druide: ['restauration', 'hybride-jcj'] };
   // Part de chaque école de magie dans les dégâts de la spé (bonus « dégâts de feu » etc.)
   const ECOLES = {
     mage: { defaut: { FIRE: 0.5, FROST: 0.5 }, feu: { FIRE: 1 }, givre: { FROST: 1 }, arcanes: { ARCANE: 0.5, FROST: 0.3, FIRE: 0.2 } },
@@ -412,6 +412,9 @@
       'farouche-tank': { endurance: 1, agilite: 0.8, force: 0.55 },
       equilibre: { ps: 1, intelligence: 0.85, endurance: 0.5, esprit: 0.35 },
       restauration: { intelligence: 1, esprit: 0.9, soins: 0.85, endurance: 0.4, ps: 0.15 },
+      // Hybride JcJ (SPES_HYBRIDES) : soigneur avant tout, plus endurant que le restauration en champ de bataille,
+      // un peu de dégâts des sorts pour ses 18 points d'équilibre, de l'esprit pour Renvoi (régénération en incantant)
+      'hybride-jcj': { intelligence: 1, soins: 0.75, endurance: 0.6, esprit: 0.45, ps: 0.35 },
     },
   };
   // Poids de chaque stat pour la spé (1 = sa stat principale)
@@ -519,7 +522,7 @@
   // Ce qu'a la spé dans les listes, puis dans le catalogue de la classe : une entrée par objet et par emplacement, du
   // côté de la faction
   function reserve(d, p) {
-    const spec = d.specs[p.spec] || d.specs[Object.keys(d.specs).find((k) => !/tank/.test(k))];
+    const spec = listesDe(d, p.classe, p.spec) || d.specs[Object.keys(d.specs).find((k) => !/tank/.test(k))];
     if (!spec) return null;
     const horde = /horde/i.test(p.faction || '');
     const n = Math.min(60, p.niveau || 60);
@@ -862,6 +865,67 @@
     demoniste: { affliction: 'Affliction', demonologie: 'Démonologie', destruction: 'Destruction' },
     druide: { equilibre: 'Équilibre', farouche: 'Combat farouche', restauration: 'Restauration' },
   };
+  // Les spés à plusieurs arbres : une de plus dans les améliorations du « ! » et l'équipement conseillé du verso JcJ,
+  // avec ses poids (POIDS_SPES) et les listes BiS d'une spé de la classe (listes). Choisie d'office quand chacun de ses
+  // arbres a au moins `minimum` points (ameliorationsParSpec). Ses talents, au rang visé, se comparent à ceux de la
+  // fiche (suiviBuild) ; ceux de `libres` sont des points au choix.
+  // L'Hybride JcJ du druide, une tri-spé (Équilibre 18, Combat farouche 11, Restauration 22), soigne en champ de
+  // bataille, avec la charge et l'étourdissement de l'ours et les dégâts d'appoint de l'équilibre. C'est le build
+  // 05322201102-052021001-055330010311 du calculateur Icy Veins, lu dans l'ordre des arbres de Forever (warcraft.wiki.gg,
+  // « Druid abilities (Forever) ») : la 3ᵉ case farouche est Célérité farouche (2 rangs) ; Instinct farouche (3 rangs)
+  // est la suivante.
+  // Noms français : la fiche ne liste que les talents qui ont des points ; ceux du farouche, de la restauration et Genèse
+  // sont vérifiés sur une fiche réelle, pas encore les autres de l'équilibre. Un nom faux sortirait manquant et « à retirer ».
+  const SPES_HYBRIDES = {
+    druide: {
+      'hybride-jcj': {
+        nom: 'Hybride JcJ', listes: 'restauration', minimum: 10, libres: ['Feu stellaire amélioré'],
+        arbres: {
+          equilibre: { 'Genèse': 5, 'Lueur de la lune': 3, 'Lune et étoiles': 2, 'Majesté de la nature': 2, 'Allonge de la nature': 2,
+            'Splendeur de la nature': 1, "Essaim d'insectes": 1, 'Feu stellaire amélioré': 2 },
+          farouche: { 'Fureur': 5, 'Célérité farouche': 2, 'Impact brutal': 2, 'Peau épaisse': 1, 'Charge farouche': 1 },
+          restauration: { 'Cœur de fauve': 5, 'Naturaliste': 5, 'Renvoi': 3, 'Changeforme naturel': 3, 'Floraison': 1,
+            'Récupération améliorée': 3, 'Prompte guérison': 1, 'Rapidité de la nature': 1 },
+        },
+      },
+    },
+  };
+  // Les spés de la classe : ses arbres, puis ses spés à plusieurs arbres → [[id, nom]]
+  const spesDe = (classe) => [...Object.entries(NOMS_SPES[classe] || {}),
+    ...Object.entries(SPES_HYBRIDES[classe] || {}).map(([id, h]) => [id, h.nom])];
+  // Les listes BiS d'une spé : les siennes, ou celles qu'emprunte une spé à plusieurs arbres
+  const listesDe = (d, classe, spec) => d.specs[spec] || d.specs[(SPES_HYBRIDES[classe] || {})[spec]?.listes];
+
+  // Les talents de la fiche face à ceux d'une spé à plusieurs arbres (verso JcJ des cartes), comparés par leur nom sans
+  // accents, casse ni apostrophe typographique (p.talents : [{ nom, rang }], voir combattant.js) :
+  //   → { nom, vise, faits, arbres: [{ id, nom, vise, faits, manque: [{ nom, rang, vise, libre? }] }],
+  //       aRetirer: [{ nom, rang, points }] }
+  // faits : les points de la fiche que le build met au même endroit (rang plafonné au rang visé) ; manque : ses talents
+  // pas encore au rang visé ; aRetirer : les talents de la fiche hors du build, ou au-delà du rang visé (points de trop).
+  const cleTalent = (s) => String(s || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
+  function suiviBuild(p, id) {
+    const h = (SPES_HYBRIDES[p.classe] || {})[id];
+    if (!h || !Array.isArray(p.talents)) return null;
+    const rangs = new Map(p.talents.map((t) => [cleTalent(t.nom), t.rang || 0]));
+    const vises = new Map();
+    const arbres = Object.entries(h.arbres).map(([arbre, talents]) => {
+      let vise = 0, faits = 0;
+      const manque = [];
+      for (const [nom, v] of Object.entries(talents)) {
+        const r = rangs.get(cleTalent(nom)) || 0;
+        vises.set(cleTalent(nom), v);
+        vise += v;
+        faits += Math.min(r, v);
+        if (r < v) manque.push({ nom, rang: r, vise: v, ...((h.libres || []).includes(nom) ? { libre: true } : {}) });
+      }
+      return { id: arbre, nom: NOMS_SPES[p.classe][arbre], vise, faits, manque };
+    });
+    const aRetirer = p.talents.filter((t) => (t.rang || 0) > (vises.get(cleTalent(t.nom)) || 0))
+      .map((t) => ({ nom: t.nom, rang: t.rang, points: t.rang - (vises.get(cleTalent(t.nom)) || 0) }));
+    const somme = (k) => arbres.reduce((s, a) => s + a[k], 0);
+    return { nom: h.nom, vise: somme('vise'), faits: somme('faits'), arbres, aRetirer };
+  }
   // Le rôle de la spé : « tank », « soins », « physique » ou « sorts »
   function role(p) {
     const w = poids(p);
@@ -899,28 +963,36 @@
   // rôle. C'est la double spécialisation : l'armurerie ne montre que les talents actifs, et un druide farouche passé en
   // restauration pour soigner garde son cuir d'agilité. Sans aucun point de talent : la spé à laquelle l'équipement
   // convient le mieux. `p.specs` donne les points ([{ id, points }], voir combattant.js).
+  // Les spés à plusieurs arbres (SPES_HYBRIDES) viennent après les arbres, avec les points de tous leurs arbres : montrées
+  // d'abord d'office quand chacun de leurs arbres a son minimum de points, jamais sinon.
   //   → { defaut, specs: [{ id, nom, points, role, adequation, objets: { <emplacement>: objet de aAmeliorer } }] }
   const ECART_ROLE = 0.15;
   function ameliorationsParSpec(p, d, seuil = SEUIL_AMELIORATION) {
     if (!d || !d.specs || !Array.isArray(p.equipement)) return null;
     const points = new Map((p.specs || []).map((s) => [s.id, s.points || 0]));
+    const hybrides = SPES_HYBRIDES[p.classe] || {};
     const specs = [];
-    for (const [id, nom] of Object.entries(NOMS_SPES[p.classe] || {})) {
-      if (!d.specs[id]) continue;
+    for (const [id, nom] of spesDe(p.classe)) {
+      if (!listesDe(d, p.classe, id)) continue;
       const q = { ...p, spec: id };
       const choix = choixBis(q, d);
       if (!choix) continue;
       const objets = {};
       for (const { emplacement, ...x } of aAmeliorer(q, choix, seuil)) objets[emplacement] = x;
-      specs.push({ id, nom, points: points.get(id) || 0, role: role(q), adequation: adequation(q, choix), objets });
+      const pts = hybrides[id] ? Object.keys(hybrides[id].arbres).reduce((s, a) => s + (points.get(a) || 0), 0) : points.get(id) || 0;
+      specs.push({ id, nom, points: pts, role: role(q), adequation: adequation(q, choix), objets });
     }
     if (!specs.length) return null;
+    const suivie = specs.find((s) => hybrides[s.id]
+      && Object.keys(hybrides[s.id].arbres).every((a) => (points.get(a) || 0) >= hybrides[s.id].minimum));
+    if (suivie) return { defaut: suivie.id, specs };
+    const arbres = specs.some((s) => !hybrides[s.id]) ? specs.filter((s) => !hybrides[s.id]) : specs;
     const mieux = (a, b) => ((b.adequation || 0) > (a.adequation || 0) ? b : a);
-    const principale = specs.filter((s) => s.points > 0).reduce((m, s) => (!m || s.points > m.points ? s : m), null);
-    let defaut = principale || specs.reduce(mieux);
+    const principale = arbres.filter((s) => s.points > 0).reduce((m, s) => (!m || s.points > m.points ? s : m), null);
+    let defaut = principale || arbres.reduce(mieux);
     if (principale) {
       const seuilAutre = (principale.adequation || 0) + ECART_ROLE;
-      const autres = specs.filter((s) => s.role !== principale.role && (s.adequation || 0) >= seuilAutre);
+      const autres = arbres.filter((s) => s.role !== principale.role && (s.adequation || 0) >= seuilAutre);
       if (autres.length) defaut = autres.reduce(mieux);
     }
     return { defaut: defaut.id, specs };
@@ -1017,13 +1089,28 @@
     }
     return res;
   }
+  // L'équipement conseillé de chaque spé de la classe (verso JcJ des cartes, jcjParChamp) et, pour une spé à plusieurs
+  // arbres, où en sont les talents de la fiche (suiviBuild) :
+  //   → [{ id, nom, conseils: { arathi: […], … }, build? }], ou null sans liste pour la classe
+  function jcjParSpec(p, d) {
+    if (!d || !d.specs) return null;
+    const res = [];
+    for (const [id, nom] of spesDe(p.classe)) {
+      if (!listesDe(d, p.classe, id)) continue;
+      const conseils = jcjParChamp({ ...p, spec: id }, d);
+      if (!conseils) continue;
+      const build = suiviBuild(p, id);
+      res.push(build ? { id, nom, conseils, build } : { id, nom, conseils });
+    }
+    return res;
+  }
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
     choixBis, profilObjets, analyserBis, valeurObjet, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION,
-    NOMS_SPES, role, adequation, ameliorationsParSpec,
+    NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, etatReputation,
-    poidsJcj, FACTIONS_CHAMPS, jcjParChamp,
+    poidsJcj, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,
   };
   racine.Equipement = Equipement;
   if (typeof module !== 'undefined' && module.exports) module.exports = Equipement;

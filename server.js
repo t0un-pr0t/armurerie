@@ -335,9 +335,10 @@ function ameliorationsDe(entree) {
 }
 
 // Verso JcJ des cartes : grade et grade suivant, VH du jour et de la semaine (relevés de Journal.suivreVh) et, pour
-// chaque spé, l'équipement des fournisseurs de champ de bataille qui améliore le plus l'équipement porté
-// (Equipement.jcjParChamp) :
-//   { grade: { rang, nom, prochain, sur }, vh: Journal.bilanVh(…), specs: [{ id, nom, conseils: { arathi: […], … } }] | null }
+// chaque spé, l'équipement des fournisseurs de champ de bataille qui améliore le plus l'équipement porté et, pour une
+// spé à plusieurs arbres (l'Hybride JcJ du druide), où en sont les talents de la fiche (Equipement.jcjParSpec) :
+//   { grade: { rang, nom, prochain, sur }, vh: Journal.bilanVh(…),
+//     specs: [{ id, nom, conseils: { arathi: […], … }, build? }] | null }
 // Les conseils sont refaits à chaque nouvelle lecture de fiche ; les VH, qui dépendent de l'heure, à chaque requête.
 const memoJcj = new WeakMap(); // entrée du cache -> { grade, specs }
 function jcjDe(entree) {
@@ -349,9 +350,7 @@ function jcjDe(entree) {
     let specs = null;
     if (d?.specs) {
       try {
-        specs = Object.entries(Equipement.NOMS_SPES[p.classe] || {}).filter(([id]) => d.specs[id])
-          .map(([id, nom]) => ({ id, nom, conseils: Equipement.jcjParChamp({ ...p, reputations: prof.reputations, spec: id }, d) }))
-          .filter((s) => s.conseils);
+        specs = Equipement.jcjParSpec({ ...p, reputations: prof.reputations }, d);
       } catch (e) { console.error(`JcJ : ${p.cle} (${e.message})`); specs = null; }
     }
     const grades = GRADES_JCJ[prof.faction] || GRADES_JCJ.ALLIANCE;

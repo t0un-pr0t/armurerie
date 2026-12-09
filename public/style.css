@@ -272,6 +272,23 @@ button.chip.vh:hover { border-color: var(--sang); }
 .conseils { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .conseils .gain { white-space: nowrap; color: var(--text); font-weight: 600; cursor: help; }
 .champ .rien { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+/* Spé à plusieurs arbres choisie (l'Hybride JcJ du druide) : ses talents face à ceux de la fiche (app.js, verso()). Un
+   cadre comme les champs de bataille, un arbre par ligne (points en place sur ceux du build, coche verte quand il est
+   complet), une barre dorée de 3 px juste dessous, les talents pas encore au rang visé, puis les points placés hors
+   du build. */
+.build { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff06; }
+.arbres { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.arbre .ligne { display: flex; align-items: baseline; gap: 8px; }
+.arbre h3 { flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 600; color: var(--argent); }
+.arbre .ligne b { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.arbre .ok { color: var(--vie); font-weight: 700; }
+.arbre .barre { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--gold) var(--p), #ffffff14 0); }
+.arbre .manque { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.arbre .manque span, .build .retirer span { white-space: nowrap; }
+.build .retirer { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.build .retirer b { font-weight: 600; color: var(--danger); }
+.build .retirer span { color: var(--text); }
+.build .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 480px) { .dos .grade-jcj { font-size: 20px; } }
 
 /* Objet à améliorer : « ! » jaune dans le coin de l'icône quand le pré-BiS du niveau vaut nettement mieux.

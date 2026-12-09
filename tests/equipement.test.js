@@ -372,9 +372,11 @@ test('aAmeliorer : objets à 80 % ou moins du meilleur objet accessible de leur 
 test('ameliorationsParSpec : une liste par spé avec ses propres poids, spé montrée d\'abord selon les talents et l\'équipement', () => {
   const d = bis('druide');
   const r = E.ameliorationsParSpec(ohm, d);
-  // Une entrée par spé de la classe, dans l'ordre des arbres (pas de « farouche-tank » : même arbre que farouche)
+  // Une entrée par spé de la classe, dans l'ordre des arbres (pas de « farouche-tank » : même arbre que farouche), puis
+  // l'Hybride JcJ, avec les points de ses trois arbres
   assert.deepStrictEqual(r.specs.map((s) => [s.id, s.nom, s.points, s.role]),
-    [['equilibre', 'Équilibre', 4, 'sorts'], ['farouche', 'Combat farouche', 19, 'physique'], ['restauration', 'Restauration', 3, 'soins']]);
+    [['equilibre', 'Équilibre', 4, 'sorts'], ['farouche', 'Combat farouche', 19, 'physique'], ['restauration', 'Restauration', 3, 'soins'],
+      ['hybride-jcj', 'Hybride JcJ', 26, 'soins']]);
   assert.strictEqual(r.defaut, 'farouche');
   for (const s of r.specs) {
     assert.ok(s.adequation > 0 && s.adequation <= 1.5, `${s.id} : ${s.adequation}`);
@@ -435,6 +437,70 @@ test('ameliorationsParSpec : une liste par spé avec ses propres poids, spé mon
   assert.strictEqual(E.ameliorationsParSpec(ohm, null), null);
   assert.strictEqual(E.ameliorationsParSpec({ ...ohm, equipement: undefined }, d), null);
   assert.strictEqual(E.adequation(ohm, null), null);
+});
+
+// Talents d'Ohm Let au niveau 47 (1/11/26) : farouche au complet pour l'Hybride JcJ, Focalisation de la nature hors du build
+const talentsOhm = [['Genèse', 1], ['Fureur', 5], ['Célérité farouche', 2], ['Impact brutal', 2], ['Peau épaisse', 1],
+  ['Charge farouche', 1], ['Focalisation de la nature', 5], ['Cœur de fauve', 4], ['Naturaliste', 5], ['Renvoi', 3],
+  ['Changeforme naturel', 3], ['Floraison', 1], ['Récupération améliorée', 3], ['Prompte guérison', 1],
+  ['Rapidité de la nature', 1]].map(([nom, rang]) => ({ nom, rang }));
+
+test('spé Hybride JcJ du druide : montrée d\'abord à 10 points dans chaque arbre, listes de la restauration, poids propres', () => {
+  const d = bis('druide');
+  const points = (o) => ohm.specs.map((s) => ({ ...s, points: o[s.id] || 0 }));
+  const defaut = (o) => E.ameliorationsParSpec({ ...ohm, specs: points(o) }, d).defaut;
+  // Montrée d'abord quand chacun des trois arbres a au moins 10 points, même en équipement farouche ; jamais sinon
+  assert.strictEqual(defaut({ equilibre: 18, farouche: 11, restauration: 22 }), 'hybride-jcj');
+  assert.strictEqual(defaut({ equilibre: 10, farouche: 10, restauration: 10 }), 'hybride-jcj');
+  assert.strictEqual(defaut({ equilibre: 9, farouche: 11, restauration: 22 }), 'farouche');
+  assert.strictEqual(defaut({}), 'farouche');
+  // Soigneur plus endurant que le restauration, un peu plus de dégâts des sorts, moins d'esprit : d'autres objets
+  const hyb = E.poids({ classe: 'druide', spec: 'hybride-jcj' }), resto = E.poids({ classe: 'druide', spec: 'restauration' });
+  assert.strictEqual(E.role({ classe: 'druide', spec: 'hybride-jcj' }), 'soins');
+  assert.ok(hyb.soins > 0 && hyb.endurance > resto.endurance && hyb.ps > resto.ps && hyb.esprit < resto.esprit);
+  const r = E.ameliorationsParSpec(ohm, d);
+  const objets = (id) => r.specs.find((s) => s.id === id).objets;
+  assert.notDeepStrictEqual(objets('hybride-jcj'), objets('restauration'));
+  // Les listes de la restauration : sans elles, pas d'Hybride JcJ
+  assert.deepStrictEqual(E.ameliorationsParSpec(ohm, { ...d, specs: { farouche: d.specs.farouche } }).specs.map((s) => s.id), ['farouche']);
+  // Les autres classes n'en ont pas
+  assert.deepStrictEqual(E.ameliorationsParSpec(goliathe, bis('paladin')).specs.map((s) => s.id), ['sacre', 'protection', 'vindicte']);
+});
+
+test('suiviBuild : les talents de la fiche face à ceux de l\'Hybride JcJ, arbre par arbre', () => {
+  const s = E.suiviBuild({ classe: 'druide', talents: talentsOhm }, 'hybride-jcj');
+  assert.deepStrictEqual([s.nom, s.faits, s.vise], ['Hybride JcJ', 33, 51]);
+  assert.deepStrictEqual(s.arbres.map((a) => [a.id, a.nom, a.faits, a.vise]),
+    [['equilibre', 'Équilibre', 1, 18], ['farouche', 'Combat farouche', 11, 11], ['restauration', 'Restauration', 21, 22]]);
+  // Les talents pas encore au rang visé, dans l'ordre de l'arbre ; Feu stellaire amélioré : deux points au choix
+  assert.strictEqual(s.arbres[0].manque.length, 8);
+  assert.deepStrictEqual(s.arbres[0].manque[0], { nom: 'Genèse', rang: 1, vise: 5 });
+  assert.deepStrictEqual(s.arbres[0].manque.at(-1), { nom: 'Feu stellaire amélioré', rang: 0, vise: 2, libre: true });
+  assert.deepStrictEqual(s.arbres[1].manque, []);
+  assert.deepStrictEqual(s.arbres[2].manque, [{ nom: 'Cœur de fauve', rang: 4, vise: 5 }]);
+  assert.deepStrictEqual(s.aRetirer, [{ nom: 'Focalisation de la nature', rang: 5, points: 5 }]);
+  // Noms comparés sans casse, accents, « œ » ni apostrophe typographique ; un rang au-delà du build compte jusqu'au
+  // rang visé, le reste est à retirer
+  const t = E.suiviBuild({ classe: 'druide', talents: [{ nom: 'ESSAIM D’INSECTES', rang: 1 }, { nom: 'Coeur de fauve', rang: 5 },
+    { nom: 'Peau épaisse', rang: 3 }] }, 'hybride-jcj');
+  assert.deepStrictEqual([t.faits, t.aRetirer], [7, [{ nom: 'Peau épaisse', rang: 3, points: 2 }]]);
+  // Sans talents lus, pour une spé d'un seul arbre ou une autre classe : rien
+  assert.strictEqual(E.suiviBuild({ classe: 'druide' }, 'hybride-jcj'), null);
+  assert.strictEqual(E.suiviBuild({ classe: 'druide', talents: talentsOhm }, 'restauration'), null);
+  assert.strictEqual(E.suiviBuild({ classe: 'mage', talents: talentsOhm }, 'hybride-jcj'), null);
+});
+
+test('jcjParSpec : les conseils de chaque spé, le build pour l\'Hybride JcJ seulement', () => {
+  const d = bis('druide');
+  const p = { ...ohm, talents: talentsOhm, reputations: [] };
+  const j = E.jcjParSpec(p, d);
+  assert.deepStrictEqual(j.map((x) => [x.id, x.nom, !!x.build]), [['equilibre', 'Équilibre', false],
+    ['farouche', 'Combat farouche', false], ['restauration', 'Restauration', false], ['hybride-jcj', 'Hybride JcJ', true]]);
+  for (const x of j) assert.deepStrictEqual(x.conseils, E.jcjParChamp({ ...p, spec: x.id }, d), x.id);
+  assert.deepStrictEqual(j[3].build, E.suiviBuild(p, 'hybride-jcj'));
+  assert.deepStrictEqual(E.jcjParSpec({ ...goliathe, reputations: [] }, bis('paladin')).map((x) => [x.id, !!x.build]),
+    [['sacre', false], ['protection', false], ['vindicte', false]]);
+  assert.strictEqual(E.jcjParSpec(p, null), null);
 });
 
 test('pourcentages : seules les phrases « augmente vos chances » générales comptent', () => {

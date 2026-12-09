@@ -82,13 +82,14 @@ const retourner = (cle, oui) => {
 // Bulle du « ! » ouverte, une à la fois : { cle, slot }, gardée quand les cartes sont redessinées
 let ouverte = null;
 
-// Spés aux mêmes résultats réunies en un groupe (les trois du voleur, Discipline et Sacré du prêtre…). Groupe montré :
-// celui de la spé choisie dans ce navigateur, sinon celui de la spé par défaut du serveur (ameliorations.defaut),
-// sinon le premier. Le choix vaut pour les deux faces de la carte.
+// Spés aux mêmes résultats réunies en un groupe (les trois du voleur, Discipline et Sacré du prêtre…), sauf celle qui
+// a un build à suivre (l'Hybride JcJ du druide au verso JcJ), toujours seule. Groupe montré : celui de la spé choisie
+// dans ce navigateur, sinon celui de la spé par défaut du serveur (ameliorations.defaut), sinon le premier. Le choix
+// vaut pour les deux faces de la carte.
 function groupesDeSpes(c, specs, resultat) {
   const groupes = [];
   for (const s of specs || []) {
-    const cle = JSON.stringify(resultat(s));
+    const cle = s.build ? `build:${s.id}` : JSON.stringify(resultat(s));
     const g = groupes.find((x) => x.cle === cle);
     if (g) g.specs.push(s); else groupes.push({ cle, specs: [s], resultat: resultat(s) });
   }
@@ -341,6 +342,32 @@ function verso(c, { horde, bouton, pied }) {
     return `<li><a class="${esc(o.qualite)}" href="${wowhead(o.id)}" target="_blank" rel="noopener">${o.icone
       ? `<img src="${esc(o.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(o.nom)}</span></a><small>${esc(quoi)}${gain(x)}</small>${rep}</li>`;
   };
+  // Spé à plusieurs arbres choisie (l'Hybride JcJ du druide) : ses talents face à ceux de la fiche (Equipement.suiviBuild),
+  // arbre par arbre (points en place, barre dorée, talents pas encore au rang visé), puis les points placés ailleurs.
+  // Le niveau 60 donne 51 points, un par niveau à partir du 10.
+  const suivi = spes.groupe?.specs.find((s) => s.build)?.build;
+  let build = '';
+  if (suivi) {
+    const pts = (n) => `${n}\u00a0point${n > 1 ? 's' : ''}`;
+    const arbres = suivi.arbres.map((a) => {
+      const complet = a.faits >= a.vise;
+      const manque = a.manque.map((t) => `<span>${esc(t.nom)} ${t.rang}/${t.vise}${t.libre ? ' (au choix)' : ''}</span>`).join(' · ');
+      return `<li class="arbre${complet ? ' complet' : ''}">
+          <div class="ligne"><h3>${esc(a.nom)}</h3><b>${a.faits}/${a.vise}${complet ? ' <span class="ok" aria-hidden="true">✓</span><span class="lecteur">, complet</span>' : ''}</b></div>
+          <i class="barre" style="--p:${pct(a.faits, a.vise)}%"></i>
+          ${manque ? `<small class="manque">${manque}</small>` : ''}
+        </li>`;
+    }).join('');
+    const avenir = Math.max(0, suivi.vise - Math.max(0, Math.min(60, Number(p.level) || 0) - 9));
+    const retirer = suivi.aRetirer.map((t) => `<span>${esc(t.nom)} (${pts(t.points)})</span>`).join(', ');
+    const id = `build-${c.key}`.replace(/[^\w-]/g, '-');
+    build = `<section class="build" aria-labelledby="${id}">
+        <div class="label" id="${id}">Talents de la spé ${esc(suivi.nom)} · ${suivi.arbres.map((a) => a.vise).join(' / ')}</div>
+        <p class="note">${suivi.faits} des ${suivi.vise} points du build sont en place${avenir ? ` ; ${pts(avenir)} viendront d'ici le niveau 60` : ''}.</p>
+        <ul class="arbres">${arbres}</ul>
+        ${retirer ? `<p class="retirer"><b>À retirer</b>\u00a0: ${retirer}</p>` : ''}
+      </section>`;
+  }
   const bgs = p.battlegrounds || Object.entries(NOMS_CHAMPS).map(([cle, name]) => ({ cle, name, wins: 0, losses: 0, games: 0 }));
   const totV = bgs.reduce((s, b) => s + b.wins, 0);
   const totD = bgs.reduce((s, b) => s + b.losses, 0);
@@ -372,6 +399,7 @@ function verso(c, { horde, bouton, pied }) {
       ${tuiles}
       <p class="note">L'armurerie de Blizzard ne publie ni les points d'honneur ni les points de rang, seulement le total des VH${releves}.</p>
       ${pilules}
+      ${build}
       <div>
         <div class="label">Champs de bataille${totN ? ` · ${nombre(totN)} partie${totN > 1 ? 's' : ''} · ${nombre(totV)} V / ${nombre(totD)} D (${pct(totV, totN)}\u202f%)` : ''}</div>
         <div class="champs-jcj">${champs}</div>
