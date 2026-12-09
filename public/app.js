@@ -159,11 +159,35 @@ function card(c) {
 
   const specs = p.specs.filter((s) => s.points > 0)
     .map((s) => `<span class="chip"><img src="${esc(s.icon)}" alt="">${esc(s.name)} ${s.points}</span>`).join('');
+  // Métiers, en français ; pastille dorée à 300. « ⤴ » : le palier suivant s'apprend déjà, ou le métier est bloqué à
+  // son plafond (liseré jaune). Un clic ouvre la bulle qui dit où l'apprendre (Metiers.prochainPalier), comme le « ! ».
   const profs = p.professions
     .map((x) => {
-      // Métier au maximum (300) : pastille dorée
-      const fini = (x.skill ?? 0) >= 300;
-      return `<span class="chip${fini ? ' fini' : ''}"${fini ? ' title="Métier terminé"' : ''}><img src="${esc(x.icon)}" alt="">${esc(x.name)} ${x.skill ?? 0}/${x.max ?? '?'}</span>`;
+      const skill = x.skill ?? 0;
+      const texte = `<img src="${esc(x.icon)}" alt="">${esc(Metiers.nom(x.name))} ${skill}/${x.max ?? '?'}`;
+      if (skill >= 300) return `<span class="chip fini" title="Métier terminé">${texte}</span>`;
+      const pal = Metiers.prochainPalier(x, { niveau: p.level, horde });
+      if (!pal) return `<span class="chip">${texte}</span>`;
+      const slot = `metier-${x.name}`;
+      const id = `palier-${c.key}-${x.name}`.replace(/[^\w-]/g, '-');
+      const ouvert = ouverte?.cle === c.key && ouverte.slot === slot;
+      const nom = esc(pal.nom);
+      const jusqua = `<b>${esc(pal.palier)}</b> (jusqu'à ${pal.max})`;
+      const encore = (pal.niveau || 0) - p.level;
+      // Bloqué au plafond : seul le niveau peut encore manquer (la compétence demandée ne dépasse jamais le plafond)
+      const phrase = !pal.possible
+        ? `Plafond atteint en ${nom} (${skill}/${x.max}) : ${jusqua} s'apprendra ${esc(pal.ou)}, dès le niveau ${pal.niveau} (encore ${encore} niveau${encore > 1 ? 'x' : ''}).`
+        : pal.bloque
+          ? `Plafond atteint en ${nom} (${skill}/${x.max}) : apprendre ${jusqua} ${esc(pal.ou)}.`
+          : `${nom} à ${skill}/${x.max} : apprendre ${jusqua} dès maintenant, ${esc(pal.ou)}, sans attendre le plafond de ${x.max}.`;
+      const requis = pal.niveau ? `Niveau ${pal.niveau} et ${pal.competence} en ${nom} requis.` : `${pal.competence} en ${nom} requis, à tout niveau.`;
+      return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip palier${pal.bloque ? ' bloque' : ''}"
+          data-act="ameliorer" data-key="${esc(c.key)}" data-slot="${esc(slot)}" aria-expanded="${ouvert}" aria-controls="${id}"
+          aria-label="${esc(`${pal.nom} ${skill}/${x.max}, ${pal.bloque ? 'plafond atteint' : 'palier suivant possible'} : où apprendre ${pal.palier}`)}">${texte}<i aria-hidden="true">⤴</i></button>
+        <div class="bulle-objet" id="${id}">
+          <div class="label">Palier suivant · ${nom}</div>
+          <p>${phrase}</p>
+          <p class="note">${requis}</p></div></span>`;
     }).join('');
   // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le meilleur objet accessible de son emplacement
   // au niveau du personnage, sans raid, réputations Révéré et Exalté seulement si déjà atteintes, donjons de sa tranche
@@ -249,7 +273,7 @@ function card(c) {
         ${vh}
         ${specs}
       </div>
-      ${profs ? `<div class="chips">${profs}</div>` : ''}
+      ${profs ? `<div class="chips metiers">${profs}</div>` : ''}
       ${gear ? `${choixSpes}<div class="gear">${gear}</div>` : ''}
       ${instances ? `<div><div class="label">Donjons et raids</div><ul class="instances">${instances}</ul></div>` : ''}
     </div>

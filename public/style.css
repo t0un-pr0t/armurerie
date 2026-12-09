@@ -307,7 +307,7 @@ button.chip.vh:hover { border-color: var(--sang); }
 .bulle-objet { visibility: hidden; opacity: 0; position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 0; right: 0;
   padding: 8px 10px; border: 1px solid #6b5a1e; border-radius: 8px; background: var(--panel);
   box-shadow: 0 8px 24px #000a; font-size: 13px; transition: opacity .12s ease, visibility 0s linear .12s; }
-.gear .piece.ouverte .bulle-objet { visibility: visible; opacity: 1; z-index: 6; transition-delay: 0s; }
+:is(.gear, .metiers) .piece.ouverte .bulle-objet { visibility: visible; opacity: 1; z-index: 6; transition-delay: 0s; }
 .bulle-objet .label { color: var(--quete); }
 .bulle-objet p { margin: 0 0 6px; color: var(--muted); }
 .bulle-objet p b { color: var(--text); font-weight: 600; }
@@ -323,6 +323,15 @@ button.chip.vh:hover { border-color: var(--sang); }
 :is(.bulle-objet, .conseils) li small.rep { margin-top: 1px; }
 :is(.bulle-objet, .conseils) li small.rep.ok b { color: var(--vie); font-weight: 700; }
 .bulle-objet p.attente { margin: 10px 0 6px; }
+/* Métier dont le palier suivant s'apprend (« ⤴ », app.js) : la pastille ouvre une bulle comme le « ! », sous la rangée
+   des métiers et sur toute sa largeur. Liseré jaune quand le métier est bloqué à son plafond. */
+.metiers { position: relative; }
+.metiers .piece { display: flex; }
+.metiers .bulle-objet { top: calc(100% + 6px); bottom: auto; }
+button.chip.palier i { font-style: normal; font-weight: 700; color: var(--quete); }
+button.chip.palier.bloque, button.chip.palier:hover { border-color: var(--quete); }
+button.chip.palier:focus-visible { outline: 2px solid var(--quete); outline-offset: 1px; }
+button.chip.palier[aria-expanded="true"] { background: #1d1600; border-color: var(--quete); }
 /* « Améliorations pour » : la spé dont l'équipement montre les « ! », au-dessus de l'équipement (app.js). Pastilles
    comme le choix de l'instance de l'en-tête, la spé montrée en argent ; 24 px de haut au moins, pour le doigt. */
 .choix-spe .label { display: flex; align-items: center; gap: 6px; }

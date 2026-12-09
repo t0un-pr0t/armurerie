@@ -9,13 +9,8 @@ window.Journal = (() => {
   const HEURE = 3600 * 1000;
   const REPLIE = 6;
   const RELIRE_MS = 60 * 1000;
-  // Métiers : l'armurerie les nomme en anglais ; article pour « apprend … »
-  const METIERS = {
-    Alchemy: ["l'", 'Alchimie'], Blacksmithing: ['la ', 'Forge'], Enchanting: ["l'", 'Enchantement'],
-    Engineering: ["l'", 'Ingénierie'], Herbalism: ["l'", 'Herboristerie'], Leatherworking: ['le ', 'Travail du cuir'],
-    Mining: ['le ', 'Minage'], Skinning: ['le ', 'Dépeçage'], Tailoring: ['la ', 'Couture'], Cooking: ['la ', 'Cuisine'],
-    Fishing: ['la ', 'Pêche'], 'First Aid': ['le ', 'Secourisme'],
-  };
+  // Métiers : l'armurerie les nomme en anglais ; nom français et article pour « apprend … » (metiers.js)
+  const METIERS = window.Metiers?.METIERS || {};
   const A_LA_CARTE = { arathi: 'au', goulet: 'au', sombrelance: 'aux' };
 
   section.innerHTML = `<div class="tete">
@@ -65,7 +60,7 @@ window.Journal = (() => {
       case 'grade':
         return e.nom ? `devient ${esc(e.nom)}` : `atteint le rang JcJ ${e.rang}`;
       case 'metier': {
-        const [article, nom] = METIERS[e.nom] || ['le métier ', e.nom];
+        const { article, nom } = METIERS[e.nom] || { article: 'le métier ', nom: e.nom };
         return e.appris ? `apprend ${article}${esc(nom)}` : `atteint ${e.palier} en ${esc(nom)}`;
       }
       case 'vh':

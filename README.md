@@ -66,6 +66,16 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
 - Réputations : lues dans l'onglet Réputation (`…/character/<slug>/reputation.json`) à chaque lecture de fiche ; une
   faction jamais rencontrée n'y figure pas (comptée Neutre 0).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
+- Métiers : en français (l'armurerie les nomme en anglais), pastille dorée à 300. « ⤴ » quand le palier suivant
+  s'apprend déjà, avec un liseré jaune si le métier est bloqué à son plafond (il ne monte plus). Un clic sur la pastille
+  ouvre une bulle, comme le « ! » : où l'apprendre selon la faction, et ce qu'il demande (`public/metiers.js`,
+  `Metiers.prochainPalier`).
+  - Paliers de Classic : Compagnon (jusqu'à 150) au niveau 10 avec 50 dans le métier, Expert (225) au niveau 20 avec 125,
+    Artisan (300) au niveau 35 avec 200. Chez un maître de capitale, sauf l'Artisan d'Alchimie, de Forge,
+    d'Enchantement, d'Ingénierie, de Travail du cuir et de Couture, enseigné par un seul maître (Wowhead Classic).
+  - Métiers secondaires : Expert par un livre (sans niveau requis pour la Cuisine et le Secourisme, niveau 20 pour la
+    Pêche), Artisan par une quête de niveau 35, à 225 dans le métier.
+  - Rien n'est signalé tant que le métier n'est ni bloqué ni apprenable : un Travail du cuir à 167/225 attend 200.
 - « ! » jaune sur un objet porté : il vaut 80 % ou moins du meilleur objet accessible de son emplacement au niveau
   du personnage, pour la spé choisie (`Equipement.aAmeliorer`). Un clic sur le « ! » (ou Entrée au clavier) ouvre une
   bulle qui propose cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en
@@ -225,7 +235,8 @@ Fonctionnement :
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
-d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne).
+d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
+métiers et paliers).
 
 ## Déploiement
 
