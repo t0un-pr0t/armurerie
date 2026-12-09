@@ -199,6 +199,27 @@ colonnes. Chaque instance a sa liste (`data/hv.json`, 25 objets au plus) ; une l
 - API : `GET /api/hv`, `POST /api/hv` (`{ "objet": "7080" }`), `DELETE /api/hv/<numéro>` ; avec `?instance=`, comme
   les personnages.
 
+## Créneaux de jeu
+
+Après l'hôtel des ventes, dans la grille des personnages, une carte de chaleur montre les heures où jouent les
+personnages de l'instance : jours en lignes, heures de Paris en colonnes, nombre de personnages vus dans chaque case sur
+les 8 dernières semaines. Elle prend toute la largeur, puis celle de deux cartes quand la grille a au moins trois
+colonnes (à droite de l'hôtel des ventes quand la rangée en a cinq).
+
+- **Mesure** : la date de mise à jour de la fiche (`armoryUpdatedAt`), relevée à chaque lecture. Blizzard met la fiche
+  à jour surtout quand le personnage se déconnecte : une case marque plutôt la fin d'une session de jeu. Une case compte
+  les personnages distincts ; « vus 3 mardis » : les jours distincts où au moins l'un d'eux y a été vu.
+- **Meilleur créneau** : celui qui réunit le plus de personnages, à égalité celui vu le plus de jours, puis le premier
+  de la semaine. Un seul personnage dans l'instance : son créneau le plus fréquent.
+- **Lecture** : bulle au survol, au toucher et au clavier (flèches, Début, Fin, Ctrl+Début, Ctrl+Fin) ; la grille est
+  une vraie table, lue aussi par les lecteurs d'écran. Rampe or en 4 teintes (1, 2, 3, 4 personnages et plus), case
+  vide en simple contour. Relue toutes les 10 minutes et à la fin de chaque réactualisation.
+- `creneaux.js` ; `data/creneaux.json`, commun aux instances comme le cache : `{ debut, persos: { <clé>: [dates] } }`,
+  8 semaines et 500 dates par personnage au plus, `debut` étant le début des relevés. Au premier lancement, il part des
+  dates déjà connues : celles des fiches en cache, et celles du journal qui sont des dates de fiche (à la seconde ; les
+  heures de lecture, au millième, ne disent rien des heures de jeu). `GET /api/creneaux` renvoie la grille de
+  l'instance (`?instance=`, comme les personnages), avec le nom et la classe de chaque personnage.
+
 ## Simulateur
 
 `/simulateur/` (dossier `public/simulateur`) : tout personnage de l'armurerie, de n'importe quelle classe,
@@ -281,7 +302,7 @@ Tests : `npm test` (arène, scénarios et cinématique, conversion des combattan
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
-fourchette des taux de victoire).
+fourchette des taux de victoire, créneaux de jeu).
 
 ## Déploiement
 
@@ -293,8 +314,8 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
 
 ### Sauvegarde
 
-Tout ce que Blizzard ne redonnera pas (listes de personnages, journal, VH jour par jour, réputation par partie, suivi de
-l'hôtel des ventes) est dans le volume `donnees` : un `docker compose down -v` ou un changement de serveur l'effacerait.
+Tout ce que Blizzard ne redonnera pas (listes de personnages, journal, VH jour par jour, réputation par partie, sac
+connu, créneaux de jeu, suivi de l'hôtel des ventes) est dans le volume `donnees` : un `docker compose down -v` ou un changement de serveur l'effacerait.
 Le serveur en fait donc une copie chaque jour (`sauvegarde.js`, sans dépendance) :
 
 - au démarrage puis toutes les heures, s'il manque celle du jour (heure de Paris) : `armurerie-AAAA-MM-JJ.json.gz`,

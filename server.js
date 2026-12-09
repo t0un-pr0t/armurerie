@@ -11,6 +11,7 @@ const Hv = require('./hv.js');
 const Journal = require('./journal.js');
 const Sauvegarde = require('./sauvegarde.js');
 const Sac = require('./sac.js');
+const Creneaux = require('./creneaux.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -57,6 +58,22 @@ for (const [key, e] of Object.entries(cache)) {
   try { if (e?.combattant) sac.noter(key, e.combattant.equipement, e.profile?.armoryUpdatedAt || e.combattant.majArmurerie); }
   catch (err) { console.error(`Sac : ${key} (${err.message})`); }
 }
+// Créneaux de jeu (creneaux.js) : dates de mise à jour des fiches, relevées à chaque lecture. Au premier lancement, le
+// fichier part des dates déjà connues : celles des fiches en cache et du journal. Un événement du journal est daté de
+// la fiche quand elle était nouvelle, sinon de la lecture : l'armurerie date à la seconde, la lecture au millième ; les
+// heures de lecture, qui ne disent rien des heures de jeu, sont laissées de côté.
+const creneaux = Creneaux.creerCreneaux({
+  fichier: path.join(DATA_DIR, 'creneaux.json'), readJson, writeJson,
+  amorce: () => {
+    const dates = {};
+    const ajouter = (cle, t) => { if (cle && t) (dates[cle] = dates[cle] || []).push(t); };
+    for (const e of readJson(path.join(DATA_DIR, 'journal.json'), null)?.evenements || []) {
+      if (Date.parse(e?.t) % 1000 === 0) ajouter(e.cle, e.t);
+    }
+    for (const [cle, e] of Object.entries(cache)) ajouter(cle, e?.profile?.armoryUpdatedAt);
+    return dates;
+  },
+});
 // Copie quotidienne des données dans SAUVEGARDE_DIR (sauvegarde.js) ; rien sans ce dossier
 const sauvegarde = Sauvegarde.creerSauvegarde({ source: DATA_DIR, dossier: process.env.SAUVEGARDE_DIR || null });
 
@@ -274,6 +291,7 @@ async function refreshOne(c) {
     profile.repSuivi = Journal.suivreRep(prev.profile?.repSuivi, profile, { frais });
     // Le journal ne fait jamais échouer une lecture
     try { journal.noter(key, prev.profile, profile); } catch (e) { console.error(`Journal : ${key} (${e.message})`); }
+    try { creneaux.noter(key, profile.armoryUpdatedAt); } catch (e) { console.error(`Créneaux : ${key} (${e.message})`); }
     const combattant = combattantDe(c, raw);
     // Le sac non plus (avant de remplacer l'entrée : le « ! » de la nouvelle entrée le lit)
     try { if (combattant) sac.noter(key, combattant.equipement, profile.armoryUpdatedAt); } catch (e) { console.error(`Sac : ${key} (${e.message})`); }
@@ -517,6 +535,12 @@ const server = http.createServer(async (req, res) => {
 
     // Journal d'activité des personnages de l'instance, sur 7 jours
     if (p === '/api/journal' && req.method === 'GET') return send(res, 200, { evenements: journal.liste(characters.map(keyOf)) });
+
+    // Créneaux de jeu des personnages de l'instance (8 semaines), avec le nom et la classe de chacun
+    if (p === '/api/creneaux' && req.method === 'GET') {
+      const personnages = characters.map((c) => ({ cle: keyOf(c), nom: `${c.name} ${c.surname}`, classe: cache[keyOf(c)]?.profile?.classSlug || null }));
+      return send(res, 200, { ...creneaux.grille(personnages.map((x) => x.cle)), personnages });
+    }
 
     // Hôtel des ventes : prix des objets suivis, ajout (numéro, lien Wowhead ou Umbral, nom anglais), retrait
     if (p === '/api/hv' && req.method === 'GET') return send(res, 200, suiviHv.vue(instance, factionDe(instance)));

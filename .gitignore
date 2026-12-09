@@ -7,5 +7,6 @@ data/cache.json
 data/hv-cache.json
 data/journal.json
 data/sac.json
+data/creneaux.json
 data/*.tmp
 sauvegardes/

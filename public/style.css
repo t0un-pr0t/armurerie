@@ -31,9 +31,9 @@ button:disabled { opacity: .5; cursor: progress; }
 #status { color: var(--muted); font-size: 13px; min-width: 9em; white-space: nowrap; }
 #error { margin: 12px 20px 0; padding: 8px 12px; border: 1px solid var(--danger); border-radius: 6px; color: var(--danger); }
 
-/* Grille des personnages, suivie des traversées et de l'hôtel des ventes. dense : l'hôtel des ventes prend la première
-   place libre assez large, à gauche des traversées quand la rangée a cinq colonnes. Conteneur : la place des deux
-   blocs suit le nombre de colonnes (@container plus bas). */
+/* Grille des personnages, suivie des traversées, de l'hôtel des ventes et des créneaux de jeu. dense : chaque bloc
+   prend la première place libre assez large ; quand la rangée a cinq colonnes, l'hôtel des ventes se met à gauche des
+   traversées et les créneaux à sa droite. Conteneur : la place des blocs suit le nombre de colonnes (@container). */
 main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); grid-auto-flow: dense; gap: 16px; padding: 20px;
   container-type: inline-size; }
 /* --cls : couleur de la classe du personnage (contour, lueur, nom). */
@@ -452,4 +452,54 @@ button.chip.palier[aria-expanded="true"] { background: #1d1600; border-color: va
   .hv td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px;
     text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .hv td.courbe::before { text-align: right; }
+}
+
+/* Créneaux de jeu (creneaux.js) : carte de chaleur des heures où jouent les personnages, en vraie table (jours × heures
+   de Paris). Toute la largeur, puis deux colonnes dès trois colonnes de cartes : à cinq colonnes, le bloc se range à
+   droite de l'hôtel des ventes. Rampe or à 4 classes (1, 2, 3, 4 et + persos), teinte de --gold, validée en mode
+   sombre sur --panel : luminosité croissante, écarts ≥ 0,06, première classe à 2,85:1 du fond. Chiffres en --text sur
+   la première classe (4,7:1), en --bg sur les autres (5,1:1 et plus). Case vide : contour seul. */
+.creneaux { --c1: #7f5d08; --c2: #aa7e1a; --c3: #d5a134; --c4: #fbc865;
+  container: creneaux / inline-size; grid-column: 1 / -1; position: relative; padding-bottom: 4px; }
+@container (width >= 1052px) { .creneaux { grid-column: span 2; } }
+.creneaux .tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 14px 8px; }
+.creneaux h2 { margin: 0; font-size: 18px; color: var(--argent); }
+.creneaux .sous { color: var(--muted); font-size: 13px; }
+.cr-phrase { margin: 0 14px 10px; font-size: 14px; }
+.cr-phrase b { font-weight: 600; }
+.cr-nb, .cr-bulle .vus { white-space: nowrap; }
+/* position : les textes pour lecteur d'écran restent dans la zone qui défile */
+.cr-grille { position: relative; padding: 0 14px; overflow-x: auto; }
+.creneaux table { width: 100%; min-width: 300px; table-layout: fixed; border-collapse: separate; border-spacing: 2px;
+  font-size: 11px; font-variant-numeric: tabular-nums; }
+.creneaux th { padding: 0; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.creneaux thead th { padding-bottom: 2px; text-align: center; }
+.creneaux th.coin { width: 34px; }
+.creneaux tbody th { padding-right: 4px; text-align: left; }
+.creneaux td { height: 24px; padding: 0; border-radius: 3px; text-align: center; color: var(--bg); }
+.creneaux td, .cr-legende i { box-shadow: inset 0 0 0 1px var(--line); }
+.creneaux .n1 { background: var(--c1); color: var(--text); box-shadow: none; }
+.creneaux .n2 { background: var(--c2); box-shadow: none; }
+.creneaux .n3 { background: var(--c3); box-shadow: none; }
+.creneaux .n4 { background: var(--c4); box-shadow: none; }
+.creneaux td:hover { outline: 1px solid var(--text); }
+.creneaux td:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.cr-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 14px 0; color: var(--muted); font-size: 12px; }
+.cr-legende > span { display: inline-flex; align-items: center; gap: 5px; }
+.cr-legende i { width: 14px; height: 14px; border-radius: 3px; }
+.cr-note { margin: 8px 14px; color: var(--muted); font-size: 12px; }
+.cr-bulle { position: absolute; z-index: 5; transform: translate(-50%, -100%); pointer-events: none; width: max-content;
+  max-width: min(360px, calc(100% - 8px)); padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); box-shadow: 0 4px 12px #000a; font-size: 12px; }
+.cr-bulle b { font-weight: 600; }
+.cr-bulle .cls-name, .cr-bulle .nom { white-space: nowrap; }
+.cr-bulle .vus { color: var(--muted); }
+.creneaux .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Bloc étroit : heures étiquetées toutes les 3 h ; téléphone : marges réduites, cases plus basses */
+@container creneaux (width < 640px) { .creneaux th.sec > span[aria-hidden] { visibility: hidden; } }
+@container creneaux (width < 480px) {
+  .cr-grille { padding: 0 6px; }
+  .creneaux th.coin { width: 26px; }
+  .creneaux tbody th { padding-right: 2px; }
+  .creneaux td { height: 16px; border-radius: 2px; font-size: 9px; }
 }

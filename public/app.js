@@ -2,11 +2,11 @@
 
 const $ = (s) => document.querySelector(s);
 const list = $('#list');
-// Blocs de la grille placés après les personnages, dans cet ordre : les traversées de l'Alliance (traversees.js, sur
-// les deux dernières colonnes, en bas à droite des cartes) puis l'hôtel des ventes (hv.js, sur trois colonnes, dans
-// la première place libre assez large : à côté des traversées quand la rangée en a cinq). Rangés dès maintenant,
-// alors que le bloc de l'hôtel des ventes est encore vide.
-const BLOCS = [window.Traversees?.element, $('#hv')].filter(Boolean);
+// Blocs de la grille placés après les personnages, dans cet ordre : les traversées de l'Alliance (traversees.js, deux
+// dernières colonnes, en bas à droite des cartes), l'hôtel des ventes (hv.js, trois colonnes, première place libre
+// assez large : à côté des traversées quand la rangée en a cinq) et les créneaux de jeu (creneaux.js, deux colonnes :
+// à droite de l'hôtel des ventes quand la rangée en a cinq). Rangés dès maintenant, alors que ces blocs sont vides.
+const BLOCS = [window.Traversees?.element, $('#hv'), $('#creneaux')].filter(Boolean);
 list.append(...BLOCS);
 const POLL_MS = 60 * 1000;
 // Instance : chaque adresse (/labase, /mana&mascara) a sa propre liste de personnages
@@ -559,9 +559,10 @@ function render() {
 async function load() {
   try { state = await api('GET', '/api/characters'); showError(''); render(); }
   catch (e) { showError(`Serveur injoignable : ${e.message}`); }
-  // Tant qu'un personnage se met à jour, on réinterroge vite. À la fin des lectures, le journal est relu tout de suite.
+  // Tant qu'un personnage se met à jour, on réinterroge vite. À la fin des lectures, le journal et les créneaux sont
+  // relus tout de suite.
   const enCours = !!state?.characters.some((c) => c.refreshing || c.status === 'pending');
-  if (load.enCours && !enCours) window.Journal?.relire();
+  if (load.enCours && !enCours) { window.Journal?.relire(); window.Creneaux?.relire(); }
   load.enCours = enCours;
   clearTimeout(load.t);
   load.t = setTimeout(load, enCours ? 2000 : POLL_MS);
@@ -655,6 +656,7 @@ list.addEventListener('click', async (e) => {
     showError('');
     render();
     window.Journal?.relire(); // fiche relue (nouveaux événements) ou personnage retiré (ses événements partent)
+    window.Creneaux?.relire();
   } catch (err) { showError(err.message); b.disabled = false; }
 });
 
