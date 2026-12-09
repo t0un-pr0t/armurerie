@@ -119,6 +119,17 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     - Sous l'équipement, une pastille par ensemble porté (« Habits du dévot 3/8 ») ; un clic ouvre, comme le « ! », la
       bulle de ses bonus, cochés quand ils sont actifs, et dit lequel compte dans la valeur des pièces.
     - La fiche écrit « (2) Ensemble : … » pour un bonus inactif, « Complet : … » pour un bonus actif.
+  - Sac connu : chaque objet qu'un personnage a porté est noté à chaque nouvelle fiche, avec la première et la dernière
+    fiche où il l'était (`sac.js`, `data/sac.json`, commun aux instances ; les fiches du cache y entrent au démarrage).
+    Un objet plus porté depuis 90 jours avant la dernière fiche du personnage est oublié ; 300 objets au plus par
+    personnage.
+    - Quand l'un d'eux vaut plus que l'objet signalé, la bulle le montre (« Vous avez déjà mieux (s'il est encore dans
+      vos sacs) », avec son taux et la date de la dernière fiche où il était porté) et ne propose plus que ce qui fait
+      mieux que lui, « En attendant » compris ; plus rien s'il vaut au moins le meilleur objet accessible (« à
+      remettre »).
+    - Même emplacement (un anneau pour l'un ou l'autre doigt, une seule fois), même forme d'arme (sauf à la place d'une
+      canne à pêche), portable au niveau, ni porté ni outil ; il vaut ses seules stats, sans le bonus d'ensemble qu'il
+      tenait.
   - Le serveur fait le calcul pour chaque spé à chaque lecture de fiche, avec les listes de `public/simulateur/data/bis`.
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
 - Pied de carte : « Lu il y a 5 min » est la dernière lecture par le serveur, « fiche Blizzard d'il y a 3 h » la
@@ -198,6 +209,12 @@ Fonctionnement :
 
 - À chaque lecture, le serveur convertit la fiche Blizzard en combattant (`combattant.js` : classe,
   spécialisation principale, talents, stats, armes, objets portés) ; `GET /api/combattants` renvoie la liste.
+- Canne à pêche en main : une fiche lue au retour de la pêche ne dit rien de l'arme du personnage. `GET /api/combattants`
+  lui rend la dernière arme qu'on lui a vu porter, portable à son niveau, et la main gauche vue à la même lecture si
+  elle se tient à une main (`Sac.remplacerOutil`, sac connu plus haut). Dégâts : ceux de l'arme, plus le bonus que la
+  fiche ajoutait à ceux de la canne (sa puissance d'attaque) ; les autres stats de l'arme ne sont pas ajoutées. La page
+  le dit sous le nom (« Fiche lue canne à pêche en main : combat avec … ») ; sans arme connue, la canne reste. Un outil
+  est une arme qui demande un métier, ou une canne à pêche (`outil` dans `combattant.js`).
   Les fiches lues avant l'ajout des objets n'en ont pas jusqu'à leur prochaine lecture : la section
   Équipement l'indique.
 - Le moteur toutes classes est `public/simulateur/js/arene.js` (Node et navigateur) : priorités par classe,
@@ -248,7 +265,7 @@ Fonctionnement :
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
-métiers et paliers, bonus d'ensemble).
+métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche).
 
 ## Déploiement
 

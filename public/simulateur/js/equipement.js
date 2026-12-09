@@ -63,6 +63,9 @@
   ];
   // Bijoux et reliques (idoles, librams, totems) restent ceux du personnage : leurs effets ne sont pas simulés
   const GARDES = ['TRINKET', 'RELIC'];
+  // Outil de métier tenu en main (canne à pêche) : marqué par combattant.js ; le sous-type rattrape les objets lus
+  // avant ce marquage. Jamais proposé à la place d'une arme (sac.js, evaluer).
+  const estOutil = (o) => !!o && (!!o.outil || /^(canne à pêche|fishing pole)$/i.test(o.sousType || ''));
   const ARMES = ['TWOHWEAPON', 'WEAPON', 'WEAPONMAINHAND', 'WEAPONOFFHAND', 'SHIELD', 'HOLDABLE', 'RANGED', 'RANGEDRIGHT', 'THROWN', 'RELIC'];
   // Armes par défaut quand le personnage n'en porte pas
   const ARMES_DEFAUT = {
@@ -820,6 +823,9 @@
   // Ensembles : l'objet signalé qui tient un bonus d'ensemble (compté dans sa valeur, valeurPortee) dit ce que le
   // remplacer éteint (`ensemble`) ; un objet proposé qui est une pièce d'un ensemble porté dit le bonus qu'il ajoute
   // (`pieceEnsemble`), sans qu'il entre dans sa valeur.
+  // Sac (p.sac, sac.js : objets déjà portés) : quand l'un d'eux vaut plus que l'objet signalé, `dejaMieux` le dit
+  // ({ id, nom, icone, qualite, vu, ratio }, ratio sur la même échelle que celui de l'objet porté) et seules restent
+  // les propositions qui font mieux que lui ; aucune s'il vaut déjà le meilleur objet accessible (« à remettre »).
   const SEUIL_AMELIORATION = 0.8;
   const memeObjet = (o, x) => (o.id != null && o.id === x.id) || (!!o.nom && o.nom === x.nom);
   function aAmeliorer(p, choix, seuil = SEUIL_AMELIORATION) {
@@ -856,10 +862,12 @@
     const aMonter = (c) => { const r = etatReputation(reputations, c.reputation); return !!r && !r.atteinte; };
     const immediats = reputations && choix.immediat
       ? new Map(evaluer(p, choix, 'immediat', seuil).map((x) => [x.emplacement, x])) : new Map();
-    return evaluer(p, choix, 'accessible', seuil).map(({ candidats, retires, ...x }) => {
-      const r = { ...x, propose: candidats.map(objet(retires)) };
+    return evaluer(p, choix, 'accessible', seuil).map(({ candidats, retires, vDeja, ...x }) => {
+      // Des propositions qui font mieux que l'objet du sac, s'il y en a un
+      const mieux = (cs) => vDeja == null || cs.reduce((s, c) => s + c.valeur, 0) > vDeja;
+      const r = { ...x, propose: mieux(candidats) ? candidats.map(objet(retires)) : [] };
       const i = candidats.some(aMonter) ? immediats.get(x.emplacement) : null;
-      if (i) r.enAttendant = i.candidats.map(objet(retires));
+      if (i && r.propose.length && mieux(i.candidats)) r.enAttendant = i.candidats.map(objet(retires));
       const e = perte(retires);
       if (e) r.ensemble = e;
       return r;
@@ -905,6 +913,37 @@
         if (gauche && pg && !garde(gauche)) comparer('offHand', [gauche], [pg]);
       } else {
         comparer('weapon', [main, gauche].filter((o) => o && !garde(o)), [pm, pg].filter(Boolean));
+      }
+    }
+    // Le sac : pour chaque objet signalé, le meilleur objet déjà porté qui irait à sa place (même emplacement, un anneau
+    // pour un anneau ; même forme d'arme, sauf à la place d'un outil ; portable au niveau du personnage ; ni porté ni
+    // outil), s'il vaut plus que lui. Sa valeur est la sienne seule : le bonus d'ensemble qu'il tenait alors ne compte
+    // pas. vDeja : ce que vaudraient les objets comparés avec lui (aAmeliorer). Les objets les plus faibles d'abord,
+    // pour qu'un anneau du sac aille au plus faible des deux, une seule fois.
+    const sac = Array.isArray(p.sac) ? p.sac : [];
+    if (sac.length && res.length) {
+      const portes = new Set(p.equipement.map((o) => o.id).filter((id) => id != null));
+      const doigts = ['leftFinger', 'rightFinger'];
+      const place = (a, b) => a === b || (doigts.includes(a) && doigts.includes(b));
+      const pris = new Set();
+      for (const r of res.slice().sort((a, b) => a.ratio - b.ratio)) {
+        const o = porte.get(r.emplacement);
+        let meilleur = null;
+        for (const x of sac) {
+          const k = x && x.objet;
+          if (!k || k.id == null || portes.has(k.id) || pris.has(k.id) || estOutil(k) || garde(k) || !place(k.emplacement, r.emplacement)) continue;
+          if (k.niveauRequis != null && k.niveauRequis > (p.niveau || 60)) continue;
+          if (r.emplacement === 'weapon' && !estOutil(o) && deuxMains(k) !== deuxMains(o)) continue;
+          const v = valeurSeule(k, p, w, choix);
+          if (!meilleur || v > meilleur.v) meilleur = { x, v };
+        }
+        if (!meilleur || !(meilleur.v > val(o))) continue;
+        const k = meilleur.x.objet;
+        const reste = r.retires.reduce((s, y) => s + (y === o ? 0 : val(y)), 0);
+        pris.add(k.id);
+        r.vDeja = meilleur.v + reste;
+        r.dejaMieux = { id: k.id, nom: k.nom, icone: k.icone || null, qualite: k.qualite || null, vu: meilleur.x.dernier || null,
+          ratio: r.vDeja / r.candidats.reduce((s, c) => s + c.valeur, 0) };
       }
     }
     return res;
@@ -1166,7 +1205,7 @@
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION,
+    choixBis, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, etatReputation,
     poidsJcj, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,

@@ -237,6 +237,19 @@
   }
 
   // ------------------------------------------------------------ affichage
+  // Fiche lue un outil en main (canne à pêche) : le serveur (sac.js, remplacerOutil) a rendu au personnage la dernière
+  // arme qu'on lui a vu porter (armesDuSac), ou n'en connaît aucune (outil seul).
+  function noteOutil(p) {
+    if (!p.outil) return '';
+    const quoi = esc((p.outil.sousType || 'outil').toLowerCase());
+    const a = p.armesDuSac;
+    if (!a) return `<p class="sous outil">Fiche lue ${quoi} en main : aucune autre arme connue.</p>`;
+    const quand = a.vu ? `, ${a.gauche ? 'portés' : 'porté'} le ${new Date(a.vu).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })}` : '';
+    const phrase = `Fiche lue ${quoi} en main : combat avec ${esc(a.nom)}${a.gauche ? ` et ${esc(a.gauche)}` : ''}${quand}`;
+    // « 5 déc. » finit déjà par un point
+    return `<p class="sous outil">${phrase}${phrase.endsWith('.') ? '' : '.'}</p>`;
+  }
+
   function afficherHeros() {
     const p = moi;
     const score = res.scores[p.cle];
@@ -250,6 +263,7 @@
       <div style="min-width:0">
         <h2>${esc(p.nom)}</h2>
         <p class="sous">${esc(p.race || '')} ${esc(nomClasse(p))} · ${esc(specNom(p))} · niveau ${p.niveau}${p.ilvl ? ` · ilvl ${p.ilvl}` : ''}${p.guilde ? ` · ${esc(p.guilde)}` : ''}</p>
+        ${noteOutil(p)}
       </div>
       <div class="chiffres">
         <div class="chiffre"><b>${score == null ? '…' : pc(score)}</b><span>victoires${res.paliers.length ? ' · équipement porté' : ` contre les ${res.types.length} spés`}</span></div>

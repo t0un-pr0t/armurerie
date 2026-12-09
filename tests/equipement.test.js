@@ -681,3 +681,75 @@ test('bonus d\'ensemble : dans la valeur de chaque pièce qui le tient, une fois
   // Adéquation : objets seuls, plus le bonus une fois, et non sur chacune des deux pièces
   assert.strictEqual(E.adequation(p2, choix), (int(5) + int(12) + int(10)) / 24);
 });
+
+test('sac : l\'objet déjà porté qui vaut plus que l\'objet signalé, et seules les propositions qui font mieux que lui', () => {
+  const p = { classe: 'druide', spec: 'equilibre', niveau: 40, faction: 'Alliance', equipement: [
+    { emplacement: 'head', id: 1, nom: 'Casque usé', type: 'HEAD', stats: { INTELLECT: 2 } },
+    { emplacement: 'foot', id: 2, nom: 'Bottes usées', type: 'FEET', stats: { INTELLECT: 2 } },
+    { emplacement: 'leftFinger', id: 3, nom: 'Anneau terne', type: 'FINGER', stats: { INTELLECT: 1 } },
+    { emplacement: 'rightFinger', id: 4, nom: 'Anneau fêlé', type: 'FINGER', stats: { INTELLECT: 2 } },
+  ] };
+  const w = E.poids(p);
+  const int = (n) => E.valeurObjet({ stats: { INTELLECT: n } }, p, w);
+  const offre = (id, nom, type, n) => ({ objet: { id, nom, type, stats: { INTELLECT: n } }, valeur: int(n), source: 'Quête' });
+  const choix = { tranche: 40, accessible: { head: offre(10, 'Casque neuf', 'HEAD', 12), foot: offre(11, 'Bottes neuves', 'FEET', 12),
+    leftFinger: offre(12, 'Anneau neuf', 'FINGER', 12), rightFinger: offre(13, 'Anneau poli', 'FINGER', 10) } };
+  const vu = '2026-12-05T18:00:00.000Z';
+  const sac = (...objets) => objets.map((objet) => ({ objet, premier: vu, dernier: vu }));
+  const objet = (emplacement, id, nom, type, n, extra = {}) => ({ emplacement, id, nom, type, stats: { INTELLECT: n }, ...extra });
+  const par = (q, c = choix) => Object.fromEntries(E.aAmeliorer(q, c).map((a) => [a.emplacement, a]));
+
+  // Sans sac : les quatre objets signalés, sans « déjà mieux »
+  const sans = par(p);
+  assert.deepStrictEqual(Object.keys(sans).sort(), ['foot', 'head', 'leftFinger', 'rightFinger']);
+  assert.ok(Object.values(sans).every((a) => !('dejaMieux' in a) && !('vDeja' in a)));
+
+  const a = par({ ...p, sac: sac(objet('head', 20, 'Casque gardé', 'HEAD', 8, { qualite: 'UNCOMMON', icone: 'casque.jpg' }),
+    objet('foot', 21, 'Bottes gardées', 'FEET', 15), objet('rightFinger', 22, 'Anneau gardé', 'FINGER', 6)) });
+  // Le casque gardé vaut plus que le porté, moins que le casque accessible, toujours proposé
+  assert.deepStrictEqual(a.head.dejaMieux, { id: 20, nom: 'Casque gardé', icone: 'casque.jpg', qualite: 'UNCOMMON', vu, ratio: a.head.dejaMieux.ratio });
+  assert.ok(pres(a.head.dejaMieux.ratio, int(8) / int(12)));
+  assert.deepStrictEqual(a.head.propose.map((x) => x.id), [10]);
+  assert.ok(!('vDeja' in a.head));
+  // Les bottes gardées valent plus que les bottes accessibles : plus rien à proposer, elles sont à remettre
+  assert.ok(pres(a.foot.dejaMieux.ratio, int(15) / int(12)));
+  assert.deepStrictEqual(a.foot.propose, []);
+  // Un anneau du sac va à l'un ou l'autre doigt, une seule fois : à la place du plus faible des deux
+  assert.strictEqual(a.leftFinger.dejaMieux.nom, 'Anneau gardé');
+  assert.ok(!('dejaMieux' in a.rightFinger));
+
+  // Ignorés : un objet porté (même lu à l'autre doigt), un autre emplacement, trop haut pour le niveau, pas mieux
+  const b = par({ ...p, sac: sac(objet('leftFinger', 4, 'Anneau fêlé', 'FINGER', 30), objet('hand', 30, 'Gants', 'HAND', 30),
+    objet('head', 31, 'Casque de niveau 45', 'HEAD', 30, { niveauRequis: 45 }), objet('foot', 32, 'Sabots', 'FEET', 2)) });
+  assert.ok(Object.values(b).every((x) => !('dejaMieux' in x)));
+
+  // Armes : même forme que l'arme portée, sauf à la place d'une canne à pêche ; jamais un outil
+  const arme = (id, nom, type, n, extra = {}) => objet('weapon', id, nom, type, n, { arme: { min: 10, max: 20, vitesse: 3, dps: 5 }, ...extra });
+  const ca = { tranche: 40, accessible: { weapon: offre(50, 'Bâton neuf', 'TWOHWEAPON', 24) } };
+  const armes = sac(arme(41, 'Masse gardée', 'WEAPON', 20), arme(42, 'Canne gardée', 'TWOHWEAPON', 40, { sousType: 'Canne à pêche' }),
+    arme(43, 'Bâton gardé', 'TWOHWEAPON', 10));
+  assert.strictEqual(par({ ...p, equipement: [arme(40, 'Bâton usé', 'TWOHWEAPON', 4)], sac: armes }, ca).weapon.dejaMieux.nom, 'Bâton gardé');
+  const canne = par({ ...p, equipement: [arme(44, 'Canne à pêche', 'TWOHWEAPON', 0, { sousType: 'Canne à pêche', outil: true })], sac: armes }, ca);
+  assert.strictEqual(canne.weapon.dejaMieux.nom, 'Masse gardée');
+  assert.deepStrictEqual(canne.weapon.propose.map((x) => x.id), [50]);
+  assert.deepStrictEqual([E.estOutil({ outil: true }), E.estOutil({ sousType: 'Fishing Pole' }), E.estOutil({ sousType: 'Bâton' }), E.estOutil(null)],
+    [true, true, false, false]);
+
+  // Réputation à monter : ce qui s'achète en attendant n'est dit que s'il fait mieux que l'objet du sac
+  const objets = { 7: { id: 7, nom: 'Casque 7', type: 'HEAD', niveauRequis: 10, stats: { STRENGTH: 17 } },
+    9: { id: 9, nom: 'Casque 9', type: 'HEAD', niveauRequis: 10, stats: { STRENGTH: 10 } } };
+  const lignes = [{ slot: 'head', a: { id: 7, source: 'Ravenholdt Honored, vendor in Alterac Mountains' } },
+    { slot: 'head', a: { id: 9, source: 'Quest: The Defias Brotherhood' } }];
+  const d = { specs: { armes: { tranches: Object.fromEntries(E.TRANCHES.map((t) => [t, t === 60 ? lignes : []])), montee: {} } }, objets };
+  const guerrier = { classe: 'guerrier', spec: 'armes', niveau: 60, faction: 'Alliance', equipement: [{ emplacement: 'head', id: 1, nom: 'Bandeau', type: 'HEAD', stats: {} }],
+    reputations: [{ id: 'the-league-of-arathor', nom: "La Ligue d'Arathor", groupe: null, standing: null, rang: 'HONORED', valeur: 100, max: 12000 }] };
+  const tete = (force) => {
+    const q = { ...guerrier, sac: force ? sac({ emplacement: 'head', id: 5, nom: 'Heaume gardé', type: 'HEAD', stats: { STRENGTH: force } }) : [] };
+    return E.aAmeliorer(q, E.choixBis(q, d))[0];
+  };
+  assert.deepStrictEqual([tete(0).propose.map((x) => x.id), tete(0).enAttendant.map((x) => x.id)], [[7], [9]]);
+  const t12 = tete(12);
+  assert.deepStrictEqual([t12.dejaMieux.nom, t12.propose.map((x) => x.id), 'enAttendant' in t12], ['Heaume gardé', [7], false]);
+  const t20 = tete(20);
+  assert.deepStrictEqual([t20.propose, 'enAttendant' in t20], [[], false]);
+});

@@ -10,6 +10,7 @@ const Equipement = require('./public/simulateur/js/equipement.js');
 const Hv = require('./hv.js');
 const Journal = require('./journal.js');
 const Sauvegarde = require('./sauvegarde.js');
+const Sac = require('./sac.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -49,6 +50,13 @@ const enregistrer = (nom) => writeJson(path.join(DATA_DIR, INSTANCES[nom]), list
 let cache = readJson(CACHE_FILE, {});     // key -> { status, error, fetchedAt, profile }
 // Journal d'activité (journal.js) : ce qui change d'une lecture de fiche à la suivante, commun aux instances
 const journal = Journal.creerJournal({ fichier: path.join(DATA_DIR, 'journal.json'), readJson, writeJson });
+// Objets déjà portés par chaque personnage (sac.js), pour le « ! » des cartes et l'arme qui remplace une canne à pêche.
+// Les fiches du cache y entrent dès le démarrage : l'équipement d'avant la prochaine lecture n'est pas perdu.
+const sac = Sac.creerSac({ fichier: path.join(DATA_DIR, 'sac.json'), readJson, writeJson });
+for (const [key, e] of Object.entries(cache)) {
+  try { if (e?.combattant) sac.noter(key, e.combattant.equipement, e.profile?.armoryUpdatedAt || e.combattant.majArmurerie); }
+  catch (err) { console.error(`Sac : ${key} (${err.message})`); }
+}
 // Copie quotidienne des données dans SAUVEGARDE_DIR (sauvegarde.js) ; rien sans ce dossier
 const sauvegarde = Sauvegarde.creerSauvegarde({ source: DATA_DIR, dossier: process.env.SAUVEGARDE_DIR || null });
 
@@ -262,7 +270,10 @@ async function refreshOne(c) {
     profile.vhSuivi = Journal.suivreVh(prev.profile?.vhSuivi, profile.honorableKills);
     // Le journal ne fait jamais échouer une lecture
     try { journal.noter(key, prev.profile, profile); } catch (e) { console.error(`Journal : ${key} (${e.message})`); }
-    cache[key] = { status: 'ok', fetchedAt: new Date().toISOString(), profile, combattant: combattantDe(c, raw) };
+    const combattant = combattantDe(c, raw);
+    // Le sac non plus (avant de remplacer l'entrée : le « ! » de la nouvelle entrée le lit)
+    try { if (combattant) sac.noter(key, combattant.equipement, profile.armoryUpdatedAt); } catch (e) { console.error(`Sac : ${key} (${e.message})`); }
+    cache[key] = { status: 'ok', fetchedAt: new Date().toISOString(), profile, combattant };
   } catch (e) {
     cache[key] = {
       ...prev,
@@ -340,8 +351,9 @@ function ameliorationsDe(entree) {
   if (!memoAmeliorations.has(entree)) {
     let r = null;
     try {
-      // Réputations de la fiche : Révéré et Exalté seulement si atteints, points restants pour les autres
-      r = Equipement.ameliorationsParSpec({ ...p, reputations: entree.profile?.reputations }, donneesBis(p.classe));
+      // Réputations de la fiche : Révéré et Exalté seulement si atteints, points restants pour les autres ; sac : les
+      // objets déjà portés (« Vous avez déjà mieux »). Le mémo tient : une lecture note le sac puis remplace l'entrée.
+      r = Equipement.ameliorationsParSpec({ ...p, reputations: entree.profile?.reputations, sac: sac.objets(p.cle) }, donneesBis(p.classe));
     } catch (e) { console.error(`Améliorations : ${p.cle} (${e.message})`); }
     memoAmeliorations.set(entree, r);
   }
@@ -383,11 +395,13 @@ function factionDe(nom) {
 }
 const majHv = () => suiviHv.cycle(Object.keys(INSTANCES).map((n) => [n, factionDe(n)]));
 
-// Les personnages d'une instance au format du simulateur générique.
+// Les personnages d'une instance au format du simulateur générique. Lu canne à pêche en main, un personnage se bat
+// avec la dernière arme qu'on lui a vu porter (Sac.remplacerOutil : armesDuSac, ou outil sans arme connue).
 function combattants(nom) {
   return {
     capture: lastFullRefresh[nom] || null,
-    personnages: listes[nom].map((c) => cache[keyOf(c)]?.combattant).filter(Boolean),
+    personnages: listes[nom].map((c) => cache[keyOf(c)]?.combattant).filter(Boolean)
+      .map((p) => Sac.remplacerOutil(p, sac.objets(p.cle))),
   };
 }
 

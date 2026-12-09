@@ -220,6 +220,11 @@ function card(c) {
     return `<li><a class="${esc(x.qualite)}" href="${wowhead(x.id)}" target="_blank" rel="noopener">${x.icone
       ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${esc(quoi)}</small>` : ''}${reputation(x.reputation)}${pieceEnsemble(x.pieceEnsemble)}</li>`;
   };
+  // Objet déjà porté (sac.js) qui vaut plus que l'objet signalé : sa valeur sur la même échelle, et la date de la
+  // dernière fiche où il était porté. seul : rien d'accessible ne fait mieux que lui, il est à remettre.
+  const jourMois = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+  const dejaMieux = (d, seul) => (d ? `<p class="attente">Vous avez déjà mieux${seul ? ', à remettre' : ''} (s'il est encore dans vos sacs) :</p>
+        <ul>${propose({ ...d, source: [`vaut ${Math.round(d.ratio * 100)}\u202f%`, d.vu ? `porté le ${jourMois(d.vu)}` : ''].filter(Boolean).join(' · ') })}</ul>` : '');
   // Objet signalé qui tient un bonus d'ensemble : ce que le remplacer éteint ; les effets chiffrés sont dans le taux
   const ensemblePerdu = (e, taux) => (e ? `<p class="ensemble-perdu"><span aria-hidden="true">⚠</span> Le remplacer ramène
           <b>${esc(e.nom)}</b> à ${e.a}/${e.total} et désactive : ${e.perdus.map((x) => `${esc(x.texte)}${x.compte ? ` (compté dans les ${taux})` : ''}`).join(' ; ')}.</p>` : '');
@@ -236,11 +241,12 @@ function card(c) {
         aria-label="${esc(`Amélioration possible : ${g.slotName}`)}">!</button>
       <div class="bulle-objet" id="${id}">
         <div class="label">Amélioration possible · ${esc(g.slotName)}</div>
-        <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} ${pourSpe} :</p>
-        <ul>${a.propose.map(propose).join('')}</ul>
+        <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} ${pourSpe}${a.propose.length ? ' :' : '.'}</p>
+        ${a.propose.length ? `<ul>${a.propose.map(propose).join('')}</ul>` : ''}
         ${ensemblePerdu(a.ensemble, taux)}
         ${a.enAttendant?.length ? `<p class="attente">En attendant, sans réputation à monter :</p>
         <ul>${a.enAttendant.map(propose).join('')}</ul>` : ''}
+        ${dejaMieux(a.dejaMieux, !a.propose.length)}
         <p class="note">Avec les donjons${a.tranche < 60 ? ` de la tranche ${a.tranche - 9}-${a.tranche}` : ''}, sans raid ;
           réputations Révéré et Exalté seulement si déjà atteintes.</p></div></span>`;
   }).join('');

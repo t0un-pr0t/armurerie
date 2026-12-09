@@ -108,6 +108,10 @@ function ensembleDe(set) {
     pieces: items.map((x) => x.item?.id).filter(Boolean), effets };
 }
 
+// Arme qui est un outil de métier (canne à pêche) : elle demande un métier pour être tenue, ou c'en est le sous-type.
+// Les autres objets qui demandent un métier (lunettes d'ingénieur…) restent de l'équipement.
+const outil = (o) => !!o.weapon && (!!o.requirements?.skill?.profession || /^(canne à pêche|fishing pole)$/i.test(o.item_subclass?.name || ''));
+
 function equipement(gear) {
   return Object.entries(gear || {}).map(([cle, o]) => {
     const emplacement = cleEmplacement(cle);
@@ -125,6 +129,7 @@ function equipement(gear) {
       icone: o.media?.content?.assets?.find((a) => a.key === 'icon')?.value || null,
       pct: pourcentages((o.spells || []).map((x) => x.description)),
       ...(o.set ? { ensemble: ensembleDe(o.set) } : {}),
+      ...(outil(o) ? { outil: true } : {}),
     };
   });
 }
