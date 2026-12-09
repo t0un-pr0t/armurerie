@@ -211,12 +211,18 @@ function card(c) {
     const ou = r.connue ? `${esc(r.actuelNom)} ${nombre(r.valeur)}/${nombre(r.max)}` : 'pas encore rencontrée';
     return `<small class="rep">${esc(r.faction)} · ${esc(r.requisNom)} requis · ${ou}, encore ${nombre(r.manque)} points</small>`;
   };
+  // Objet proposé qui est une pièce d'un ensemble porté : le bonus qu'il ajouterait (pas compté dans les taux)
+  const pieceEnsemble = (e) => (e ? `<small class="ensemble">Pièce de l'ensemble ${esc(e.nom)} : ${e.a}/${e.total}${
+    e.gagne.length ? ` → ${esc(e.gagne.join(' ; '))}` : ''}</small>` : '');
   const propose = (x) => {
     const quoi = [x.source.replace(/\s*Classic\s*$/, ''), x.niveauRequis ? `niveau ${x.niveauRequis}` : '',
       x.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
     return `<li><a class="${esc(x.qualite)}" href="${wowhead(x.id)}" target="_blank" rel="noopener">${x.icone
-      ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${esc(quoi)}</small>` : ''}${reputation(x.reputation)}</li>`;
+      ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${esc(quoi)}</small>` : ''}${reputation(x.reputation)}${pieceEnsemble(x.pieceEnsemble)}</li>`;
   };
+  // Objet signalé qui tient un bonus d'ensemble : ce que le remplacer éteint ; les effets chiffrés sont dans le taux
+  const ensemblePerdu = (e, taux) => (e ? `<p class="ensemble-perdu"><span aria-hidden="true">⚠</span> Le remplacer ramène
+          <b>${esc(e.nom)}</b> à ${e.a}/${e.total} et désactive : ${e.perdus.map((x) => `${esc(x.texte)}${x.compte ? ` (compté dans les ${taux})` : ''}`).join(' ; ')}.</p>` : '');
   const gear = p.gear.map((g) => {
     const icone = (attr) => `<a class="icone ${esc(g.quality)}" style="background-image:url('${esc(g.icon)}')"
       href="${wowhead(g.id)}" target="_blank" rel="noopener" ${attr}></a>`;
@@ -232,10 +238,31 @@ function card(c) {
         <div class="label">Amélioration possible · ${esc(g.slotName)}</div>
         <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} ${pourSpe} :</p>
         <ul>${a.propose.map(propose).join('')}</ul>
+        ${ensemblePerdu(a.ensemble, taux)}
         ${a.enAttendant?.length ? `<p class="attente">En attendant, sans réputation à monter :</p>
         <ul>${a.enAttendant.map(propose).join('')}</ul>` : ''}
         <p class="note">Avec les donjons${a.tranche < 60 ? ` de la tranche ${a.tranche - 9}-${a.tranche}` : ''}, sans raid ;
           réputations Révéré et Exalté seulement si déjà atteintes.</p></div></span>`;
+  }).join('');
+  // Ensembles portés, sous l'équipement : une pastille par ensemble (pièces portées) ; un clic ouvre, comme le « ! »,
+  // la bulle de ses bonus tels que l'armurerie les écrit (server.js, simplify), cochés quand ils sont actifs. Le bonus
+  // du palier atteint, s'il est chiffré, compte dans la valeur de chaque pièce : en retirer une l'éteindrait.
+  const ensembles = (p.ensembles || []).map((e) => {
+    const slot = `ensemble-${e.id ?? e.nom}`;
+    const id = `ensemble-${c.key}-${e.id ?? e.nom}`.replace(/[^\w-]/g, '-');
+    const ouvert = ouverte?.cle === c.key && ouverte.slot === slot;
+    const actifs = e.effets.filter((x) => x.actif).length;
+    const tenu = e.effets.find((x) => x.actif && x.n === e.portes && x.compte);
+    const bonus = e.effets.map((x) => `<li${x.actif ? ' class="actif"' : ''}><b>${x.actif
+      ? '<span aria-hidden="true">✓ </span>' : ''}${x.n} pièces</b>${x.actif ? '<span class="lecteur"> (actif)</span>' : ''} : ${esc(x.texte)}</li>`).join('');
+    return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip ensemble${actifs ? ' actif' : ''}"
+        data-act="ameliorer" data-key="${esc(c.key)}" data-slot="${esc(slot)}" aria-expanded="${ouvert}" aria-controls="${id}"
+        aria-label="${esc(`Ensemble ${e.nom}, ${e.portes} pièce${e.portes > 1 ? 's' : ''} sur ${e.total}, ${actifs || 'aucun'} bonus actif${actifs > 1 ? 's' : ''} : voir ses bonus`)}">${
+        e.icone ? `<img src="${esc(e.icone)}" alt="">` : ''}${esc(e.nom)} ${e.portes}/${e.total}</button>
+      <div class="bulle-objet" id="${id}">
+        <div class="label">Ensemble · ${esc(e.nom)} · ${e.portes}/${e.total}</div>
+        <ul class="bonus">${bonus}</ul>
+        ${tenu ? `<p class="note">Le bonus à ${tenu.n} pièces compte dans la valeur de chacune (« ! ») : en remplacer une l'éteindrait.</p>` : ''}</div></span>`;
   }).join('');
   const instances = (p.instances || []).map((i) => {
     const d = i.difficulties[0] || {};
@@ -275,6 +302,7 @@ function card(c) {
       </div>
       ${profs ? `<div class="chips metiers">${profs}</div>` : ''}
       ${gear ? `${choixSpes}<div class="gear">${gear}</div>` : ''}
+      ${ensembles ? `<div class="chips ensembles" role="group" aria-label="Ensembles portés">${ensembles}</div>` : ''}
       ${instances ? `<div><div class="label">Donjons et raids</div><ul class="instances">${instances}</ul></div>` : ''}
     </div>
     ${stale}${foot(sim)}`;

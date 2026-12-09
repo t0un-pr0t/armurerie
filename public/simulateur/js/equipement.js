@@ -741,14 +741,44 @@
     return q;
   }
 
+  // Bonus d'ensemble d'une pièce portée (o.ensemble, combattant.js) : les effets actifs qui demandent exactement le
+  // nombre de pièces portées, ceux qui s'éteignent si on la retire. À 3/8, le bonus à 3 pièces (celui à 2 reste) ;
+  // à 1/5, aucun. valeurEnsemble : leur valeur pour la spé, effets chiffrés seulement (stats, armure, pourcentages).
+  const effetsEnJeu = (e) => (e && Array.isArray(e.effets) ? e.effets.filter((x) => x.actif && x.n === e.portes) : []);
+  const idEnsemble = (e) => e.id ?? e.nom;
+  // Valeur d'effets d'ensemble chiffrés, comme un objet qui aurait leurs stats
+  function valeurEffets(effets, p, w) {
+    const chiffres = effets.filter((x) => x.stats);
+    if (!chiffres.length) return 0;
+    const pseudo = { stats: {}, armure: 0, pct: {} };
+    for (const x of chiffres) {
+      for (const [k, v] of Object.entries(x.stats)) pseudo.stats[k] = (pseudo.stats[k] || 0) + v;
+      for (const [k, v] of Object.entries(x.pct || {})) pseudo.pct[k] = (pseudo.pct[k] || 0) + v;
+      pseudo.armure += x.armure || 0;
+    }
+    return valeurObjet(pseudo, p, w);
+  }
+  const valeurEnsemble = (o, p, w = poids(p)) => valeurEffets(effetsEnJeu(o && o.ensemble), p, w);
+  // Tous les bonus actifs de l'équipement porté, chaque ensemble une fois : pour les totaux (adequation, analyserBis),
+  // où le bonus compté sur chacune de ses pièces le serait plusieurs fois
+  function valeurEnsembles(equipement, p, w) {
+    const vus = new Map();
+    for (const o of equipement || []) if (o && o.ensemble && Array.isArray(o.ensemble.effets)) vus.set(idEnsemble(o.ensemble), o.ensemble);
+    let v = 0;
+    for (const e of vus.values()) v += valeurEffets(e.effets.filter((x) => x.actif), p, w);
+    return v;
+  }
+
   // Valeur d'un objet porté pour la spé. L'armurerie omet parfois un effet « Équipé » (les soins et dégâts des sorts
   // de la Main de la droiture) que donne la fiche Wowhead des listes : on garde la meilleure des deux lectures, un
-  // suffixe aléatoire (« de l'aigle »…) n'étant, lui, que dans celle de l'armurerie.
-  function valeurPortee(o, p, w, choix) {
+  // suffixe aléatoire (« de l'aigle »…) n'étant, lui, que dans celle de l'armurerie. valeurPortee y ajoute le bonus
+  // d'ensemble que l'objet tient : c'est ce que vaut le garder, face à l'objet qui le remplacerait.
+  function valeurSeule(o, p, w, choix) {
     if (!o) return 0;
     const connu = choix && choix.connus && o.id != null ? choix.connus[o.id] : null;
     return Math.max(valeurObjet(o, p, w), connu ? valeurObjet(connu, p, w) : 0);
   }
+  const valeurPortee = (o, p, w, choix) => (o ? valeurSeule(o, p, w, choix) + valeurEnsemble(o, p, w) : 0);
 
   // Objet par objet : l'objet porté comparé au pré-BiS et au BiS de son emplacement (valeur pour la spé)
   function analyserBis(p, choix) {
@@ -757,12 +787,12 @@
     const porte = new Map(p.equipement.map((o) => [o.emplacement, o]));
     const lignes = choix.lignes.map((l) => {
       const o = porte.get(l.emplacement) || null;
-      const v = valeurPortee(o, p, w, choix);
+      const v = valeurPortee(o, p, w, choix), seule = valeurSeule(o, p, w, choix);
       const vp = l.pre ? l.pre.valeur : 0, vb = l.bis ? l.bis.valeur : 0;
       const garde = GARDES.includes((l.bis || l.pre || {}).objet?.type) || /Trinket/.test(l.emplacement);
       const dps = (x) => (x && x.objet.arme ? x.objet.arme.dps : null);
       return {
-        ...l, objet: o, valeur: v, garde,
+        ...l, objet: o, valeur: v, seule, garde,
         ilvl: o ? niveauObjet(o, p.niveau) : null,
         horsDonjon: vp > 0 ? Math.min(1.5, v / vp) : null, donjon: vb > 0 ? Math.min(1.5, v / vb) : null,
         manque: garde ? 0 : Math.max(0, vp - v), manqueDonjon: garde ? 0 : Math.max(0, vb - v),
@@ -774,7 +804,7 @@
     const comptees = lignes.filter((l) => !l.garde);
     const somme = (f) => comptees.reduce((s, l) => s + f(l), 0);
     const vp = somme((l) => (l.pre ? l.pre.valeur : 0)), vb = somme((l) => (l.bis ? l.bis.valeur : 0));
-    const v = somme((l) => (l.pre || l.bis ? l.valeur : 0));
+    const v = somme((l) => (l.pre || l.bis ? l.seule : 0)) + valeurEnsembles(p.equipement, p, w);
     return { lignes, horsDonjon: vp ? v / vp : null, donjon: vb ? v / vb : null, reel: true, choix };
   }
 
@@ -787,23 +817,51 @@
   // Avec les réputations de la fiche, chaque objet proposé dit où en est sa réputation (`reputation`) ; quand l'un
   // d'eux en demande une pas encore atteinte, `enAttendant` propose le meilleur objet sans réputation à monter, s'il
   // passe le même seuil.
+  // Ensembles : l'objet signalé qui tient un bonus d'ensemble (compté dans sa valeur, valeurPortee) dit ce que le
+  // remplacer éteint (`ensemble`) ; un objet proposé qui est une pièce d'un ensemble porté dit le bonus qu'il ajoute
+  // (`pieceEnsemble`), sans qu'il entre dans sa valeur.
   const SEUIL_AMELIORATION = 0.8;
   const memeObjet = (o, x) => (o.id != null && o.id === x.id) || (!!o.nom && o.nom === x.nom);
   function aAmeliorer(p, choix, seuil = SEUIL_AMELIORATION) {
     if (!Array.isArray(p.equipement) || !choix) return [];
     const reputations = Array.isArray(p.reputations) ? p.reputations : null;
-    const objet = (c) => ({
-      id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
-      niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', classic: !!c.classic,
-      reputation: etatReputation(reputations, c.reputation),
-    });
+    const ensembles = new Map(p.equipement.filter((o) => o.ensemble && Array.isArray(o.ensemble.pieces))
+      .map((o) => [idEnsemble(o.ensemble), o.ensemble]));
+    // Pièces de l'ensemble e parmi les objets retirés
+    const retiresDe = (e, retires) => retires.filter((o) => o.ensemble && idEnsemble(o.ensemble) === idEnsemble(e)).length;
+    const pieceEnsemble = (c, retires) => {
+      const e = c.objet.id == null ? null : [...ensembles.values()].find((x) => x.pieces.includes(c.objet.id));
+      const a = e ? e.portes + 1 - retiresDe(e, retires) : 0;
+      if (!e || a <= e.portes) return null;
+      return { nom: e.nom, de: e.portes, a, total: e.total, gagne: e.effets.filter((x) => x.n === a).map((x) => x.texte) };
+    };
+    const objet = (retires) => (c) => {
+      const piece = pieceEnsemble(c, retires);
+      return {
+        id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
+        niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', classic: !!c.classic,
+        reputation: etatReputation(reputations, c.reputation), ...(piece ? { pieceEnsemble: piece } : {}),
+      };
+    };
+    // Ce que retirer ces objets éteint : les effets actifs entre les pièces qui restent et celles portées. compte : effet
+    // chiffré, déjà dans la valeur de l'objet porté.
+    const perte = (retires) => {
+      for (const e of ensembles.values()) {
+        const k = retiresDe(e, retires);
+        const perdus = k ? e.effets.filter((x) => x.actif && x.n > e.portes - k && x.n <= e.portes) : [];
+        if (perdus.length) return { nom: e.nom, de: e.portes, a: e.portes - k, total: e.total, perdus: perdus.map((x) => ({ texte: x.texte, compte: !!x.stats })) };
+      }
+      return null;
+    };
     const aMonter = (c) => { const r = etatReputation(reputations, c.reputation); return !!r && !r.atteinte; };
     const immediats = reputations && choix.immediat
       ? new Map(evaluer(p, choix, 'immediat', seuil).map((x) => [x.emplacement, x])) : new Map();
-    return evaluer(p, choix, 'accessible', seuil).map(({ candidats, ...x }) => {
-      const r = { ...x, propose: candidats.map(objet) };
+    return evaluer(p, choix, 'accessible', seuil).map(({ candidats, retires, ...x }) => {
+      const r = { ...x, propose: candidats.map(objet(retires)) };
       const i = candidats.some(aMonter) ? immediats.get(x.emplacement) : null;
-      if (i) r.enAttendant = i.candidats.map(objet);
+      if (i) r.enAttendant = i.candidats.map(objet(retires));
+      const e = perte(retires);
+      if (e) r.ensemble = e;
       return r;
     });
   }
@@ -820,7 +878,7 @@
       if (!(vp > 0)) return;
       const ratio = portes.reduce((s, o) => s + val(o), 0) / vp;
       if (ratio > seuil) return;
-      res.push({ emplacement: emp, objet: porte.get(emp).nom, ratio, tranche: choix.tranche, candidats });
+      res.push({ emplacement: emp, objet: porte.get(emp).nom, ratio, tranche: choix.tranche, candidats, retires: portes });
     };
     for (const emp of ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hand', 'waist', 'leg', 'foot', 'ranged']) {
       const o = porte.get(emp), c = acc[emp];
@@ -934,7 +992,7 @@
   // À quel point l'équipement porté convient à la spé : sa valeur pour elle rapportée à celle des meilleurs objets
   // accessibles (choix.accessible), de 0 à 1 et un peu plus. Bijoux et reliques à part ; armes comptées ensemble (une
   // arme à deux mains contre une arme et une main gauche) ; chaque emplacement plafonné à 1,5 fois l'accessible, pour
-  // qu'une pièce exceptionnelle ne masque pas le reste.
+  // qu'une pièce exceptionnelle ne masque pas le reste. Les bonus d'ensemble actifs s'ajoutent une fois chacun.
   function adequation(p, choix) {
     if (!Array.isArray(p.equipement) || !choix) return null;
     const w = poids(p);
@@ -946,7 +1004,7 @@
       const va = candidats.reduce((s, c) => s + c.valeur, 0);
       if (!(va > 0)) return;
       total += va;
-      v += Math.min(1.5 * va, portes.reduce((s, o) => s + valeurPortee(o, p, w, choix), 0));
+      v += Math.min(1.5 * va, portes.reduce((s, o) => s + valeurSeule(o, p, w, choix), 0));
     };
     for (const emp of ORDRE) {
       if (emp === 'weapon' || emp === 'offHand') continue;
@@ -955,6 +1013,7 @@
     }
     ajouter(['weapon', 'offHand'].map((e) => porte.get(e)).filter((o) => o && !garde(o)),
       [acc.weapon, acc.offHand].filter((c) => c && !garde(c.objet)));
+    v += valeurEnsembles(p.equipement, p, w);
     return total > 0 ? v / total : null;
   }
 
@@ -1107,7 +1166,7 @@
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, profilObjets, analyserBis, valeurObjet, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION,
+    choixBis, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, etatReputation,
     poidsJcj, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,

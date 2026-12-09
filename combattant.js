@@ -69,6 +69,45 @@ function pourcentages(descriptions) {
 // Emplacements : clés de l'armurerie, sauf la main gauche (« offhand »), écrite « offHand » comme dans le simulateur
 const cleEmplacement = (k) => (k === 'offhand' ? 'offHand' : k);
 
+// Effet d'ensemble : « (2) Ensemble : +10 en Intelligence. », écrit « Complet : +10 en Intelligence. » une fois actif.
+// Ce qui se chiffre est rendu dans les grandeurs des objets (stats Blizzard, armure, pourcentages) ; résistances,
+// effets conditionnels (« contre les morts-vivants ») et déclenchés ne sont pas évalués : stats null, texte seul.
+const CARACS = { intelligence: 'INTELLECT', force: 'STRENGTH', agilite: 'AGILITY', endurance: 'STAMINA', esprit: 'SPIRIT' };
+const MOTIFS_ENSEMBLE = [
+  [/^\+(\d+) (?:en|a l|a la|au|de) (intelligence|force|agilite|endurance|esprit)$/, (m) => ({ [CARACS[m[2]]]: +m[1] })],
+  [/^\+(\d+) (?:a la|de) puissance d attaque$/, (m) => ({ ATTACK_POWER: +m[1] })],
+  [/^defense augmentee de \+?(\d+)$/, (m) => ({ DEFENSE_SKILL_RATING: +m[1] })],
+  [/^augmente les degats(?: infliges)? et les soins (?:produits|prodigues) par les sorts et effets magiques de (\d+) au maximum$/,
+    (m) => ({ SPELL_POWER: +m[1] })],
+  [/^augmente les soins (?:produits|prodigues) par les sorts et effets(?: magiques)? de (\d+) au maximum$/, (m) => ({ SPELL_HEALING_DONE: +m[1] })],
+  [/^rend (\d+) points de mana toutes les 5 sec(?:ondes)?$/, (m) => ({ MANA_REGENERATION: +m[1] })],
+];
+function effetEnsemble(phrase) {
+  const texte = String(phrase || '').replace(/^\s*(?:\(\d+\)\s*Ensemble|Complet)\s*:\s*/i, '').replace(/\s*\.\s*$/, '').trim();
+  const s = sansAccent(texte);
+  for (const [motif, stats] of MOTIFS_ENSEMBLE) {
+    const m = motif.exec(s);
+    if (m) return { texte, stats: stats(m) };
+  }
+  const armure = /^\+(\d+) a l armure$/.exec(s);
+  if (armure) return { texte, stats: {}, armure: +armure[1] };
+  const pct = pourcentages([`Équipé : ${texte}`]);
+  return pct ? { texte, stats: {}, pct } : { texte, stats: null };
+}
+// Ensemble d'une pièce portée (o.set de la fiche) : pièces portées sur le total, identifiants de ses pièces, effets
+// avec le nombre de pièces qu'ils demandent. Actif : signalé par la fiche, ou assez de pièces portées.
+function ensembleDe(set) {
+  if (!set?.item_set) return null;
+  const items = set.items || [];
+  const portes = items.filter((x) => x.is_equipped).length || Number(/\((\d+)\/\d+\)\s*$/.exec(set.display_string || '')?.[1]) || 0;
+  const effets = (set.effects || []).map((e) => {
+    const n = e.required_count || 0;
+    return { n, actif: !!e.is_active || (n > 0 && n <= portes), ...effetEnsemble(e.display_string) };
+  }).sort((a, b) => a.n - b.n);
+  return { id: set.item_set.id ?? null, nom: set.item_set.name || '', portes, total: items.length,
+    pieces: items.map((x) => x.item?.id).filter(Boolean), effets };
+}
+
 function equipement(gear) {
   return Object.entries(gear || {}).map(([cle, o]) => {
     const emplacement = cleEmplacement(cle);
@@ -85,6 +124,7 @@ function equipement(gear) {
       arme: w ? { min: w.damage.min_value, max: w.damage.max_value, vitesse: w.attack_speed.value / 1000, dps: r1(w.dps.value) } : null,
       icone: o.media?.content?.assets?.find((a) => a.key === 'icon')?.value || null,
       pct: pourcentages((o.spells || []).map((x) => x.description)),
+      ...(o.set ? { ensemble: ensembleDe(o.set) } : {}),
     };
   });
 }
@@ -133,4 +173,4 @@ function convertirCombattant(entree, c) {
   };
 }
 
-module.exports = { convertirCombattant, arbreDe, equipement, pourcentages, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };
+module.exports = { convertirCombattant, arbreDe, equipement, pourcentages, effetEnsemble, ensembleDe, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };

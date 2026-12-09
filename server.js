@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { convertirCombattant, arbreDe, cleEmplacement } = require('./combattant.js');
+const { convertirCombattant, arbreDe, cleEmplacement, ensembleDe } = require('./combattant.js');
 const Equipement = require('./public/simulateur/js/equipement.js');
 const Hv = require('./hv.js');
 const Journal = require('./journal.js');
@@ -102,6 +102,16 @@ function simplify(c) {
     max: p.tiers?.[0]?.maxSkillPoints,
   });
   const stat = (e) => c.stats?.overview?.find((s) => s.enum === e)?.value?.value;
+  // Ensembles portés, une fois chacun (chaque pièce de la fiche répète son ensemble) : les pastilles sous
+  // l'équipement, à l'icône de la première pièce. compte : bonus chiffré, compté dans la valeur des pièces (« ! »).
+  const ensembles = new Map();
+  for (const it of Object.values(c.gear || {})) {
+    const e = it?.set && ensembleDe(it.set);
+    if (e && !ensembles.has(e.id ?? e.nom)) {
+      ensembles.set(e.id ?? e.nom, { id: e.id, nom: e.nom, portes: e.portes, total: e.total, icone: icon(it),
+        effets: e.effets.map(({ n, texte, actif, stats }) => ({ n, texte, actif, ...(stats ? { compte: true } : {}) })) });
+    }
+  }
   return {
     name: c.name,
     surname: c.surname,
@@ -127,6 +137,7 @@ function simplify(c) {
     honorableKills: c.pvp?.honorableKills?.value,
     pvpRank: gradeJcj(c),
     gear,
+    ensembles: [...ensembles.values()],
     armoryUpdatedAt: c.lastUpdatedTimestamp?.iso8601,
     isOutdated: c.isOutdated,
   };

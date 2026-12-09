@@ -107,6 +107,18 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     Gouffre de Ragefeu et Ruins of Lordaeron, que pour la Horde.
   - Bijoux et reliques ne sont pas évalués ; les deux anneaux sont appariés par valeur ; une arme à deux mains est
     comparée à l'ensemble une main et main gauche, et inversement.
+  - Bonus d'ensemble : une pièce compte, en plus de ses stats, le bonus qui s'éteindrait si on la retirait (celui qui
+    demande exactement le nombre de pièces portées : à 3/8, le bonus à 3 pièces ; à 1/5, aucun). Seuls les effets
+    chiffrables comptent (caractéristiques, puissance d'attaque, armure, défense, sorts, soins, mana toutes les 5 s,
+    toucher et critique) ; résistances, effets conditionnels (« contre les morts-vivants ») et déclenchés sont
+    seulement décrits (`effetEnsemble` de `combattant.js`, `Equipement.valeurEnsemble`). Les totaux (adéquation à la
+    spé, fiche comparée du simulateur) comptent chaque bonus une fois.
+    - La bulle dit ce que remplacer l'objet désactive (« ⚠ Le remplacer ramène … à 2/8 et désactive : … ») et, sous
+      un objet proposé qui est une pièce d'un ensemble porté, le bonus qu'il ajouterait (« Pièce de l'ensemble … :
+      2/5 → +10 en Intelligence »), sans le compter dans le taux.
+    - Sous l'équipement, une pastille par ensemble porté (« Habits du dévot 3/8 ») ; un clic ouvre, comme le « ! », la
+      bulle de ses bonus, cochés quand ils sont actifs, et dit lequel compte dans la valeur des pièces.
+    - La fiche écrit « (2) Ensemble : … » pour un bonus inactif, « Complet : … » pour un bonus actif.
   - Le serveur fait le calcul pour chaque spé à chaque lecture de fiche, avec les listes de `public/simulateur/data/bis`.
 - Réactualisation automatique côté serveur ; la page se met à jour toute seule chaque minute.
 - Pied de carte : « Lu il y a 5 min » est la dernière lecture par le serveur, « fiche Blizzard d'il y a 3 h » la
@@ -236,7 +248,7 @@ Fonctionnement :
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
-métiers et paliers).
+métiers et paliers, bonus d'ensemble).
 
 ## Déploiement
 

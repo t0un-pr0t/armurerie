@@ -646,3 +646,38 @@ test('jcjParChamp : la fiche d\'Ohm Let, cuir en farouche et tissu en équilibre
   assert.deepStrictEqual([baton.emplacement, baton.objet.nom, baton.requis.rang, baton.remplace, baton.reputation.manque],
     ['weapon', 'Bâton de gardien du savoir', 'REVERED', ['Canne à pêche de la famille Blump'], 21000]);
 });
+
+test('bonus d\'ensemble : dans la valeur de chaque pièce qui le tient, une fois dans les totaux, pièces proposées, bonus perdus', () => {
+  // L'Etreinte de la vipère d'Ohm Let (fiche figée), portée par un druide équilibre de niveau 40
+  const vipere = ohm.equipement.find((o) => o.emplacement === 'foot').ensemble;
+  const aPieces = (portes) => ({ ...vipere, portes, effets: vipere.effets.map((x) => ({ ...x, actif: x.n <= portes })) });
+  const bottes = (portes) => ({ emplacement: 'foot', id: 10411, nom: 'Bottes du Croc', type: 'FEET', stats: { INTELLECT: 5 }, ensemble: aPieces(portes) });
+  const choix = { tranche: 40, accessible: {
+    hand: { objet: { id: 10413, nom: 'Gants du Croc', type: 'HAND', stats: { INTELLECT: 12 } }, valeur: 12, source: 'Cavernes des Lamentations' },
+    foot: { objet: { id: 2, nom: 'Bottes neuves', type: 'FEET', stats: { INTELLECT: 12 } }, valeur: 12, source: 'Quête' },
+  } };
+  const p1 = { classe: 'druide', spec: 'equilibre', niveau: 40, faction: 'Alliance',
+    equipement: [bottes(1), { emplacement: 'hand', id: 1, nom: 'Gants usés', type: 'HAND', stats: { INTELLECT: 2 } }] };
+  const w = E.poids(p1);
+  // À 1/5, rien ne s'éteint ; à 2/5, le bonus à 2 pièces (+10 en Intelligence) compte dans la valeur de chaque pièce
+  assert.strictEqual(E.valeurEnsemble(bottes(1), p1, w), 0);
+  assert.strictEqual(E.valeurEnsemble(bottes(2), p1, w), E.valeurObjet({ stats: { INTELLECT: 10 } }, p1, w));
+  assert.strictEqual(E.valeurEnsemble(bottes(3), p1, w), E.valeurObjet({ stats: { ATTACK_POWER: 10 } }, p1, w), 'à 3/5 : le bonus à 3 pièces');
+
+  // Les gants proposés sont une pièce de la vipère : 2/5, et le bonus qu'ils ajoutent (pas compté dans leur valeur)
+  const am = E.aAmeliorer(p1, choix);
+  assert.deepStrictEqual(am.map((a) => [a.emplacement, !!a.ensemble]), [['hand', false], ['foot', false]]);
+  assert.deepStrictEqual(am[0].propose[0].pieceEnsemble, { nom: 'Etreinte de la vipère', de: 1, a: 2, total: 5, gagne: ['+10 en Intelligence'] });
+  assert.ok(!('pieceEnsemble' in am[1].propose[0]));
+
+  // Deux pièces portées : les bottes (5 + 10 d'intelligence) passent le seuil ; forcées (seuil 2), elles disent ce
+  // qu'elles éteignent
+  const int = (n) => E.valeurObjet({ stats: { INTELLECT: n } }, p1, w);
+  const p2 = { ...p1, equipement: [bottes(2), { emplacement: 'hand', id: 10413, nom: 'Gants du Croc', type: 'HAND', stats: { INTELLECT: 12 }, ensemble: aPieces(2) }] };
+  assert.deepStrictEqual(E.aAmeliorer(p2, choix), []);
+  const force = E.aAmeliorer(p2, choix, 2).find((a) => a.emplacement === 'foot');
+  assert.strictEqual(force.ratio, (int(5) + int(10)) / 12);
+  assert.deepStrictEqual(force.ensemble, { nom: 'Etreinte de la vipère', de: 2, a: 1, total: 5, perdus: [{ texte: '+10 en Intelligence', compte: true }] });
+  // Adéquation : objets seuls, plus le bonus une fois, et non sur chacune des deux pièces
+  assert.strictEqual(E.adequation(p2, choix), (int(5) + int(12) + int(10)) / 24);
+});
