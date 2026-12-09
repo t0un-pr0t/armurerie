@@ -42,7 +42,8 @@ function evenements(avant, apres) {
   const ga = avant.pvpRank?.rang || 0, gb = apres.pvpRank?.rang || 0;
   if (gb > ga) ev.push({ type: 'grade', rang: gb, nom: apres.pvpRank.nom || null });
 
-  if (Array.isArray(avant.professions) && Array.isArray(apres.professions)) {
+  // Métiers vides avant (fiche renvoyée sans métiers par l'armurerie) : tous paraîtraient appris, rien n'est noté
+  if (Array.isArray(avant.professions) && Array.isArray(apres.professions) && avant.professions.length) {
     for (const m of apres.professions) {
       const a = avant.professions.find((x) => x.name === m.name);
       if (!a) { ev.push({ type: 'metier', nom: m.name, icone: m.icon || null, appris: true }); continue; }
@@ -81,6 +82,9 @@ function evenements(avant, apres) {
 function creerJournal({ fichier, readJson, writeJson, maintenant = () => Date.now() }) {
   const lu = readJson(fichier, null);
   let tous = Array.isArray(lu?.evenements) ? lu.evenements : [];
+  // Faux « appris » notés avant la garde des métiers vides (evenements) : réécrits sans eux une fois pour toutes
+  const sains = sansFauxApprentissages(tous);
+  if (sains.length !== tous.length) { tous = sains; writeJson(fichier, { evenements: tous }); }
 
   // Note ce qui a changé entre deux lectures du personnage `cle`. Rien à la première lecture (pas de fiche avant).
   // Date : la mise à jour de la fiche par l'armurerie quand elle est nouvelle (le changement a eu lieu avant), sinon
@@ -132,6 +136,17 @@ function creerJournal({ fichier, readJson, writeJson, maintenant = () => Date.no
   }
 
   return { noter, ajouter, liste };
+}
+
+// Événements sans les faux apprentissages de métier : trois métiers ou plus « appris » à la même lecture d'un personnage,
+// signe d'une fiche précédente renvoyée sans métiers par l'armurerie (Goliathe et Hayanne le 9 décembre 2026)
+const FAUX_APPRIS = 3;
+function sansFauxApprentissages(evenements) {
+  const appris = (e) => e.type === 'metier' && e.appris;
+  const groupe = (e) => `${e.cle} ${e.t}`;
+  const compte = new Map();
+  for (const e of evenements) if (appris(e)) compte.set(groupe(e), (compte.get(groupe(e)) || 0) + 1);
+  return evenements.filter((e) => !appris(e) || compte.get(groupe(e)) < FAUX_APPRIS);
 }
 
 // Champs d'un événement sans le personnage ni la date, dans un ordre fixe : de quoi reconnaître un doublon

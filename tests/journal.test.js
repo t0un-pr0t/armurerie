@@ -52,6 +52,8 @@ test('journal : métiers, VH, victoires par carte, réputations', () => {
   assert.deepStrictEqual(evenements(fiche(), metier(149)), []);
   assert.deepStrictEqual(evenements(fiche(), metier(140, { name: 'Pêche', icon: 'ip', skill: 1, max: 75 })),
     [{ type: 'metier', nom: 'Pêche', icone: 'ip', appris: true }]);
+  assert.deepStrictEqual(evenements(fiche({ professions: [] }), metier(150, { name: 'Pêche', icon: 'ip', skill: 1, max: 75 })), [],
+    'métiers vides avant : rien');
 
   assert.deepStrictEqual(evenements(fiche(), fiche({ honorableKills: 499 })), []);
   assert.deepStrictEqual(evenements(fiche(), fiche({ honorableKills: 1020 })), [{ type: 'vh', palier: 1000 }], 'le plus haut palier franchi');
@@ -114,6 +116,21 @@ test('journal : date, doublons, filtre par personnage, fenêtre et élagage', ()
   assert.deepStrictEqual(fichiers['/d/journal.json'].evenements.map((e) => e.a), [51]);
   const relu = creerJournal({ fichier: '/d/journal.json', readJson: (f, d) => fichiers[f] ?? d, writeJson() {}, maintenant: () => ici });
   assert.deepStrictEqual(relu.liste(['eu/ohm-let']).map((e) => e.a), [51]);
+});
+
+test('journal : faux apprentissages de métier retirés au chargement', () => {
+  const ev = (cle, t, nom, x = { appris: true }) => ({ t, cle, perso: 'P', classe: 'priest', type: 'metier', nom, icone: null, ...x });
+  const faux = ['Couture', 'Enchantement', 'Cuisine', 'Pêche', 'Secourisme'].map((n) => ev('eu/hayanne-myrrhe', '2026-12-09T14:53:29.160Z', n));
+  const vrais = [ev('eu/ohm-let', '2026-12-09T10:00:00.000Z', 'Pêche'), ev('eu/ohm-let', '2026-12-09T10:00:00.000Z', 'Cuisine'),
+    ev('eu/hayanne-myrrhe', '2026-12-09T14:53:29.160Z', 'Couture', { palier: 225 })];
+  const fichiers = { '/d/journal.json': { evenements: [...faux, ...vrais] } };
+  let ecrit = 0;
+  const j = creerJournal({ fichier: '/d/journal.json', readJson: (f, d) => fichiers[f] ?? d,
+    writeJson: (f, v) => { ecrit++; fichiers[f] = structuredClone(v); }, maintenant: () => Date.parse('2026-12-10T00:00:00Z') });
+  assert.deepStrictEqual(fichiers['/d/journal.json'].evenements, vrais, 'deux métiers appris à la fois et un palier : gardés');
+  assert.strictEqual(j.liste(['eu/ohm-let', 'eu/hayanne-myrrhe']).length, 3);
+  creerJournal({ fichier: '/d/journal.json', readJson: (f, d) => fichiers[f] ?? d, writeJson: () => { ecrit++; } });
+  assert.strictEqual(ecrit, 1, 'rien à retirer : fichier pas réécrit');
 });
 
 test('journal : événement ajouté par le serveur (tournoi), une seule fois, visible dans son instance seulement', () => {

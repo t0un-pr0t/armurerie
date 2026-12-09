@@ -163,6 +163,8 @@ l'instance :
   d'Amical à Exalté ; VH (100, 250, 500, 1 000 … 50 000) ; victoires par carte (1re, 10e, 25e, 50e, 100e … 1 000e) ; chaque mercredi, le vainqueur du tournoi de chaque tranche
   (voir plus bas), dans le journal de l'instance du tournoi seulement.
   Un seul palier par catégorie et par lecture : le plus haut franchi.
+  Une lecture précédente sans équipement ou sans métiers (fiche incomplète renvoyée par l'armurerie) ne donne ni
+  objet ni métier appris : tout paraîtrait neuf.
 - Date : la mise à jour de la fiche par l'armurerie quand elle est nouvelle, sinon l'heure de la lecture.
 - Replié : les 6 derniers événements des 48 dernières heures ; « Voir 7 jours » montre la semaine, jour par jour.
   Le bandeau est relu chaque minute et à la fin de chaque réactualisation.
