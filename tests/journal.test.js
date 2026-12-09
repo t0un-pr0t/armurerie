@@ -2,7 +2,7 @@
 // Journal d'activité (journal.js) : ce qui change d'une lecture de l'armurerie à la suivante.
 const test = require('node:test');
 const assert = require('node:assert');
-const { evenements, creerJournal, suivreVh, bilanVh } = require('../journal.js');
+const { evenements, creerJournal, suivreVh, bilanVh, suivreRep, bilanChamps, fourchette } = require('../journal.js');
 
 const champs = (arathi = 0, goulet = 9, sombrelance = 0) => [
   { cle: 'arathi', name: "Bassin d'Arathi", wins: arathi, losses: 2, games: arathi + 2 },
@@ -146,4 +146,96 @@ test('VH : relevés par jour de Paris, VH du jour, depuis mercredi et de la sema
   let long = null;
   for (let i = 0; i < 25; i++) long = suivreVh(long, 1000 + i, t('2026-11-01T12:00:00Z') + i * 86400000);
   assert.deepStrictEqual([Object.keys(long.jours).length, Object.keys(long.jours)[0], long.depuis], [21, '2026-11-05', '2026-11-01T12:00:00.000Z']);
+});
+
+// Réputations de champ de bataille, max du rang compris (Neutre 3 000, Amical 6 000, Honoré 12 000)
+const MAX_RANG = { NEUTRAL: 3000, FRIENDLY: 6000, HONORED: 12000, REVERED: 21000, EXALTED: 1000 };
+const repChamp = (id, nom, rang, valeur) => ({ id, nom, groupe: "Forces de l'Alliance", standing: rang, rang, valeur, max: MAX_RANG[rang] });
+const arathor = (rang, valeur) => repChamp('the-league-of-arathor', "La Ligue d'Arathor", rang, valeur);
+const ailes = (rang, valeur) => repChamp('silverwing-sentinels', "Sentinelles d'Aile-argent", rang, valeur);
+const carte = (cle, name, games, wins) => ({ cle, name, wins, losses: games - wins, games });
+const alterac = carte(null, "Vallée d'Alterac", 3, 1);
+
+test('réputation par partie : une mesure par lecture valable, d\'un rang à l\'autre ; base gardée, avancée ou repartie', () => {
+  const t = (j, h = 12) => Date.parse(`2026-12-${String(j).padStart(2, '0')}T${String(h).padStart(2, '0')}:00:00Z`);
+  const lu = (arathi, victoires, reps, goulet = 0) => ({ faction: 'ALLIANCE', reputations: reps,
+    battlegrounds: [carte('arathi', "Bassin d'Arathi", arathi, victoires), carte('goulet', 'Goulet des Chanteguerres', goulet, 0), alterac] });
+
+  // Première lecture : la base de chaque carte, sans mesure ; faction pas encore rencontrée : Neutre 0. Alterac ignoré.
+  let s = suivreRep(null, lu(20, 9, [arathor('NEUTRAL', 2900)]), { maintenant: t(1) });
+  assert.deepStrictEqual(s, {
+    arathi: { base: { t: t(1), parties: 20, victoires: 9, rep: 44900, connue: true }, mesures: [] },
+    goulet: { base: { t: t(1), parties: 0, victoires: 0, rep: 42000, connue: false }, mesures: [] },
+    sombrelance: { base: { t: t(1), parties: 0, victoires: 0, rep: 42000, connue: false }, mesures: [] },
+  });
+  // 2 parties plus tard, Neutre 2 900 → Amical 100 : +200
+  s = suivreRep(s, lu(22, 10, [arathor('FRIENDLY', 100)]), { maintenant: t(2) });
+  assert.deepStrictEqual(s.arathi.mesures, [{ t: t(2), parties: 2, victoires: 1, rep: 200 }]);
+  assert.deepStrictEqual(s.goulet.mesures, [], 'rien joué au Goulet');
+  // Réputations pas lues cette fois (repli sur les anciennes) : rien ne change, sinon « 0 point pour 3 parties »
+  assert.strictEqual(suivreRep(s, lu(25, 10, [arathor('FRIENDLY', 100)]), { frais: false, maintenant: t(3) }), s);
+  assert.strictEqual(suivreRep(s, { ...lu(25, 10, []), reputations: null }, { maintenant: t(3) }), s);
+  // Lecture suivante valable : les 3 parties comptent ensemble ; la faction du Goulet rencontrée en jouant
+  s = suivreRep(s, lu(25, 11, [arathor('FRIENDLY', 400), ailes('NEUTRAL', 300)], 2), { maintenant: t(4) });
+  assert.deepStrictEqual(s.arathi.mesures.at(-1), { t: t(4), parties: 3, victoires: 1, rep: 300 });
+  assert.deepStrictEqual(s.goulet.mesures, [{ t: t(4), parties: 2, victoires: 0, rep: 300 }]);
+  // Réputation montée sans partie (quête) : pas de mesure, la base avance
+  s = suivreRep(s, lu(25, 11, [arathor('FRIENDLY', 650), ailes('NEUTRAL', 300)], 2), { maintenant: t(5) });
+  assert.deepStrictEqual([s.arathi.mesures.length, s.arathi.base.rep], [2, 45650]);
+  // Réputation en baisse : pas de mesure, la base repart de cette lecture
+  s = suivreRep(s, lu(27, 12, [arathor('FRIENDLY', 500), ailes('NEUTRAL', 300)], 2), { maintenant: t(6) });
+  assert.deepStrictEqual([s.arathi.mesures.length, s.arathi.base], [2, { t: t(6), parties: 27, victoires: 12, rep: 45500, connue: true }]);
+  // Faction déjà connue absente de la fiche (lecture douteuse) : base et mesures gardées
+  const sans = suivreRep(s, lu(30, 12, [ailes('NEUTRAL', 300)], 2), { maintenant: t(7) });
+  assert.strictEqual(sans.arathi, s.arathi);
+  // Côté Horde : la faction horde de la carte (Profanateurs), pas la Ligue d'Arathor
+  const horde = suivreRep(null, { faction: 'HORDE', reputations: [arathor('HONORED', 10), { ...arathor('NEUTRAL', 1500), id: 'the-defilers' }],
+    battlegrounds: [carte('arathi', "Bassin d'Arathi", 4, 2)] }, { maintenant: t(1) });
+  assert.strictEqual(horde.arathi.base.rep, 43500);
+
+  // 60 jours et 200 mesures par carte au plus
+  let long = null;
+  for (let i = 0; i <= 250; i++) long = suivreRep(long, lu(i, 0, [arathor('NEUTRAL', i)]), { maintenant: t(1) + i * 3600 * 1000 });
+  assert.deepStrictEqual([long.arathi.mesures.length, long.arathi.mesures[0].t], [200, t(1) + 51 * 3600 * 1000]);
+  const fin = t(1) + 250 * 3600 * 1000 + 61 * 86400 * 1000;
+  long = suivreRep(long, lu(252, 0, [arathor('NEUTRAL', 252)]), { maintenant: fin });
+  assert.deepStrictEqual(long.arathi.mesures, [{ t: fin, parties: 2, victoires: 0, rep: 2 }], 'plus de 60 jours après la dernière');
+});
+
+test('bilan des champs : fourchette du taux, réputation par partie en moyenne puis mesurée, parties qu\'il reste', () => {
+  // Intervalle de Wilson à 95 %
+  assert.deepStrictEqual(fourchette(11, 25).map((x) => +x.toFixed(2)), [0.27, 0.63]);
+  assert.deepStrictEqual(fourchette(1, 5).map((x) => +x.toFixed(2)), [0.04, 0.62]);
+  assert.deepStrictEqual(fourchette(0, 1).map((x) => +x.toFixed(2)), [0, 0.79]);
+  assert.strictEqual(fourchette(5, 5)[1], 1);
+  for (const [v, n] of [[0, 0], [3, 2], [-1, 4]]) assert.strictEqual(fourchette(v, n), null, `${v}/${n}`);
+
+  // Ohm Let le 9 décembre, sans relevé encore : moyenne depuis Neutre 0, dès 3 parties
+  const ohm = { faction: 'ALLIANCE', battlegrounds: [carte('arathi', "Bassin d'Arathi", 25, 11), carte('goulet', 'Goulet des Chanteguerres', 5, 1),
+    carte('sombrelance', 'Îles des Sombrelances', 1, 0), { ...alterac, wins: 0, losses: 0, games: 0 }],
+  reputations: [arathor('NEUTRAL', 2790), ailes('NEUTRAL', 255),
+    repChamp('theramore-expeditionary-force', 'Troupe d’intervention de Theramore', 'NEUTRAL', 20)] };
+  const b = bilanChamps(null, ohm);
+  const [arathi, goulet, sombrelance, vallee] = b.cartes;
+  assert.deepStrictEqual({ ...arathi, fourchette: arathi.fourchette.map((x) => +x.toFixed(2)) }, { cle: 'arathi', name: "Bassin d'Arathi",
+    parties: 25, victoires: 11, fourchette: [0.27, 0.63], fiable: true,
+    rep: { parPartie: 111.6, sur: 25, mode: 'moyenne', prochain: { nom: 'Amical', points: 210, parties: 2 } } });
+  assert.deepStrictEqual([goulet.fiable, goulet.rep], [false, { parPartie: 51, sur: 5, mode: 'moyenne', prochain: { nom: 'Amical', points: 2745, parties: 54 } }]);
+  assert.deepStrictEqual([sombrelance.fiable, sombrelance.rep], [false, null], 'une seule partie : pas d\'estimation');
+  assert.deepStrictEqual([vallee.cle, vallee.fourchette, vallee.rep], [null, null, null]);
+  assert.deepStrictEqual({ ...b.total, fourchette: null }, { parties: 31, victoires: 12, fourchette: null, fiable: true });
+
+  // Relevés : dès 5 parties mesurées, leur moyenne remplace celle depuis Neutre 0
+  const mesures = (...l) => ({ arathi: { base: {}, mesures: l.map(([parties, rep]) => ({ t: 0, parties, victoires: 0, rep })) } });
+  assert.strictEqual(bilanChamps(mesures([2, 300], [2, 260]), ohm).cartes[0].rep.mode, 'moyenne', '4 parties mesurées');
+  assert.deepStrictEqual(bilanChamps(mesures([2, 300], [3, 330]), ohm).cartes[0].rep,
+    { parPartie: 126, sur: 5, mode: 'releves', prochain: { nom: 'Amical', points: 210, parties: 2 } });
+
+  // Exalté, ou pas de gain depuis Neutre 0 : pas d'estimation ; pas de champs lus : pas de bilan
+  const autre = (rep) => bilanChamps(null, { ...ohm, reputations: [rep] }).cartes[0].rep;
+  assert.strictEqual(autre(arathor('EXALTED', 999)), null);
+  assert.strictEqual(autre(arathor('NEUTRAL', 0)), null);
+  // Honoré 6 000 : 15 000 points depuis Neutre 0 en 25 parties, 600 par partie
+  assert.deepStrictEqual(autre(arathor('HONORED', 6000)).prochain, { nom: 'Révéré', points: 6000, parties: 10 });
+  assert.strictEqual(bilanChamps(null, { ...ohm, battlegrounds: null }), null);
 });

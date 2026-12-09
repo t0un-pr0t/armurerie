@@ -262,12 +262,16 @@ async function refreshOne(c) {
     const profile = simplify(raw);
     // Un échec sur les donjons ne bloque pas la fiche : on garde la dernière liste connue.
     profile.instances = await fetchInstances(c).catch(() => prev.profile?.instances || []);
-    // Idem pour les champs de bataille (null tant qu'on ne les a jamais lus)
-    profile.battlegrounds = await fetchBattlegrounds(c).catch(() => prev.profile?.battlegrounds || null);
-    // Idem pour les réputations
-    profile.reputations = await fetchReputations(c).catch(() => prev.profile?.reputations || null);
+    // Idem pour les champs de bataille (null tant qu'on ne les a jamais lus) et les réputations ; frais : les deux lus
+    // à cette lecture, seule condition pour mesurer la réputation gagnée par partie
+    let frais = true;
+    const repli = (ancien) => () => { frais = false; return ancien || null; };
+    profile.battlegrounds = await fetchBattlegrounds(c).catch(repli(prev.profile?.battlegrounds));
+    profile.reputations = await fetchReputations(c).catch(repli(prev.profile?.reputations));
     // VH relevés jour par jour, pour le verso JcJ des cartes (l'armurerie ne donne que le total)
     profile.vhSuivi = Journal.suivreVh(prev.profile?.vhSuivi, profile.honorableKills);
+    // Réputation de chaque champ de bataille relevée avec ses parties, pour les points gagnés par partie
+    profile.repSuivi = Journal.suivreRep(prev.profile?.repSuivi, profile, { frais });
     // Le journal ne fait jamais échouer une lecture
     try { journal.noter(key, prev.profile, profile); } catch (e) { console.error(`Journal : ${key} (${e.message})`); }
     const combattant = combattantDe(c, raw);
@@ -321,10 +325,10 @@ function view(nom) {
     })),
   };
 }
-// Ce que l'interface n'affiche pas : la fiche du simulateur et les relevés de VH
+// Ce que l'interface n'affiche pas : la fiche du simulateur et les relevés de VH et de réputation
 const sansCombattant = ({ druide, combattant, ...reste }) => {
-  if (!reste.profile?.vhSuivi) return reste;
-  const { vhSuivi, ...profile } = reste.profile;
+  if (!reste.profile?.vhSuivi && !reste.profile?.repSuivi) return reste;
+  const { vhSuivi, repSuivi, ...profile } = reste.profile;
   return { ...reste, profile };
 };
 
@@ -360,12 +364,14 @@ function ameliorationsDe(entree) {
   return memoAmeliorations.get(entree);
 }
 
-// Verso JcJ des cartes : grade et grade suivant, VH du jour et de la semaine (relevés de Journal.suivreVh) et, pour
-// chaque spé, l'équipement des fournisseurs de champ de bataille qui améliore le plus l'équipement porté et, pour une
-// spé à plusieurs arbres (l'Hybride JcJ du druide), où en sont les talents de la fiche (Equipement.jcjParSpec) :
-//   { grade: { rang, nom, prochain, sur }, vh: Journal.bilanVh(…),
+// Verso JcJ des cartes : grade et grade suivant, VH du jour et de la semaine (relevés de Journal.suivreVh), taux de
+// victoire et réputation par partie de chaque champ de bataille (Journal.bilanChamps, relevés de Journal.suivreRep)
+// et, pour chaque spé, l'équipement des fournisseurs de champ de bataille qui améliore le plus l'équipement porté et,
+// pour une spé à plusieurs arbres (l'Hybride JcJ du druide), où en sont les talents de la fiche (Equipement.jcjParSpec) :
+//   { grade: { rang, nom, prochain, sur }, vh: Journal.bilanVh(…), champs: Journal.bilanChamps(…),
 //     specs: [{ id, nom, conseils: { arathi: […], … }, build? }] | null }
-// Les conseils sont refaits à chaque nouvelle lecture de fiche ; les VH, qui dépendent de l'heure, à chaque requête.
+// Les conseils sont refaits à chaque nouvelle lecture de fiche ; les VH, qui dépendent de l'heure, et les champs à
+// chaque requête.
 const memoJcj = new WeakMap(); // entrée du cache -> { grade, specs }
 function jcjDe(entree) {
   const prof = entree?.profile;
@@ -383,7 +389,7 @@ function jcjDe(entree) {
     const rang = prof.pvpRank?.rang || 0;
     memoJcj.set(entree, { grade: { rang, nom: prof.pvpRank?.nom || null, prochain: grades[rang] || null, sur: grades.length }, specs });
   }
-  return { ...memoJcj.get(entree), vh: Journal.bilanVh(prof.vhSuivi, prof.honorableKills) };
+  return { ...memoJcj.get(entree), vh: Journal.bilanVh(prof.vhSuivi, prof.honorableKills), champs: Journal.bilanChamps(prof.repSuivi, prof) };
 }
 
 // Suivi des prix de l'hôtel des ventes (hv.js) : une liste d'objets par instance, dans data/hv.json.

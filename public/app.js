@@ -61,6 +61,19 @@ const FACTIONS_CHAMPS = {
 };
 // Noms des champs de bataille quand la fiche n'en a pas encore (même ordre que simplifyBattlegrounds du serveur)
 const NOMS_CHAMPS = { arathi: "Bassin d'Arathi", goulet: 'Goulet des Chanteguerres', sombrelance: 'Îles des Sombrelances' };
+const AU_CHAMP = { arathi: "au Bassin d'Arathi", goulet: 'au Goulet des Chanteguerres', sombrelance: 'aux Îles des Sombrelances' };
+// Champ de bataille d'une faction (slug d'Equipement.etatReputation), d'un côté ou de l'autre
+const champDeFaction = (slug) => Object.keys(FACTIONS_CHAMPS).find((cle) => FACTIONS_CHAMPS[cle].includes(slug)) || null;
+// Bilan d'un champ de bataille (Journal.bilanChamps du serveur, dans c.jcj.champs) : taux, fourchette, réputation par partie
+const bilanChamp = (c, cle) => (cle && c.jcj?.champs?.cartes?.find((x) => x.cle === cle)) || null;
+// « ~2 parties » : ce qu'il faut pour `points` de réputation au rythme `rep` du bilan ; rien sans rythme
+const partiesPour = (points, rep) => {
+  const n = rep?.parPartie > 0 && points > 0 ? Math.ceil(points / rep.parPartie) : 0;
+  return n ? `~${nombre(n)}\u00a0partie${n > 1 ? 's' : ''}` : '';
+};
+// Taux de victoire et sa fourchette (Journal.fourchette, à 95 %) : « entre 27 % et 63 % »
+const entre = ([bas, haut]) => `entre ${Math.round(100 * bas)}\u202f% et ${Math.round(100 * haut)}\u202f%`;
+const nbParties = (n) => `${nombre(n)} partie${n > 1 ? 's' : ''}`;
 // Rangs de réputation de l'armurerie, du plus bas au plus haut, et leurs noms
 const RANGS_REP = ['HATED', 'HOSTILE', 'UNFRIENDLY', 'NEUTRAL', 'FRIENDLY', 'HONORED', 'REVERED', 'EXALTED'];
 const NOMS_REP = ['Détesté', 'Hostile', 'Inamical', 'Neutre', 'Amical', 'Honoré', 'Révéré', 'Exalté'];
@@ -209,7 +222,10 @@ function card(c) {
     if (!r) return '';
     if (r.atteinte) return `<small class="rep ok"><b aria-hidden="true">✓</b> ${esc(r.faction)} · ${esc(r.requisNom)} atteint : achetable</small>`;
     const ou = r.connue ? `${esc(r.actuelNom)} ${nombre(r.valeur)}/${nombre(r.max)}` : 'pas encore rencontrée';
-    return `<small class="rep">${esc(r.faction)} · ${esc(r.requisNom)} requis · ${ou}, encore ${nombre(r.manque)} points</small>`;
+    // Faction d'un champ de bataille : les parties qu'il faut, au rythme de ce personnage sur cette carte
+    const champ = champDeFaction(r.slug), combien = partiesPour(r.manque, bilanChamp(c, champ)?.rep);
+    return `<small class="rep">${esc(r.faction)} · ${esc(r.requisNom)} requis · ${ou}, encore ${nombre(r.manque)} points${
+      combien ? ` · ${combien} ${AU_CHAMP[champ]}` : ''}</small>`;
   };
   // Objet proposé qui est une pièce d'un ensemble porté : le bonus qu'il ajouterait (pas compté dans les taux)
   const pieceEnsemble = (e) => (e ? `<small class="ensemble">Pièce de l'ensemble ${esc(e.nom)} : ${e.a}/${e.total}${
@@ -357,8 +373,10 @@ function verso(c, { horde, bouton, pied }) {
   const releves = !vh ? '' : !quand ? ' : ceux du jour et de la semaine seront comptés à partir de la prochaine lecture de la fiche'
     : ` : ceux du jour et de la semaine (remise à zéro le mercredi) viennent de nos relevés de la fiche${partiel ? `, commencés le ${quand} : les chiffres marqués + ne comptent que depuis` : ''}`;
 
-  // Champs de bataille, avec la réputation de la faction de chacun et la progression dans le rang (barre dorée)
-  const repChamp = (b) => {
+  // Champs de bataille, avec la réputation de la faction de chacun et la progression dans le rang (barre dorée) puis,
+  // dessous, les points gagnés par partie (Journal.bilanChamps) : la moyenne de toutes les parties de la carte depuis
+  // Neutre 0, puis, dès 5 parties suivies d'une lecture de la fiche à l'autre, la mesure sur ces parties.
+  const repChamp = (b, rythme) => {
     const id = FACTIONS_CHAMPS[b.cle]?.[horde ? 1 : 0];
     if (!id || !Array.isArray(p.reputations)) return '';
     const f = p.reputations.find((x) => String(x.id).replace(/^the-/, '') === id);
@@ -366,8 +384,15 @@ function verso(c, { horde, bouton, pied }) {
     const exalte = f.rang === 'EXALTED';
     const part = exalte || !f.max ? 100 : Math.min(100, Math.round((100 * f.valeur) / f.max));
     const i = RANGS_REP.indexOf(f.rang);
-    const reste = !exalte && f.max && i >= 0 ? ` · encore ${nombre(f.max - f.valeur)} pour ${NOMS_REP[i + 1]}` : '';
-    return `<small class="rep" style="--p:${part}%">${esc(f.nom)} · ${esc(f.standing)}${exalte ? '' : ` ${nombre(f.valeur)}/${nombre(f.max)}`}${reste}</small>`;
+    const combien = partiesPour(f.max - f.valeur, rythme);
+    const reste = !exalte && f.max && i >= 0 ? ` · encore ${nombre(f.max - f.valeur)} pour ${NOMS_REP[i + 1]}${combien ? `, ${combien}` : ''}` : '';
+    const n = rythme ? Math.round(rythme.parPartie) : 0;
+    const titre = rythme?.mode === 'releves'
+      ? `Points gagnés d'une lecture de la fiche à l'autre, divisés par les ${nbParties(rythme.sur)} jouées entre les deux (60 derniers jours)`
+      : `Points gagnés depuis Neutre 0, divisés par vos ${nbParties(rythme?.sur)} ; dès 5 parties suivies d'une lecture de la fiche à l'autre, leur mesure remplace cette moyenne`;
+    const parPartie = !rythme ? '' : `<small class="rythme" title="${esc(titre)}">≈\u00a0${nombre(n)} point${n > 1 ? 's' : ''} par partie · ${
+      rythme.mode === 'releves' ? `mesuré sur vos ${nombre(rythme.sur)} dernières parties` : `moyenne de vos ${nbParties(rythme.sur)}`}</small>`;
+    return `<small class="rep" style="--p:${part}%">${esc(f.nom)} · ${esc(f.standing)}${exalte ? '' : ` ${nombre(f.valeur)}/${nombre(f.max)}`}${reste}</small>${parPartie}`;
   };
   // Équipement conseillé : par spé, réunies quand leurs conseils sont les mêmes (pastilles partagées avec le recto)
   const spes = groupesDeSpes(c, j.specs, (s) => s.conseils);
@@ -391,12 +416,14 @@ function verso(c, { horde, bouton, pied }) {
     const titre = `Valeur JcJ : ${dec(vaut)}, contre ${dec(vaut - x.gain)} pour ${x.remplace.join(' et ') || "l'objet porté"}`;
     return `\u00a0·\u00a0<span class="gain" title="${esc(titre)}">${texte}</span>`;
   };
-  const conseil = (x) => {
+  // rythme : la réputation par partie sur la carte du fournisseur, pour les parties qu'il manque
+  const conseil = (x, rythme) => {
     const o = x.objet, r = x.reputation;
     const quoi = [x.emplacementNom, o.sousType, x.remplace.length ? `remplace ${x.remplace.join(' et ')}` : 'emplacement vide']
       .filter(Boolean).join(' · ');
+    const combien = r ? partiesPour(r.manque, rythme) : '';
     const rep = r?.atteinte ? `<small class="rep ok"><b aria-hidden="true">✓</b> ${esc(r.requisNom)} atteint : achetable</small>`
-      : `<small class="rep">${esc(x.requis.nom)} requis${r ? ` · encore ${nombre(r.manque)} points` : ''}</small>`;
+      : `<small class="rep">${esc(x.requis.nom)} requis${r ? ` · encore ${nombre(r.manque)} points${combien ? ` · ${combien}` : ''}` : ''}</small>`;
     return `<li><a class="${esc(o.qualite)}" href="${wowhead(o.id)}" target="_blank" rel="noopener">${o.icone
       ? `<img src="${esc(o.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(o.nom)}</span></a><small>${esc(quoi)}${gain(x)}</small>${rep}</li>`;
   };
@@ -430,16 +457,31 @@ function verso(c, { horde, bouton, pied }) {
   const totV = bgs.reduce((s, b) => s + b.wins, 0);
   const totD = bgs.reduce((s, b) => s + b.losses, 0);
   const totN = bgs.reduce((s, b) => s + b.games, 0);
+  // Taux de victoire : barre sous le chiffre, avec la fourchette où se trouve probablement le vrai taux (bande, de
+  // Journal.fourchette) et le taux mesuré (trait). Sous 10 parties, chiffre grisé et fourchette écrite en clair.
   const champs = bgs.map((b) => {
     const liste = conseils && b.cle ? conseils[b.cle] : null;
+    const bilan = (j.champs?.cartes || []).find((x) => x.name === b.name && x.cle === (b.cle ?? null)) || null;
     const taux = pct(b.wins, b.games);
+    const f = b.games && bilan?.parties === b.games ? bilan.fourchette : null;
+    const fiable = b.games >= 10;
+    const bande = f ? `;--bas:${(100 * f[0]).toFixed(1)}%;--haut:${(100 * f[1]).toFixed(1)}%` : '';
+    const surN = f ? `Sur ${nbParties(b.games)}, le vrai taux de victoire est probablement ${entre(f)}` : '';
+    const tauxHtml = !b.games ? '<i class="taux">—</i>'
+      : `<i class="taux${fiable ? '' : ' peu-fiable'}" style="--p:${taux}%${bande}"${surN ? ` title="${esc(surN)}"` : ''}>${taux}\u202f%${
+        f && fiable ? `<span class="lecteur">, probablement ${entre(f)}</span>` : ''}</i>`;
     return `<section class="champ${b.games ? '' : ' vide'}">
-        <div class="ligne"><h3>${esc(b.name)}</h3><b title="${nombre(b.games)} partie${b.games > 1 ? 's' : ''}"><em class="v">${nombre(b.wins)} V</em> · <em class="d">${nombre(b.losses)} D</em></b><i class="taux" style="--p:${taux}%">${b.games ? `${taux}\u202f%` : '—'}</i></div>
-        ${repChamp(b)}
-        ${!liste ? '' : liste.length ? `<ul class="conseils">${liste.map(conseil).join('')}</ul>`
+        <div class="ligne"><h3>${esc(b.name)}</h3><b title="${nbParties(b.games)}"><em class="v">${nombre(b.wins)} V</em> · <em class="d">${nombre(b.losses)} D</em></b>${tauxHtml}</div>
+        ${f && !fiable ? `<small class="fourchette">Sur ${nbParties(b.games)}\u00a0: ${entre(f)}, trop peu pour conclure.</small>` : ''}
+        ${repChamp(b, bilan?.rep)}
+        ${!liste ? '' : liste.length ? `<ul class="conseils">${liste.map((x) => conseil(x, bilan?.rep)).join('')}</ul>`
           : "<p class=\"rien\">Rien chez ce fournisseur ne vaut au moins 10\u202f% de plus que l'équipement porté.</p>"}
       </section>`;
   }).join('');
+  // Le total, de même : fourchette au survol, et « trop peu pour conclure » sous 10 parties
+  const fTot = totN && j.champs?.total?.parties === totN ? j.champs.total.fourchette : null;
+  const tauxTot = !totN ? '' : `<span${fTot ? ` title="${esc(`Sur ${nbParties(totN)}, le vrai taux de victoire est probablement ${entre(fTot)}`)}"` : ''}>${
+    pct(totV, totN)}\u202f%</span>${totN < 10 ? ', trop peu pour conclure' : ''}`;
 
   return `<div class="face dos">
     <div class="top">
@@ -459,7 +501,7 @@ function verso(c, { horde, bouton, pied }) {
       ${pilules}
       ${build}
       <div>
-        <div class="label">Champs de bataille${totN ? ` · ${nombre(totN)} partie${totN > 1 ? 's' : ''} · ${nombre(totV)} V / ${nombre(totD)} D (${pct(totV, totN)}\u202f%)` : ''}</div>
+        <div class="label">Champs de bataille${totN ? ` · ${nbParties(totN)} · ${nombre(totV)} V / ${nombre(totD)} D (${tauxTot})` : ''}</div>
         <div class="champs-jcj">${champs}</div>
       </div>
       ${conseils ? `<p class="note">Équipement conseillé : les objets du fournisseur de réputation de chaque champ de bataille qui

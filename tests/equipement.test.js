@@ -267,15 +267,22 @@ test('réputations : Révéré et Exalté seulement si atteints, points restants
   const honoree = { faction: 'League of Arathor', rang: 'HONORED' };
   assert.strictEqual(E.etatReputation(null, honoree), null, 'réputations inconnues');
   assert.strictEqual(E.etatReputation([], null), null, 'pas de réputation requise');
-  assert.deepStrictEqual(E.etatReputation([ligue('NEUTRAL', 2400, 3000)], honoree), { faction: "La Ligue d'Arathor", requis: 'HONORED',
+  assert.deepStrictEqual(E.etatReputation([ligue('NEUTRAL', 2400, 3000)], honoree), { faction: "La Ligue d'Arathor", slug: 'league-of-arathor', requis: 'HONORED',
     requisNom: 'Honoré', actuel: 'NEUTRAL', actuelNom: 'Neutre', valeur: 2400, max: 3000, manque: 6600, atteinte: false, connue: true });
-  assert.deepStrictEqual(E.etatReputation([], honoree), { faction: 'League of Arathor', requis: 'HONORED', requisNom: 'Honoré',
+  assert.deepStrictEqual(E.etatReputation([], honoree), { faction: 'League of Arathor', slug: 'league-of-arathor', requis: 'HONORED', requisNom: 'Honoré',
     actuel: 'NEUTRAL', actuelNom: 'Neutre', valeur: 0, max: 3000, manque: 9000, atteinte: false, connue: false });
   assert.strictEqual(E.etatReputation([ligue('FRIENDLY', 5000, 6000)], { ...honoree, rang: 'REVERED' }).manque, 13000);
   for (const r of ['HONORED', 'REVERED', 'EXALTED']) {
     const e = E.etatReputation([ligue(r, 10, 12000)], honoree);
     assert.ok(e.atteinte && e.manque === 0, r);
   }
+  // Points cumulés depuis Détesté 0, pour comparer deux lectures d'un rang à l'autre : Neutre 2 900 → Amical 100, +200
+  assert.strictEqual(E.positionRep({ rang: 'NEUTRAL', valeur: 0 }), 42000);
+  assert.strictEqual(E.positionRep({ rang: 'FRIENDLY', valeur: 100 }) - E.positionRep({ rang: 'NEUTRAL', valeur: 2900 }), 200);
+  assert.strictEqual(E.positionRep({ rang: 'HATED', valeur: 0 }), 0);
+  assert.strictEqual(E.positionRep({ rang: 'EXALTED', valeur: 999 }), 84999);
+  assert.strictEqual(E.positionRep({ rang: 'ADORED', valeur: 5 }), null);
+  assert.strictEqual(E.positionRep(null), null);
 
   // Choix : un casque par source
   const objets = {}, lignes = [];

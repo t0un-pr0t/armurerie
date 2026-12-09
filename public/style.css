@@ -262,8 +262,16 @@ button.chip.vh:hover { border-color: var(--sang); }
 .champ .ligne em { font-style: normal; }
 .champ .ligne .v { color: var(--q-uncommon); }
 .champ .ligne .d { color: var(--danger); }
-.champ .taux { font-style: normal; font-size: 12px; min-width: 42px; text-align: right; padding: 0 4px; border-radius: 3px;
-  background: linear-gradient(90deg, #1eff0033 var(--p), transparent var(--p)); }
+/* Taux de victoire : barre sous le chiffre, avec la fourchette où se trouve probablement le vrai taux (bande, --bas à
+   --haut) et le taux mesuré (trait, --p) ; grisés sous 10 parties. Pas de barre sans partie (pas de style). */
+.champ .taux { --trait: var(--q-uncommon); --bande: #1eff0040; --t: clamp(1px, var(--p), 100% - 1px);
+  position: relative; font-style: normal; font-size: 12px; min-width: 42px; text-align: right; padding: 0 4px 6px; }
+.champ .taux[style]::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 0; height: 4px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent calc(var(--t) - 1px), var(--trait) 0 calc(var(--t) + 1px), transparent 0),
+    linear-gradient(90deg, transparent var(--bas, var(--p)), var(--bande) 0 var(--haut, var(--p)), transparent 0), #ffffff14; }
+.champ .taux.peu-fiable { --trait: var(--muted); --bande: #9a978d40; color: var(--muted); }
+.champ > .fourchette, .champ > .rythme { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
+.champ > .rythme { cursor: help; }
 .champ.vide .ligne > :not(h3) { opacity: .5; }
 .champ > .rep { display: block; position: relative; margin-top: 4px; padding-bottom: 6px; color: var(--muted); font-size: 12px; }
 .champ > .rep::before, .champ > .rep::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 2px; }
@@ -288,7 +296,7 @@ button.chip.vh:hover { border-color: var(--sang); }
 .build .retirer { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .build .retirer b { font-weight: 600; color: var(--danger); }
 .build .retirer span { color: var(--text); }
-:is(.build, .bulle-objet) .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is(.build, .bulle-objet, .champ) .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 480px) { .dos .grade-jcj { font-size: 20px; } }
 
 /* Objet à améliorer : « ! » jaune dans le coin de l'icône quand le pré-BiS du niveau vaut nettement mieux.

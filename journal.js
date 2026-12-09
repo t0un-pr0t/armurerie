@@ -4,6 +4,8 @@
 // chaque instance ne lit que ceux de ses personnages.
 'use strict';
 
+const Equipement = require('./public/simulateur/js/equipement.js');
+
 const JOUR = 24 * 3600 * 1000;
 const GARDE_JOURS = 90;        // événements plus anciens oubliés
 const MAX_EVENEMENTS = 5000;   // au-delà, les plus anciens partent
@@ -163,4 +165,101 @@ function bilanVh(releves, total, maintenant = Date.now()) {
   };
 }
 
-module.exports = { evenements, creerJournal, suivreVh, bilanVh, jourParis, PALIERS_METIER, PALIERS_VH, PALIERS_VICTOIRES };
+// ---------- Réputation par partie et taux de victoire des champs de bataille ----------
+// L'armurerie donne les parties jouées et gagnées de chaque champ de bataille, et la réputation de chaque faction
+// rencontrée. À chaque lecture, on relève pour chaque carte ses parties et la réputation de sa faction, du côté du
+// personnage (Equipement.FACTIONS_CHAMPS) : d'une lecture à la suivante, les points gagnés par partie.
+// Suivi : { <carte>: { base: { t, parties, victoires, rep, connue }, mesures: [{ t, parties, victoires, rep }] } }
+// base : la dernière lecture valable (rep : points cumulés depuis Détesté 0, Equipement.positionRep ; connue : faction
+// présente sur la fiche) ; mesure : parties, victoires et points gagnés entre deux lectures valables.
+const JOURS_REP = 60;          // mesures plus anciennes oubliées
+const MAX_MESURES = 200;       // par carte
+const PARTIES_RELEVES = 5;     // à partir de 5 parties mesurées, leur moyenne remplace celle depuis Neutre 0
+const PARTIES_MOYENNE = 3;     // en dessous, pas d'estimation
+const PARTIES_FIABLE = 10;     // en dessous, un taux de victoire ne permet pas de conclure
+const NEUTRE_0 = Equipement.positionRep({ rang: 'NEUTRAL', valeur: 0 });
+
+// La réputation de la faction d'une carte sur la fiche, du côté du personnage ; undefined si pas encore rencontrée
+const factionDeCarte = (profil, cle) => {
+  const ids = Equipement.FACTIONS_CHAMPS[cle];
+  if (!ids || !Array.isArray(profil?.reputations)) return undefined;
+  const id = /horde/i.test(profil.faction || '') ? ids.horde : ids.alliance;
+  return profil.reputations.find((f) => Equipement.slugFaction(f.id) === id);
+};
+
+// Suivi mis à jour avec la fiche lue maintenant (profil : simplify() du serveur, champs de bataille et réputations
+// compris). frais : champs de bataille et réputations lus tous les deux à cette lecture ; sinon (repli sur l'ancienne
+// réputation, parties fraîches : « 0 point pour N parties ») le suivi est gardé tel quel. Pour chaque carte :
+// parties en plus, réputation qui ne baisse pas → une mesure ; réputation montée sans partie (quête) → la base avance,
+// sans mesure ; parties ou réputation en baisse → la base repart de cette lecture. Une faction qui disparaît de la
+// fiche (lecture douteuse) garde la base. Cartes sans faction connue (Alterac) ignorées.
+function suivreRep(suivi, profil, { frais = true, maintenant = Date.now() } = {}) {
+  if (!frais || !Array.isArray(profil?.battlegrounds) || !Array.isArray(profil?.reputations)) return suivi || null;
+  const avant = suivi && typeof suivi === 'object' ? suivi : {};
+  const limite = maintenant - JOURS_REP * JOUR;
+  const res = {};
+  for (const cle of Object.keys(Equipement.FACTIONS_CHAMPS)) {
+    const s = avant[cle] || null;
+    const f = factionDeCarte(profil, cle);
+    if (!f && s?.base?.connue) { res[cle] = s; continue; }
+    const b = profil.battlegrounds.find((x) => x.cle === cle) || {};
+    const rep = f ? Equipement.positionRep(f) : NEUTRE_0;
+    if (rep == null) { if (s) res[cle] = s; continue; }
+    const lu = { t: maintenant, parties: b.games || 0, victoires: b.wins || 0, rep, connue: !!f };
+    let mesures = Array.isArray(s?.mesures) ? s.mesures : [];
+    if (s?.base) {
+      const dp = lu.parties - s.base.parties, dr = lu.rep - s.base.rep;
+      if (dp > 0 && dr >= 0) mesures = [...mesures, { t: maintenant, parties: dp, victoires: Math.max(0, lu.victoires - s.base.victoires), rep: dr }];
+    }
+    res[cle] = { base: lu, mesures: mesures.filter((m) => m.t >= limite).slice(-MAX_MESURES) };
+  }
+  return res;
+}
+
+// Intervalle de confiance à 95 % (Wilson) d'un taux de victoire : v victoires sur n parties → [bas, haut] entre 0 et 1,
+// null sans partie. Sur 25 parties dont 11 gagnées : [0,27 ; 0,63].
+function fourchette(v, n, z = 1.96) {
+  if (!(n > 0) || !(v >= 0) || v > n) return null;
+  const p = v / n, z2 = z * z, d = 1 + z2 / n;
+  const centre = (p + z2 / (2 * n)) / d;
+  const marge = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / d;
+  return [Math.max(0, centre - marge), Math.min(1, centre + marge)];
+}
+
+// Pour le verso JcJ : chaque champ de bataille de la fiche, dans son ordre, et le total.
+//   → { cartes: [{ cle, name, parties, victoires, fourchette, fiable, rep }], total: { parties, victoires, fourchette, fiable } }
+// fiable : au moins 10 parties. rep : { parPartie, sur, mode, prochain: { nom, points, parties } | null } ou null
+// (faction inconnue ou Exalté) ; mode 'releves' (moyenne des mesures, dès 5 parties mesurées) ou 'moyenne' (points
+// gagnés depuis Neutre 0, divisés par toutes les parties de la carte, dès 3 parties et un gain) ; sur : les parties
+// comptées ; prochain : points qui restent dans le rang et parties qu'il faut à ce rythme.
+function bilanChamps(suivi, profil) {
+  if (!Array.isArray(profil?.battlegrounds)) return null;
+  const taux = (v, n) => ({ parties: n, victoires: v, fourchette: fourchette(v, n), fiable: n >= PARTIES_FIABLE });
+  const cartes = profil.battlegrounds.map((b) => {
+    const r = { cle: b.cle || null, name: b.name, ...taux(b.wins || 0, b.games || 0), rep: null };
+    const f = b.cle ? factionDeCarte(profil, b.cle) : undefined;
+    const i = f ? Equipement.RANGS_REP.indexOf(f.rang) : -1;
+    if (i < 0 || f.rang === 'EXALTED') return r;
+    const mesures = Array.isArray(suivi?.[b.cle]?.mesures) ? suivi[b.cle].mesures : [];
+    const mp = mesures.reduce((s, m) => s + m.parties, 0);
+    let parPartie, sur, mode;
+    if (mp >= PARTIES_RELEVES) {
+      [parPartie, sur, mode] = [mesures.reduce((s, m) => s + m.rep, 0) / mp, mp, 'releves'];
+    } else {
+      const gain = Equipement.positionRep(f) - NEUTRE_0;
+      if (r.parties < PARTIES_MOYENNE || !(gain > 0)) return r;
+      [parPartie, sur, mode] = [gain / r.parties, r.parties, 'moyenne'];
+    }
+    const points = f.max > 0 ? Math.max(0, f.max - (f.valeur || 0)) : null;
+    const prochain = points == null ? null
+      : { nom: Equipement.NOMS_REP[i + 1], points, parties: parPartie > 0 ? Math.ceil(points / parPartie) : null };
+    return { ...r, rep: { parPartie, sur, mode, prochain } };
+  });
+  const v = cartes.reduce((s, c) => s + c.victoires, 0), n = cartes.reduce((s, c) => s + c.parties, 0);
+  return { cartes, total: taux(v, n) };
+}
+
+module.exports = {
+  evenements, creerJournal, suivreVh, bilanVh, jourParis, suivreRep, bilanChamps, fourchette,
+  PALIERS_METIER, PALIERS_VH, PALIERS_VICTOIRES, PARTIES_FIABLE,
+};

@@ -344,9 +344,17 @@
   // « The Defilers », « the-defilers » et « defilers » se valent
   const slugFaction = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/^the-/, '');
+  // Points cumulés d'une réputation de la fiche ({ rang, valeur }) depuis Détesté 0 : Neutre 0 vaut 42 000, Amical 0
+  // 45 000. Deux lectures se comparent ainsi d'un rang à l'autre. null pour un rang inconnu.
+  function positionRep(f) {
+    const i = f ? RANGS_REP.indexOf(f.rang) : -1;
+    if (i < 0) return null;
+    return TAILLES_REP.slice(0, i).reduce((s, x) => s + x, 0) + Math.max(0, f.valeur || 0);
+  }
   // Où en est le personnage d'une réputation requise `req` ({ faction, rang }), d'après les réputations de sa fiche ;
   // null quand on ne les connaît pas (simulateur, fiche lue avant leur ajout). Faction absente de la fiche : pas encore
-  // rencontrée, Neutre 0/3 000. `manque` : reste du rang en cours, puis rangs intermédiaires entiers.
+  // rencontrée, Neutre 0/3 000. `manque` : reste du rang en cours, puis rangs intermédiaires entiers ; `slug` : la
+  // faction au format de FACTIONS_CHAMPS, pour retrouver son champ de bataille.
   function etatReputation(reputations, req) {
     if (!req || !Array.isArray(reputations)) return null;
     const cle = slugFaction(req.faction);
@@ -362,7 +370,7 @@
       manque = Math.max(0, max - valeur);
       for (let i = ia + 1; i < ir; i++) manque += TAILLES_REP[i];
     }
-    return { faction: f ? f.nom || req.faction : req.faction, requis: req.rang, requisNom: NOMS_REP[ir],
+    return { faction: f ? f.nom || req.faction : req.faction, slug: cle, requis: req.rang, requisNom: NOMS_REP[ir],
       actuel: RANGS_REP[ia], actuelNom: (f && f.standing) || NOMS_REP[ia], valeur, max, manque, atteinte, connue: !!f };
   }
   const DIFFICILES = ['REVERED', 'EXALTED'];
@@ -1207,7 +1215,7 @@
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
     choixBis, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
-    RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, etatReputation,
+    RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
     poidsJcj, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,
   };
   racine.Equipement = Equipement;

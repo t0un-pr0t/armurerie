@@ -52,6 +52,21 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   - pour chaque carte : victoires, défaites et taux de victoire, puis la réputation de sa faction JcJ (celle de
     l'Alliance ou de la Horde selon le personnage), avec son rang, une barre de progression et les points qui manquent
     pour le rang suivant ;
+    - le taux de victoire avec sa fourchette (`Journal.fourchette`, intervalle de Wilson à 95 %) : sous le taux, une
+      barre montre où se trouve probablement le vrai taux (bande) et le taux mesuré (trait) ; en infobulle, « Sur 25
+      parties, le vrai taux de victoire est probablement entre 27 % et 63 % ». Sous 10 parties, le taux est grisé et
+      la fourchette écrite en clair (« Sur 5 parties : entre 4 % et 62 %, trop peu pour conclure. »). De même pour le
+      total de toutes les cartes ;
+    - la réputation gagnée par partie (`Journal.suivreRep`, `Journal.bilanChamps`). À chaque lecture de fiche où champs
+      de bataille et réputations ont été lus tous les deux, le serveur relève, carte par carte, les parties et la
+      réputation (points cumulés depuis Détesté 0, `Equipement.positionRep`, pour passer d'un rang à l'autre) : des
+      parties en plus sans baisse de réputation donnent une mesure ; une réputation montée sans partie (quête) fait
+      seulement avancer le relevé, une baisse le fait repartir. 60 jours et 200 mesures par carte gardés, dans le cache.
+      Dès 5 parties mesurées : « ≈ 126 points par partie · mesuré sur vos 5 dernières parties » ; avant, dès 3 parties,
+      la moyenne depuis Neutre 0 (« ≈ 112 points par partie · moyenne de vos 25 parties »). À ce rythme, les parties
+      qu'il faut pour le rang suivant (« encore 210 pour Amical, ~2 parties »), pour un objet conseillé (« Révéré requis
+      · encore 18 210 points · ~164 parties ») et, dans la bulle du « ! », pour un objet vendu contre la réputation
+      d'un champ de bataille (« ~56 parties au Bassin d'Arathi ») ;
   - l'équipement conseillé pour chaque carte (`Equipement.jcjParChamp`) : parmi ce que vend le fournisseur de
     réputation de la carte, à la portée du niveau du personnage, au plus trois objets qui valent au moins 10 % de plus
     que ce qu'ils remplacent, du plus grand gain au plus petit. Ils sont évalués avec des poids de champ de bataille
@@ -265,7 +280,8 @@ Fonctionnement :
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
-métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche).
+métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
+fourchette des taux de victoire).
 
 ## Déploiement
 
@@ -277,9 +293,9 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
 
 ### Sauvegarde
 
-Tout ce que Blizzard ne redonnera pas (listes de personnages, journal, VH jour par jour, suivi de l'hôtel des ventes)
-est dans le volume `donnees` : un `docker compose down -v` ou un changement de serveur l'effacerait. Le serveur en fait
-donc une copie chaque jour (`sauvegarde.js`, sans dépendance) :
+Tout ce que Blizzard ne redonnera pas (listes de personnages, journal, VH jour par jour, réputation par partie, suivi de
+l'hôtel des ventes) est dans le volume `donnees` : un `docker compose down -v` ou un changement de serveur l'effacerait.
+Le serveur en fait donc une copie chaque jour (`sauvegarde.js`, sans dépendance) :
 
 - au démarrage puis toutes les heures, s'il manque celle du jour (heure de Paris) : `armurerie-AAAA-MM-JJ.json.gz`,
   tous les fichiers JSON de `/data` compressés en un seul ; quelques dizaines de Ko ;
