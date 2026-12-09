@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { convertirCombattant, cleEmplacement } = require('./combattant.js');
+const { convertirCombattant, arbreDe, cleEmplacement } = require('./combattant.js');
 const Equipement = require('./public/simulateur/js/equipement.js');
 const Hv = require('./hv.js');
 const Journal = require('./journal.js');
@@ -113,7 +113,7 @@ function simplify(c) {
     itemLevel: c.averageItemLevel,
     avatar: c.avatar?.url,
     render: c.render?.foreground?.url,
-    specs: (c.specs || []).map((s) => ({ name: s.name, points: s.spentPoints, icon: s.icon?.url })),
+    specs: (c.specs || []).map((s) => ({ name: arbreDe(s).nom, points: s.spentPoints, icon: s.icon?.url })),
     professions: [
       ...(c.professions?.primaries || []).map(prof),
       ...(c.professions?.secondaries || []).map(prof),

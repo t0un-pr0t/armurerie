@@ -92,7 +92,7 @@
     { classe: 'mage', spec: 'arcanes', nom: 'Arcanes' },
     { classe: 'demoniste', spec: 'affliction', nom: 'Affliction' },
     { classe: 'demoniste', spec: 'demonologie', nom: 'Démonologie' },
-    { classe: 'druide', spec: 'farouche', nom: 'Combat farouche', mods: { ps: 0.5 } },
+    { classe: 'druide', spec: 'farouche', nom: 'Feral', mods: { ps: 0.5 } },
     { classe: 'druide', spec: 'equilibre', nom: 'Équilibre', mods: { pa: 0.5, ps: 1.8 } },
   ];
 

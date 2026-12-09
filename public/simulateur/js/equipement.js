@@ -863,13 +863,13 @@
     chaman: { elementaire: 'Élémentaire', amelioration: 'Amélioration', restauration: 'Restauration' },
     mage: { arcanes: 'Arcanes', feu: 'Feu', givre: 'Givre' },
     demoniste: { affliction: 'Affliction', demonologie: 'Démonologie', destruction: 'Destruction' },
-    druide: { equilibre: 'Équilibre', farouche: 'Combat farouche', restauration: 'Restauration' },
+    druide: { equilibre: 'Équilibre', farouche: 'Feral', restauration: 'Restauration' },
   };
   // Les spés à plusieurs arbres : une de plus dans les améliorations du « ! » et l'équipement conseillé du verso JcJ,
   // avec ses poids (POIDS_SPES) et les listes BiS d'une spé de la classe (listes). Choisie d'office quand chacun de ses
   // arbres a au moins `minimum` points (ameliorationsParSpec). Ses talents, au rang visé, se comparent à ceux de la
   // fiche (suiviBuild) ; ceux de `libres` sont des points au choix.
-  // L'Hybride JcJ du druide, une tri-spé (Équilibre 18, Combat farouche 11, Restauration 22), soigne en champ de
+  // L'Hybride JcJ du druide, une tri-spé (Équilibre 18, Feral 11, Restauration 22), soigne en champ de
   // bataille, avec la charge et l'étourdissement de l'ours et les dégâts d'appoint de l'équilibre. C'est le build
   // 05322201102-052021001-055330010311 du calculateur Icy Veins, lu dans l'ordre des arbres de Forever (warcraft.wiki.gg,
   // « Druid abilities (Forever) ») : la 3ᵉ case farouche est Célérité farouche (2 rangs) ; Instinct farouche (3 rangs)

@@ -21,7 +21,7 @@
     chaman: { elementaire: 'Élémentaire', amelioration: 'Amélioration', restauration: 'Restauration' },
     mage: { arcanes: 'Arcanes', feu: 'Feu', givre: 'Givre' },
     demoniste: { affliction: 'Affliction', demonologie: 'Démonologie', destruction: 'Destruction' },
-    druide: { equilibre: 'Équilibre', farouche: 'Combat farouche (félin)', 'farouche-tank': 'Combat farouche (ours, tank)', restauration: 'Restauration' },
+    druide: { equilibre: 'Équilibre', farouche: 'Feral (félin)', 'farouche-tank': 'Feral (ours, tank)', restauration: 'Restauration' },
   };
   const STATS = [
     ['STAMINA', 'Endurance'], ['STRENGTH', 'Force'], ['AGILITY', 'Agilité'], ['INTELLECT', 'Intelligence'], ['SPIRIT', 'Esprit'],

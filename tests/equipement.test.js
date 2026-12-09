@@ -375,7 +375,7 @@ test('ameliorationsParSpec : une liste par spé avec ses propres poids, spé mon
   // Une entrée par spé de la classe, dans l'ordre des arbres (pas de « farouche-tank » : même arbre que farouche), puis
   // l'Hybride JcJ, avec les points de ses trois arbres
   assert.deepStrictEqual(r.specs.map((s) => [s.id, s.nom, s.points, s.role]),
-    [['equilibre', 'Équilibre', 4, 'sorts'], ['farouche', 'Combat farouche', 19, 'physique'], ['restauration', 'Restauration', 3, 'soins'],
+    [['equilibre', 'Équilibre', 4, 'sorts'], ['farouche', 'Feral', 19, 'physique'], ['restauration', 'Restauration', 3, 'soins'],
       ['hybride-jcj', 'Hybride JcJ', 26, 'soins']]);
   assert.strictEqual(r.defaut, 'farouche');
   for (const s of r.specs) {
@@ -471,7 +471,7 @@ test('suiviBuild : les talents de la fiche face à ceux de l\'Hybride JcJ, arbre
   const s = E.suiviBuild({ classe: 'druide', talents: talentsOhm }, 'hybride-jcj');
   assert.deepStrictEqual([s.nom, s.faits, s.vise], ['Hybride JcJ', 33, 51]);
   assert.deepStrictEqual(s.arbres.map((a) => [a.id, a.nom, a.faits, a.vise]),
-    [['equilibre', 'Équilibre', 1, 18], ['farouche', 'Combat farouche', 11, 11], ['restauration', 'Restauration', 21, 22]]);
+    [['equilibre', 'Équilibre', 1, 18], ['farouche', 'Feral', 11, 11], ['restauration', 'Restauration', 21, 22]]);
   // Les talents pas encore au rang visé, dans l'ordre de l'arbre ; Feu stellaire amélioré : deux points au choix
   assert.strictEqual(s.arbres[0].manque.length, 8);
   assert.deepStrictEqual(s.arbres[0].manque[0], { nom: 'Genèse', rang: 1, vise: 5 });
@@ -495,7 +495,7 @@ test('jcjParSpec : les conseils de chaque spé, le build pour l\'Hybride JcJ seu
   const p = { ...ohm, talents: talentsOhm, reputations: [] };
   const j = E.jcjParSpec(p, d);
   assert.deepStrictEqual(j.map((x) => [x.id, x.nom, !!x.build]), [['equilibre', 'Équilibre', false],
-    ['farouche', 'Combat farouche', false], ['restauration', 'Restauration', false], ['hybride-jcj', 'Hybride JcJ', true]]);
+    ['farouche', 'Feral', false], ['restauration', 'Restauration', false], ['hybride-jcj', 'Hybride JcJ', true]]);
   for (const x of j) assert.deepStrictEqual(x.conseils, E.jcjParChamp({ ...p, spec: x.id }, d), x.id);
   assert.deepStrictEqual(j[3].build, E.suiviBuild(p, 'hybride-jcj'));
   assert.deepStrictEqual(E.jcjParSpec({ ...goliathe, reputations: [] }, bis('paladin')).map((x) => [x.id, !!x.build]),

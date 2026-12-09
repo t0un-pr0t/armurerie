@@ -68,10 +68,10 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
 - « ! » jaune sur un objet porté : il vaut 80 % ou moins du meilleur objet accessible de son emplacement au niveau
   du personnage, pour la spé choisie (`Equipement.aAmeliorer`). Un clic sur le « ! » (ou Entrée au clavier) ouvre une
-  bulle qui propose cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en Combat
-  farouche ») ; un second clic, un clic ailleurs ou Échap la referment.
+  bulle qui propose cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en
+  Feral ») ; un second clic, un clic ailleurs ou Échap la referment.
   - Une liste par spé (`Equipement.ameliorationsParSpec`) : chaque spé classe les objets des listes de toutes les spés
-    de la classe avec ses propres poids (`POIDS_SPES` : agilité et force en combat farouche, intelligence, esprit et
+    de la classe avec ses propres poids (`POIDS_SPES` : agilité et force en Feral, intelligence, esprit et
     soins en restauration, puissance des sorts et intelligence en équilibre, endurance en protection…).
   - « Améliorations pour » : une pastille par spé au-dessus de l'équipement. Des spés qui donnent les mêmes « ! » n'en
     font qu'une (« Discipline · Sacré ») ; si toutes donnent les mêmes, pas de pastilles (souvent le voleur et le
@@ -80,8 +80,8 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     (0,15 de plus) à une spé d'un autre rôle (tank, soins, physique, sorts). C'est la double spécialisation :
     l'armurerie ne montre que les talents actifs, et un druide farouche passé en restauration pour soigner garde son
     cuir d'agilité. Sans points de talent lus : la spé à laquelle l'équipement convient le mieux.
-  - Druide : une quatrième spé, « Hybride JcJ » (`SPES_HYBRIDES`), une tri-spé : Équilibre 18, Combat farouche 11,
-    Restauration 22, le build 05322201102-052021001-055330010311 du calculateur Icy Veins, lu dans l'ordre des arbres
+  - Druide : une quatrième spé, « Hybride JcJ » (`SPES_HYBRIDES`), une tri-spé : Équilibre 18, Feral 11, Restauration 22,
+    le build 05322201102-052021001-055330010311 du calculateur Icy Veins, lu dans l'ordre des arbres
     de Forever (warcraft.wiki.gg). Elle prend les listes de la restauration, avec ses propres poids : intelligence,
     soins, endurance, un peu d'esprit et de puissance des sorts. Elle est montrée d'abord quand chacun des trois
     arbres a au moins 10 points, jamais sinon.

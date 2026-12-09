@@ -24,6 +24,14 @@ const NOMS_ARBRES = {
 const sansAccent = (s) => String(s || '').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').normalize('NFD')
   .replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ').toLowerCase().replace(/\s+/g, ' ').trim();
 
+// Arbres affichés sous un autre nom que celui de la fiche (cartes, simulateur) : « Feral » plutôt que « Combat farouche »
+const NOMS_AFFICHES = { farouche: 'Feral' };
+// Identifiant (simulateur) et nom affiché d'un arbre de talents de la fiche
+function arbreDe(sp) {
+  const id = ARBRES[sp.id] || NOMS_ARBRES[sansAccent(sp.name)] || sansAccent(sp.name).replace(/\s+/g, '-');
+  return { id, nom: NOMS_AFFICHES[id] || sp.name };
+}
+
 function lireStats(st = {}) {
   const tout = [...(st.overview || []), ...(st.groups || []).flatMap((g) => g.stats || [])];
   const v = (e) => tout.find((s) => s.enum === e)?.value ?? null;
@@ -88,10 +96,7 @@ const arme = (o) => {
 // entree : { key, region, armoryUrl } ; c : characterProfileInitialState.character
 function convertirCombattant(entree, c) {
   const f = lireStats(c.stats);
-  const specs = (c.specs || []).map((sp) => ({
-    id: ARBRES[sp.id] || NOMS_ARBRES[sansAccent(sp.name)] || sansAccent(sp.name).replace(/\s+/g, '-'), nom: sp.name, points: sp.spentPoints || 0,
-    icone: sp.icon?.url || null,
-  }));
+  const specs = (c.specs || []).map((sp) => ({ ...arbreDe(sp), points: sp.spentPoints || 0, icone: sp.icon?.url || null }));
   const principale = specs.reduce((m, s) => (s.points > (m?.points ?? -1) ? s : m), null);
   const talents = (c.specs || []).flatMap((sp) => (sp.talents || []).map((t) => ({ nom: t.name, rang: t.rank || 0, icone: t.icon?.url || null })));
   const main = arme(c.gear?.weapon);
@@ -128,4 +133,4 @@ function convertirCombattant(entree, c) {
   };
 }
 
-module.exports = { convertirCombattant, equipement, pourcentages, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };
+module.exports = { convertirCombattant, arbreDe, equipement, pourcentages, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };

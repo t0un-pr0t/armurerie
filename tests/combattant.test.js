@@ -2,7 +2,7 @@
 // Fiche Blizzard d'un personnage de n'importe quelle classe → combattant du simulateur (combattant.js).
 const test = require('node:test');
 const assert = require('node:assert');
-const { convertirCombattant } = require('../combattant.js');
+const { convertirCombattant, arbreDe } = require('../combattant.js');
 
 const ohm = convertirCombattant({ key: 'eu/ohm-let', region: 'eu' }, require('./fixtures/ohm-let.json'));
 const goliathe = convertirCombattant({ key: 'eu/goliathe-latasse', region: 'eu' }, require('./fixtures/goliathe-latasse.json'));
@@ -15,6 +15,10 @@ test('druide farouche : classe, spécialisation et stats de la fiche', () => {
   assert.strictEqual(ohm.stats.pv, 1179);
   assert.strictEqual(ohm.stats.pa, 156);
   assert.ok(ohm.talents.length > 0);
+  // « Combat farouche » de la fiche affiché « Feral » (cartes, simulateur) ; les autres arbres gardent leur nom
+  assert.deepStrictEqual(ohm.specs.map((s) => [s.id, s.nom]), [['equilibre', 'Equilibre'], ['farouche', 'Feral'], ['restauration', 'Restauration']]);
+  assert.deepStrictEqual(arbreDe({ id: 'feral-combat', name: 'Feral Combat' }), { id: 'farouche', nom: 'Feral' });
+  assert.deepStrictEqual(arbreDe({ name: 'Combat farouche' }), { id: 'farouche', nom: 'Feral' });
 });
 
 test('paladin vindicte : arme lue sur la fiche, vitesse déduite du DPS', () => {
