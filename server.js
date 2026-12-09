@@ -9,6 +9,7 @@ const { convertirCombattant, arbreDe, cleEmplacement } = require('./combattant.j
 const Equipement = require('./public/simulateur/js/equipement.js');
 const Hv = require('./hv.js');
 const Journal = require('./journal.js');
+const Sauvegarde = require('./sauvegarde.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -48,6 +49,8 @@ const enregistrer = (nom) => writeJson(path.join(DATA_DIR, INSTANCES[nom]), list
 let cache = readJson(CACHE_FILE, {});     // key -> { status, error, fetchedAt, profile }
 // Journal d'activité (journal.js) : ce qui change d'une lecture de fiche à la suivante, commun aux instances
 const journal = Journal.creerJournal({ fichier: path.join(DATA_DIR, 'journal.json'), readJson, writeJson });
+// Copie quotidienne des données dans SAUVEGARDE_DIR (sauvegarde.js) ; rien sans ce dossier
+const sauvegarde = Sauvegarde.creerSauvegarde({ source: DATA_DIR, dossier: process.env.SAUVEGARDE_DIR || null });
 
 const slugOf = (c) => `${c.name}-${c.surname}`.toLowerCase().replace(/\s+/g, '');
 const keyOf = (c) => `${c.region}/${slugOf(c)}`;
@@ -519,6 +522,9 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`Armurerie Forever : http://localhost:${PORT} (réactualisation toutes les ${REFRESH_MINUTES} min)`);
+  // Copie du jour avant la première lecture, puis vérifiée toutes les heures
+  sauvegarde.verifier();
+  setInterval(sauvegarde.verifier, 3600 * 1000);
   refreshAll();
   setInterval(refreshAll, REFRESH_MINUTES * 60 * 1000);
   // Prix de l'hôtel des ventes : publications vérifiées toutes les 10 min, chaque objet relu une fois par publication

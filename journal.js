@@ -163,4 +163,4 @@ function bilanVh(releves, total, maintenant = Date.now()) {
   };
 }
 
-module.exports = { evenements, creerJournal, suivreVh, bilanVh, PALIERS_METIER, PALIERS_VH, PALIERS_VICTOIRES };
+module.exports = { evenements, creerJournal, suivreVh, bilanVh, jourParis, PALIERS_METIER, PALIERS_VH, PALIERS_VICTOIRES };

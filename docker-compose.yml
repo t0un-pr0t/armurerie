@@ -5,11 +5,15 @@ services:
     environment:
       DATA_DIR: /data
       PORT: 3000
+      # Copie quotidienne des données, hors du volume (sauvegarde.js)
+      SAUVEGARDE_DIR: /sauvegardes
     ports:
       # Accessible seulement depuis le serveur : exposé en HTTPS par Caddy.
       - "127.0.0.1:3130:3000"
     volumes:
       - donnees:/data
+      # Dossier de l'hôte, à préparer une fois (voir le README, « Sauvegarde »)
+      - ./sauvegardes:/sauvegardes
 
 volumes:
   donnees:

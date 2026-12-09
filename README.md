@@ -225,7 +225,7 @@ Fonctionnement :
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
-d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures).
+d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne).
 
 ## Déploiement
 
@@ -234,3 +234,35 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
 - `docker compose up -d --build` : conteneur sur `127.0.0.1:3130`, données dans le volume `donnees` (`/data`) ;
 - Caddy (`/etc/caddy/sites/armurerie.caddy`) assure le HTTPS ; les requêtes de modification
   (`/api/*` hors GET) demandent un mot de passe, rangé dans `.env` (non versionné).
+
+### Sauvegarde
+
+Tout ce que Blizzard ne redonnera pas (listes de personnages, journal, VH jour par jour, suivi de l'hôtel des ventes)
+est dans le volume `donnees` : un `docker compose down -v` ou un changement de serveur l'effacerait. Le serveur en fait
+donc une copie chaque jour (`sauvegarde.js`, sans dépendance) :
+
+- au démarrage puis toutes les heures, s'il manque celle du jour (heure de Paris) : `armurerie-AAAA-MM-JJ.json.gz`,
+  tous les fichiers JSON de `/data` compressés en un seul ; quelques dizaines de Ko ;
+- dans `SAUVEGARDE_DIR` (`/sauvegardes` dans le conteneur, dossier `sauvegardes/` du dépôt sur l'hôte, ignoré par
+  git) ; les 14 dernières sont gardées. Rien sans `SAUVEGARDE_DIR` (développement local) ;
+- une erreur (dossier non inscriptible…) est écrite une fois dans le journal du conteneur, sans gêner le reste.
+
+À faire une fois sur l'hôte, avant le premier `docker compose up` qui le monte (sans quoi Docker le crée en root et le
+conteneur, qui tourne en uid 1000, ne peut pas y écrire) :
+
+```sh
+mkdir -p sauvegardes && setfacl -m u:1000:rwx sauvegardes
+```
+
+Le dossier survit à `docker compose down -v`, pas à un `git clean -x` : le copier ailleurs de temps en temps.
+
+Restaurer une copie, serveur arrêté :
+
+```sh
+docker compose stop
+docker compose run --rm armurerie node sauvegarde.js liste /sauvegardes/armurerie-2026-12-08.json.gz
+docker compose run --rm armurerie node sauvegarde.js restaurer /sauvegardes/armurerie-2026-12-08.json.gz
+docker compose start
+```
+
+`restaurer` réécrit les fichiers de la copie dans `/data` ; les autres n'y sont pas touchés.

@@ -7,3 +7,4 @@ data/cache.json
 data/hv-cache.json
 data/journal.json
 data/*.tmp
+sauvegardes/
