@@ -141,6 +141,22 @@ async function api(method, url, body) {
   return data;
 }
 
+// Spécialisation d'un métier (Tribal, Armurier, Gnome…), saisie à la main : l'armurerie ne la donne pas. Menu proposé
+// dès la compétence qui permet de la choisir, ou quand une spécialisation est déjà notée.
+function choixSpecialite(c, x) {
+  const def = Metiers.SPECIALITES[x.name];
+  const actuelle = c.specialites?.[x.name] || '';
+  if (!def || (!actuelle && (x.skill ?? 0) < def.competence)) return '';
+  const options = Object.entries(def.choix)
+    .map(([cle, nom]) => `<option value="${esc(cle)}"${cle === actuelle ? ' selected' : ''}>${esc(nom)}</option>`).join('');
+  // Le menu, invisible, couvre la pastille : elle garde la largeur de son texte (un <select> prend celle de son plus
+  // long choix)
+  const titre = `Spécialisation en ${esc(Metiers.nom(x.name))} (saisie à la main)`;
+  return `<span class="chip spe-metier${actuelle ? '' : ' vide'}" title="${titre}">${actuelle ? esc(def.choix[actuelle]) : 'Spécialisation ?'} ▾
+      <select data-key="${esc(c.key)}" data-metier="${esc(x.name)}" aria-label="${titre}">
+      <option value="">${actuelle ? 'Aucune' : 'Spécialisation ?'}</option>${options}</select></span>`;
+}
+
 function card(c) {
   const p = c.profile;
   const title = `${esc(c.name)} ${esc(c.surname)}`;
@@ -174,34 +190,34 @@ function card(c) {
     .map((s) => `<span class="chip"><img src="${esc(s.icon)}" alt="">${esc(s.name)} ${s.points}</span>`).join('');
   // Métiers, en français ; pastille dorée à 300. « ⤴ » : le palier suivant s'apprend déjà, ou le métier est bloqué à
   // son plafond (liseré jaune). Un clic ouvre la bulle qui dit où l'apprendre (Metiers.prochainPalier), comme le « ! ».
-  const profs = p.professions
-    .map((x) => {
-      const skill = x.skill ?? 0;
-      const texte = `<img src="${esc(x.icon)}" alt="">${esc(Metiers.nom(x.name))} ${skill}/${x.max ?? '?'}`;
-      if (skill >= 300) return `<span class="chip fini" title="Métier terminé">${texte}</span>`;
-      const pal = Metiers.prochainPalier(x, { niveau: p.level, horde });
-      if (!pal) return `<span class="chip">${texte}</span>`;
-      const slot = `metier-${x.name}`;
-      const id = `palier-${c.key}-${x.name}`.replace(/[^\w-]/g, '-');
-      const ouvert = ouverte?.cle === c.key && ouverte.slot === slot;
-      const nom = esc(pal.nom);
-      const jusqua = `<b>${esc(pal.palier)}</b> (jusqu'à ${pal.max})`;
-      const encore = (pal.niveau || 0) - p.level;
-      // Bloqué au plafond : seul le niveau peut encore manquer (la compétence demandée ne dépasse jamais le plafond)
-      const phrase = !pal.possible
-        ? `Plafond atteint en ${nom} (${skill}/${x.max}) : ${jusqua} s'apprendra ${esc(pal.ou)}, dès le niveau ${pal.niveau} (encore ${encore} niveau${encore > 1 ? 'x' : ''}).`
-        : pal.bloque
-          ? `Plafond atteint en ${nom} (${skill}/${x.max}) : apprendre ${jusqua} ${esc(pal.ou)}.`
-          : `${nom} à ${skill}/${x.max} : apprendre ${jusqua} dès maintenant, ${esc(pal.ou)}, sans attendre le plafond de ${x.max}.`;
-      const requis = pal.niveau ? `Niveau ${pal.niveau} et ${pal.competence} en ${nom} requis.` : `${pal.competence} en ${nom} requis, à tout niveau.`;
-      return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip palier${pal.bloque ? ' bloque' : ''}"
-          data-act="ameliorer" data-key="${esc(c.key)}" data-slot="${esc(slot)}" aria-expanded="${ouvert}" aria-controls="${id}"
-          aria-label="${esc(`${pal.nom} ${skill}/${x.max}, ${pal.bloque ? 'plafond atteint' : 'palier suivant possible'} : où apprendre ${pal.palier}`)}">${texte}<i aria-hidden="true">⤴</i></button>
-        <div class="bulle-objet" id="${id}">
-          <div class="label">Palier suivant · ${nom}</div>
-          <p>${phrase}</p>
-          <p class="note">${requis}</p></div></span>`;
-    }).join('');
+  const chipMetier = (x) => {
+    const skill = x.skill ?? 0;
+    const texte = `<img src="${esc(x.icon)}" alt="">${esc(Metiers.nom(x.name))} ${skill}/${x.max ?? '?'}`;
+    if (skill >= 300) return `<span class="chip fini" title="Métier terminé">${texte}</span>`;
+    const pal = Metiers.prochainPalier(x, { niveau: p.level, horde });
+    if (!pal) return `<span class="chip">${texte}</span>`;
+    const slot = `metier-${x.name}`;
+    const id = `palier-${c.key}-${x.name}`.replace(/[^\w-]/g, '-');
+    const ouvert = ouverte?.cle === c.key && ouverte.slot === slot;
+    const nom = esc(pal.nom);
+    const jusqua = `<b>${esc(pal.palier)}</b> (jusqu'à ${pal.max})`;
+    const encore = (pal.niveau || 0) - p.level;
+    // Bloqué au plafond : seul le niveau peut encore manquer (la compétence demandée ne dépasse jamais le plafond)
+    const phrase = !pal.possible
+      ? `Plafond atteint en ${nom} (${skill}/${x.max}) : ${jusqua} s'apprendra ${esc(pal.ou)}, dès le niveau ${pal.niveau} (encore ${encore} niveau${encore > 1 ? 'x' : ''}).`
+      : pal.bloque
+        ? `Plafond atteint en ${nom} (${skill}/${x.max}) : apprendre ${jusqua} ${esc(pal.ou)}.`
+        : `${nom} à ${skill}/${x.max} : apprendre ${jusqua} dès maintenant, ${esc(pal.ou)}, sans attendre le plafond de ${x.max}.`;
+    const requis = pal.niveau ? `Niveau ${pal.niveau} et ${pal.competence} en ${nom} requis.` : `${pal.competence} en ${nom} requis, à tout niveau.`;
+    return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip palier${pal.bloque ? ' bloque' : ''}"
+        data-act="ameliorer" data-key="${esc(c.key)}" data-slot="${esc(slot)}" aria-expanded="${ouvert}" aria-controls="${id}"
+        aria-label="${esc(`${pal.nom} ${skill}/${x.max}, ${pal.bloque ? 'plafond atteint' : 'palier suivant possible'} : où apprendre ${pal.palier}`)}">${texte}<i aria-hidden="true">⤴</i></button>
+      <div class="bulle-objet" id="${id}">
+        <div class="label">Palier suivant · ${nom}</div>
+        <p>${phrase}</p>
+        <p class="note">${requis}</p></div></span>`;
+  };
+  const profs = p.professions.map((x) => chipMetier(x) + choixSpecialite(c, x)).join('');
   // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le meilleur objet accessible de son emplacement
   // au niveau du personnage, sans raid, réputations Révéré et Exalté seulement si déjà atteintes, donjons de sa tranche
   // de champ de bataille compris (calcul du serveur, Equipement.ameliorationsParSpec). Un clic sur le « ! » ouvre la
@@ -662,6 +678,20 @@ list.addEventListener('click', async (e) => {
   } catch (err) { showError(err.message); b.disabled = false; }
 });
 
+// Menu de spécialisation d'un métier : enregistré aussitôt (choix vide : effacée)
+list.addEventListener('change', async (e) => {
+  const sel = e.target.closest?.('.spe-metier select');
+  if (!sel) return;
+  const [region, slug] = sel.dataset.key.split('/');
+  sel.disabled = true;
+  try {
+    state = await api('PUT', `/api/characters/${region}/${encodeURIComponent(slug)}/specialite`,
+      { metier: sel.dataset.metier, specialite: sel.value || null });
+    showError('');
+  } catch (err) { showError(err.message); }
+  render();
+});
+
 // La bulle ouverte se ferme d'un clic ailleurs (un clic dedans, sur un lien, la garde), quand le focus clavier la
 // quitte, ou avec Échap (le focus revient alors à son « ! »)
 document.addEventListener('click', (e) => {
@@ -678,5 +708,5 @@ document.addEventListener('keydown', (e) => {
   if (piece?.contains(document.activeElement)) piece.querySelector('button[data-act="ameliorer"]')?.focus();
 });
 
-setInterval(render, 30 * 1000); // garde les « il y a x min » à jour
+setInterval(() => { if (!document.activeElement?.matches?.('.spe-metier select')) render(); }, 30 * 1000); // garde les « il y a x min » à jour
 load();

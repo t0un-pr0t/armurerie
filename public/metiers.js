@@ -79,7 +79,19 @@
     return p.bloque || p.possible ? p : null;
   }
 
-  const Metiers = { METIERS, PALIERS, nom, prochainPalier };
+  // Spécialisations : l'armurerie ne les donne pas, elles se saisissent à la main sur la carte. competence : à partir
+  // de quand le choix est proposé (on peut toujours en saisir une déjà notée). La forge a deux étages : fabricant
+  // d'armes, puis maître d'une arme (à 250).
+  const SPECIALITES = {
+    Leatherworking: { competence: 225, choix: { tribal: 'Tribal', elementaire: 'Élémentaire', ecailles: 'Écailles de dragon' } },
+    Blacksmithing: { competence: 200, choix: { armurier: 'Armurier', armes: "Fabricant d'armes",
+      haches: 'Maître fabricant de haches', marteaux: 'Maître fabricant de marteaux', epees: "Maître fabricant d'épées" } },
+    Engineering: { competence: 200, choix: { gnome: 'Ingénieur gnome', gobelin: 'Ingénieur gobelin' } },
+  };
+  // Libellé d'une spécialisation, ou null si le métier n'en a pas ou si la clé est inconnue
+  const specialite = (metier, cle) => SPECIALITES[metier]?.choix[cle] || null;
+
+  const Metiers = { METIERS, PALIERS, SPECIALITES, nom, prochainPalier, specialite };
   racine.Metiers = Metiers;
   if (typeof module !== 'undefined' && module.exports) module.exports = Metiers;
 })(typeof window !== 'undefined' ? window : globalThis);

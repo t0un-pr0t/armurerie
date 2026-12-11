@@ -14,6 +14,7 @@ const Sauvegarde = require('./sauvegarde.js');
 const Sac = require('./sac.js');
 const Creneaux = require('./creneaux.js');
 const Tournoi = require('./tournoi.js');
+const Metiers = require('./public/metiers.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -77,6 +78,10 @@ const creneaux = Creneaux.creerCreneaux({
   },
 });
 // Tournoi hebdomadaire (tournoi.js) : résultats et instantanés des combattants, 8 semaines
+// Spécialisations de métier saisies à la main (l'armurerie ne les donne pas), communes aux instances :
+// clé du personnage -> { <métier en anglais>: <clé de Metiers.SPECIALITES> }
+const FICHIER_SPECIALITES = path.join(DATA_DIR, 'specialites.json');
+const specialites = readJson(FICHIER_SPECIALITES, {});
 const tournois = Tournoi.creerTournois({ fichier: path.join(DATA_DIR, 'tournois.json'), readJson, writeJson });
 // Copie quotidienne des données dans SAUVEGARDE_DIR (sauvegarde.js) ; rien sans ce dossier
 const sauvegarde = Sauvegarde.creerSauvegarde({ source: DATA_DIR, dossier: process.env.SAUVEGARDE_DIR || null });
@@ -344,6 +349,7 @@ function view(nom) {
       ...sansCombattant(cache[keyOf(c)] || { status: 'pending' }),
       ameliorations: ameliorationsDe(cache[keyOf(c)]),
       jcj: jcjDe(cache[keyOf(c)]),
+      specialites: specialites[keyOf(c)] || {},
     })),
   };
 }
@@ -574,6 +580,21 @@ const server = http.createServer(async (req, res) => {
         }
         return send(res, 200, view(instance));
       }
+    }
+
+    // Spécialisation d'un métier : { metier: 'Leatherworking', specialite: 'tribal' }, ou specialite null pour l'effacer
+    m = p.match(/^\/api\/characters\/([a-z]{2})\/([^/]+)\/specialite$/);
+    if (m && req.method === 'PUT') {
+      const key = `${m[1]}/${decodeURIComponent(m[2])}`;
+      if (!characters.some((x) => keyOf(x) === key)) return send(res, 404, { error: 'Personnage absent de la liste.' });
+      const { metier, specialite } = (await readBody(req)) || {};
+      if (!Metiers.SPECIALITES[metier]) return send(res, 400, { error: "Ce métier n'a pas de spécialisation." });
+      if (specialite != null && !Metiers.specialite(metier, specialite)) return send(res, 400, { error: 'Spécialisation inconnue.' });
+      const s = { ...specialites[key] };
+      if (specialite == null) delete s[metier]; else s[metier] = specialite;
+      if (Object.keys(s).length) specialites[key] = s; else delete specialites[key];
+      writeJson(FICHIER_SPECIALITES, specialites);
+      return send(res, 200, view(instance));
     }
 
     if (p === '/api/refresh' && req.method === 'POST') {

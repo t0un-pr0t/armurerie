@@ -91,6 +91,10 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   - Métiers secondaires : Expert par un livre (sans niveau requis pour la Cuisine et le Secourisme, niveau 20 pour la
     Pêche), Artisan par une quête de niveau 35, à 225 dans le métier.
   - Rien n'est signalé tant que le métier n'est ni bloqué ni apprenable : un Travail du cuir à 167/225 attend 200.
+- Spécialisation de métier (Travail du cuir tribal, élémentaire ou d'écailles de dragon ; Forge : armurier, fabricant
+  d'armes, maître d'une arme ; Ingénierie gnome ou gobelin) : l'armurerie ne la donne pas. Elle se choisit à la main dans
+  le menu à côté du métier, proposé dès 225 en Travail du cuir et 200 en Forge et en Ingénierie. Rangée dans
+  `data/specialites.json`, commune aux instances (`PUT /api/characters/<région>/<perso>/specialite`).
 - « ! » jaune sur un objet porté : il vaut 80 % ou moins du meilleur objet accessible de son emplacement au niveau
   du personnage, pour la spé choisie (`Equipement.aAmeliorer`). Un clic sur le « ! » (ou Entrée au clavier) ouvre une
   bulle qui propose cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en

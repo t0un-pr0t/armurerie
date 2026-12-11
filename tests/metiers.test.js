@@ -69,3 +69,12 @@ test('métiers : apprenable avant le plafond, maître isolé selon la faction', 
   // Livre d'Expert de Pêche : niveau 20
   assert.strictEqual(prochainPalier({ name: 'Fishing', skill: 145, max: 150 }, alliance(40)).niveau, 20);
 });
+
+test('métiers : spécialisations saisies à la main', () => {
+  const { specialite, SPECIALITES } = require('../public/metiers.js');
+  assert.strictEqual(specialite('Leatherworking', 'tribal'), 'Tribal');
+  assert.strictEqual(specialite('Blacksmithing', 'epees'), "Maître fabricant d'épées");
+  assert.strictEqual(specialite('Leatherworking', 'gnome'), null);
+  assert.strictEqual(specialite('Tailoring', 'tribal'), null);
+  assert.deepStrictEqual(Object.keys(SPECIALITES).sort(), ['Blacksmithing', 'Engineering', 'Leatherworking']);
+});
