@@ -5,6 +5,8 @@ services:
     environment:
       DATA_DIR: /data
       PORT: 3000
+      # Mot de passe de la page cachée /toun4me (dans .env ; absent : la page n'existe pas)
+      TOUN4ME_MOT_DE_PASSE: ${TOUN4ME_MOT_DE_PASSE:-}
       # Copie quotidienne des données, hors du volume (sauvegarde.js)
       SAUVEGARDE_DIR: /sauvegardes
     ports:

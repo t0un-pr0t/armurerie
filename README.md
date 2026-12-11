@@ -342,6 +342,8 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
 - `docker compose up -d --build` : conteneur sur `127.0.0.1:3130`, données dans le volume `donnees` (`/data`) ;
 - Caddy (`/etc/caddy/sites/armurerie.caddy`) assure le HTTPS ; les requêtes de modification
   (`/api/*` hors GET) demandent un mot de passe, rangé dans `.env` (non versionné).
+- page cachée `/toun4me` (comparatif du stuff JcJ druide, `prive/toun4me.html`) : aucun lien n'y mène, et elle demande
+  le mot de passe `TOUN4ME_MOT_DE_PASSE` de `.env` (identifiant au choix). Sans cette variable, elle répond 404.
 
 ### Sauvegarde
 
