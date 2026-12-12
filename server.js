@@ -508,9 +508,9 @@ function instanceDe(req, url) {
 }
 const cookieDe = (nom) => `${COOKIE}=${encodeURIComponent(nom)}; Path=/; Max-Age=31536000; SameSite=Lax`;
 
-// Page cachée /toun4me : hors de public/ (pas de lien, pas d'accès direct), derrière un mot de passe HTTP (n'importe
-// quel identifiant). Sans TOUN4ME_MOT_DE_PASSE, la page n'existe pas (404).
-const PAGE_CACHEE = path.join(__dirname, 'prive', 'toun4me.html');
+// Pages cachées /<nom> : prive/<nom>.html, hors de public/ (pas de lien, pas d'accès direct), derrière un mot de passe
+// HTTP propre à chacune (n'importe quel identifiant). Sans sa variable, la page n'existe pas (404).
+const PAGES_CACHEES = { toun4me: 'TOUN4ME_MOT_DE_PASSE', goliathe: 'GOLIATHE_MOT_DE_PASSE' };
 function motDePasseOk(req, attendu) {
   const m = /^Basic\s+(.+)$/i.exec(req.headers.authorization || '');
   if (!m) return false;
@@ -532,13 +532,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && !p.startsWith('/api/')) {
       let nom = null;
       try { nom = decodeURIComponent(p.slice(1).replace(/\/$/, '')); } catch { /* adresse mal encodée */ }
-      if (p === '/toun4me' || p === '/toun4me/') {
-        const attendu = process.env.TOUN4ME_MOT_DE_PASSE;
+      if (Object.hasOwn(PAGES_CACHEES, nom)) {
+        const attendu = process.env[PAGES_CACHEES[nom]];
         if (!attendu) return send(res, 404, 'Introuvable', 'text/plain');
         if (!motDePasseOk(req, attendu)) {
-          return send(res, 401, 'Mot de passe requis', 'text/plain; charset=utf-8', 'no-store', { 'WWW-Authenticate': 'Basic realm="armurerie", charset="UTF-8"' });
+          return send(res, 401, 'Mot de passe requis', 'text/plain; charset=utf-8', 'no-store', { 'WWW-Authenticate': `Basic realm="${nom}", charset="UTF-8"` });
         }
-        return fs.readFile(PAGE_CACHEE, (err, buf) => (err ? send(res, 404, 'Introuvable', 'text/plain')
+        return fs.readFile(path.join(__dirname, 'prive', `${nom}.html`), (err, buf) => (err ? send(res, 404, 'Introuvable', 'text/plain')
           : send(res, 200, buf, MIME['.html'], 'no-store', { 'X-Robots-Tag': 'noindex, nofollow' })));
       }
       if (p === '/') { res.writeHead(302, { Location: `/${instanceDe(req, url)}`, 'Cache-Control': 'no-store' }); return res.end(); }

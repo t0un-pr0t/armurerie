@@ -245,6 +245,11 @@ sans compilation.
   de combo, incantations, contrôles), arène vue de côté avec distance et chiffres flottants, formes du
   druide, familiers, lecture ×1 à ×8, frise des sorts et décomptes ; puis courbe des PV, dégâts par
   technique et journal (`public/simulateur/js/cinematique.js`, données de `Arene.scenarios` et `Arene.rejouer`).
+- **Druide hors Feral** (Équilibre, Restauration) : contre chaque adversaire, `Arene.serie` essaie trois plans de jeu
+  sur 48 duels d'essai chacun (`STYLES_DRUIDE`) et garde le meilleur : ours (Charge farouche, Enrager, Sonner) puis
+  félin (Lambeau dans le dos pendant l'étourdissement) dès que Sonner est prêt, seulement pour couper un sort ou
+  achever, ou jamais. Chaque forme coûte 55 % de la mana de base (la mana sans l'Intelligence), moins 10 % par rang
+  de Changeforme naturel (`coutForme`). Le plan retenu s'affiche avec l'enchaînement.
 - **Conseils** : gain en points de victoire avec un peu plus de PV, PA, dégâts d'arme, puissance des sorts,
   critique ou armure (mêmes duels avec et sans), adversaires difficiles, gain d'un rééquipement.
 
@@ -346,8 +351,9 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
 - `docker compose up -d --build` : conteneur sur `127.0.0.1:3130`, données dans le volume `donnees` (`/data`) ;
 - Caddy (`/etc/caddy/sites/armurerie.caddy`) assure le HTTPS ; les requêtes de modification
   (`/api/*` hors GET) demandent un mot de passe, rangé dans `.env` (non versionné).
-- page cachée `/toun4me` (comparatif du stuff JcJ druide, `prive/toun4me.html`) : aucun lien n'y mène, et elle demande
-  le mot de passe `TOUN4ME_MOT_DE_PASSE` de `.env` (identifiant au choix). Sans cette variable, elle répond 404.
+- pages cachées `/toun4me` (stuff JcJ druide, cuir tribal) et `/goliathe` (plans de forge Armurier), dans
+  `prive/<nom>.html` : aucun lien n'y mène, et chacune demande son mot de passe de `.env` (`TOUN4ME_MOT_DE_PASSE`,
+  `GOLIATHE_MOT_DE_PASSE` ; identifiant au choix). Sans sa variable, la page répond 404 (`PAGES_CACHEES`, server.js).
 
 ### Sauvegarde
 
