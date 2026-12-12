@@ -454,11 +454,15 @@
   }
 
   // Meilleur enchaînement d'ouverture contre chaque spécialisation, groupé par classe adverse
+  const PLANS_DRUIDE = { formes: 'Plan : ours et félin dès que Sonner est prêt', opportun: 'Plan : ours et félin pour couper un sort ou achever', sorts: 'Plan : sans changer de forme' };
   function afficherEnchainements() {
     $('intro-enchainements').textContent = `Les sorts et techniques que vous lancez en début de duel, dans l'ordre, contre chaque spécialisation : `
       + `à chaque étape, celui qui suit le plus souvent dans vos victoires (sur ${N_TYPES} duels). Sans victoire, l'enchaînement de vos duels les plus serrés. `
       + `Les répétitions sont regroupées (×2) ; le temps indique le moment moyen de l'étape.`
-      + (moi.classe === 'druide' ? ' Un duel sur deux commence sans camouflage (saignement ou malédiction en cours, combat déjà engagé) : chaque ouverture a son enchaînement.' : '');
+      + (moi.classe === 'druide' && moi.spec === 'farouche' ? ' Un duel sur deux commence sans camouflage (saignement ou malédiction en cours, combat déjà engagé) : chaque ouverture a son enchaînement.' : '')
+      + (moi.classe === 'druide' && moi.spec !== 'farouche' ? ' Druide hors Feral : contre chaque spécialisation, le simulateur essaie trois plans de jeu et garde celui qui gagne le plus. '
+        + 'Ours (Charge farouche, Sonner) puis félin (Lambeau dans le dos pendant l\'étourdissement), dès que possible, ou seulement pour couper un sort ou achever, ou jamais. '
+        + 'Chaque forme coûte 55 % de la mana de base, moins 10 % par rang de Changeforme naturel.' : '');
     const etape = (e) => `<li><span class="etape${e.forme ? ' forme' : ''}" title="${esc(e.nom)}, vers ${n1.format(e.t)} s">`
       + `${e.icone ? `<img src="icones/${esc(e.icone)}.jpg" alt="" width="26" height="26" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}`
       + `<span><b>${esc(e.nom)}</b>${e.fois > 1 ? ` <span class="fois">×${e.fois}</span>` : ''}<small>${n1.format(e.t)} s</small></span></span></li>`;
@@ -468,7 +472,8 @@
       ${types.map((t) => {
         const r = res.vsTypes[t.cle];
         const spec = t.nom.replace(`${A.CLASSES[c].nom} `, '');
-        const tete = `<div class="ench-tete"><b>${esc(spec)}</b>${r ? `<span class="taux ${classeTaux(r.taux)}">${pc(r.taux)} de victoires</span>` : ''}</div>`;
+        const plan = r && r.styles && PLANS_DRUIDE[r.styles[0]];
+        const tete = `<div class="ench-tete"><b>${esc(spec)}</b>${r ? `<span class="taux ${classeTaux(r.taux)}">${pc(r.taux)} de victoires</span>` : ''}${plan ? `<span class="discret">${plan}</span>` : ''}</div>`;
         if (!r || !r.enchainement) return `<div class="enchainement">${tete}<span class="attente">…</span></div>`;
         const note = (e) => (e.base === 'victoire'
           ? `${e.appui} de vos ${e.groupe} victoires commencent ainsi. Quand vous ouvrez ainsi : ${pc(e.tauxOuverture)} de victoires (${e.ouvrent} duels sur ${e.n}).`
@@ -564,7 +569,7 @@
         moi: { nom: moi.nom, classe: moi.classe, sous: specNom(moi) || nomClasse(moi) },
         adv: { nom: adv.nom, classe: adv.classe, sous: adv.type ? nomClasse(adv) : specNom(adv) || nomClasse(adv) },
         scenarios,
-        rejouer: (sc) => A.rejouer(moi, adv, sc),
+        rejouer: (sc) => A.rejouer(moi, adv, sc, GRAINE),
         surDuel: (r, sc) => montrerDuel(adv, r, sc, s),
         surTemps: (t) => teteCourbe(t),
       });

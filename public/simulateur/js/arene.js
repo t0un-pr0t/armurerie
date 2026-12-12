@@ -226,7 +226,7 @@
       coeur: 'farouche|6|5|Cœur de fauve|Coeur du fauve', chef: 'farouche|!7|1|Chef de la meute', furie: 'restauration|1|5|Furie|Fureur',
       naturaliste: 'restauration|2|5|Naturaliste', toucherAm: 'restauration|2|5|Toucher guérisseur amélioré', focusNature: 'restauration|2|5|Focalisation de la nature',
       enragerAm: 'restauration|2|2|Enrager amélioré', reflexion: 'restauration|3|3|Réflexion', recupAm: 'restauration|4|3|Récupération améliorée',
-      rapiditeNature: 'restauration|!5|1|Rapidité de la nature', donNature: 'restauration|5|5|Don de la nature', prompte: 'restauration|!7|1|Prompte guérison',
+      rapiditeNature: 'restauration|!5|1|Rapidité de la nature', changeforme: 'restauration|3|3|Changeforme naturel', donNature: 'restauration|5|5|Don de la nature', prompte: 'restauration|!7|1|Prompte guérison',
     },
   };
   // Builds JcJ des joueurs types, dans l'ordre où les points sont dépensés en montant de niveau
@@ -1643,6 +1643,9 @@
         c.felin = c.spec === 'farouche' && c.niveau >= 20;
         c.ours = c.spec === 'farouche' && c.niveau >= 10 && c.niveau < 20;
         c.furtifDebut = c.felin;
+        // Équilibre et Restauration : ours pour Charge farouche et Sonner, félin pour Lambeau pendant l'étourdissement
+        // (style choisi par serie() selon l'adversaire : 'formes', 'opportun' ou 'sorts')
+        c.hybride = estHybride(c) && c.style !== 'sorts';
         // Marque du fauve entretenue
         const mdf = rgVal(c, [[1, 0, 25], [10, 2, 65], [20, 4, 105], [30, 6, 150], [40, 8, 195], [50, 10, 240], [60, 12, 285]]);
         const r = rangDe(c, [[1, 0, 25], [10, 2, 65], [20, 4, 105], [30, 6, 150], [40, 8, 195], [50, 10, 240], [60, 12, 285]]);
@@ -1661,18 +1664,22 @@
         c.surCritSort = (s, c2) => { if (talent(c2, 'grace')) c2.auras.grace = { fin: 1e9, nefaste: false, nom: 'Grâce de la nature' }; };
       },
       capacites: {
-        felin: { nom: 'Forme de félin', icone: 'ability_druid_catform', niveau: 20, mana: 0.1, cible: 'soi', gcd: 1.5, sousControle: [],
-          condition: (s, c, e) => c.felin && c.forme !== 'felin' && (!c.retourHumain || pct(c) > 0.6 || controle(s, e) === false && meleeDe(e)) && !aura(s, c, 'incap'),
+        felin: { nom: 'Forme de félin', icone: 'ability_druid_catform', niveau: 20, mana: 'forme', cible: 'soi', gcd: 1.5, sousControle: [],
+          condition: (s, c, e) => (c.felin && c.forme !== 'felin' && (!c.retourHumain || pct(c) > 0.6 || controle(s, e) === false && meleeDe(e))
+            || c.hybride && c.forme === 'ours') && !aura(s, c, 'incap'),
           effet(s, c) { changerForme(s, c, 'felin'); } },
-        decaler: { nom: 'Forme de félin', icone: 'ability_druid_catform', niveau: 20, mana: 0.1, cible: 'soi', gcd: 1.5, forme: ['felin'],
+        decaler: { nom: 'Forme de félin', icone: 'ability_druid_catform', niveau: 20, mana: 'forme', cible: 'soi', gcd: 1.5, forme: ['felin'],
           condition: (s, c, e, d) => d > MELEE && (enracine(s, c) || ralenti(s, c) < 0.75) && c.mana > c.manaMax * 0.3 && !furtif(s, c),
           effet(s, c) { changerForme(s, c, null); changerForme(s, c, 'felin'); } },
-        ours: { nom: 'Forme d\'ours', icone: 'ability_racial_bearform', niveau: 10, mana: 0.1, cible: 'soi', gcd: 1.5,
-          condition: (s, c, e, d) => c.forme !== 'ours' && (c.ours || c.felin && talent(c, 'furie') >= 5 && d <= MELEE && occupe(e) && (e.incant || e.canal).ab.sort && (e.incant ? e.incant.fin - s.t > 1.6 : true) && pret(s, c, 'sonner') && c.mana > c.manaMax * 0.25),
+        ours: { nom: 'Forme d\'ours', icone: 'ability_racial_bearform', niveau: 10, mana: 'forme', cible: 'soi', gcd: 1.5,
+          condition: (s, c, e, d) => c.forme !== 'ours' && (c.ours || c.felin && talent(c, 'furie') >= 5 && d <= MELEE && occupe(e) && (e.incant || e.canal).ab.sort && (e.incant ? e.incant.fin - s.t > 1.6 : true) && pret(s, c, 'sonner') && c.mana > c.manaMax * 0.25
+            || c.hybride && !c.forme && comboOurs(s, c, e, d)),
           effet(s, c) { changerForme(s, c, 'ours'); if (c.felin) c.retourFelin = true; } },
         humanoide: { nom: 'Forme humaine', icone: 'classicon_druid', niveau: 10, cible: 'soi', gcd: 0, forme: ['felin', 'ours', 'selenien'],
           condition: (s, c, e, d) => !furtif(s, c) && c.mana > c.manaMax * 0.2 && (pct(c) < 0.35 && (controle(s, e) || d > 15 || !meleeDe(e)) || pct(c) < 0.2),
           effet(s, c) { changerForme(s, c, null); c.retourHumain = true; } },
+        revenir: { nom: 'Forme humaine', icone: 'classicon_druid', niveau: 10, cible: 'soi', gcd: 0, forme: ['felin', 'ours'],
+          effet(s, c) { changerForme(s, c, null); } },
         bond: { nom: 'Bond', icone: 'ability_druid_supriseattack', niveau: 36, energie: 50, portee: MELEE, furtif: true, forme: ['felin'],
           effet(s, c, e) {
             if (!touche(s, c, e, this, { ouverture: true })) return;
@@ -1707,15 +1714,15 @@
         celerite: { nom: 'Célérité', icone: 'ability_druid_dash', niveau: 26, recharge: 300, gcd: 0, cible: 'soi', forme: ['felin'],
           condition: (s, c, e, d) => !furtif(s, c) && d > MELEE + 8 && !enracine(s, c),
           effet(s, c) { c.auras.sprint = { fin: s.t + 15, nefaste: false, nom: 'Célérité', vitesse: 1.6 }; } },
-        sonner: { nom: 'Sonner', icone: 'ability_druid_bash', niveau: 14, rage: 10, portee: MELEE, recharge: 60, forme: ['ours'],
-          condition: (s, c, e) => !controle(s, e) && (occupe(e) || pct(e) < 0.6 || pct(c) < 0.4),
+        sonner: { nom: 'Sonner', icone: 'ability_druid_bash', niveau: 14, rage: 10, portee: MELEE, recharge: (c) => 60 - 15 * talent(c, 'impactBrutal'), forme: ['ours'],
+          condition: (s, c, e) => !controle(s, e) && (c.hybride || occupe(e) || pct(e) < 0.6 || pct(c) < 0.4),
           effet(s, c, e) { if (touche(s, c, e, this)) { if (occupe(e)) annuler(s, e, 'Sonner'); poser(s, c, e, 'etourdi', rgVal(c, [[14, 2], [30, 3], [46, 4]]) + 0.5 * talent(c, 'impactBrutal'), { cat: 'etourdi', nom: 'Sonner' }); } } },
         chargeFarouche: { nom: 'Charge farouche', icone: 'ability_hunter_pet_bear', niveau: 20, talent: 'chargeFarouche', rage: 5, portee: 25, min: 8, recharge: 15, forme: ['ours'],
           condition: (s, c) => !enracine(s, c),
           effet(s, c, e) { c.x = e.x + Math.sign(c.x - e.x) * 2; if (occupe(e)) interrompre(s, c, e, 4, 'Charge farouche'); poser(s, c, e, 'racine', 4, { cat: 'racine', dr: null, nom: 'Charge farouche', disp: null }); } },
         enrager: { nom: 'Enrager', icone: 'ability_druid_enrage', niveau: 12, recharge: 60, gcd: 0, cible: 'soi', forme: ['ours'],
           condition: (s, c) => c.rage < 30,
-          effet(s, c) { c.rage = Math.min(100, c.rage + 20); c.auras.enrageDruide = { fin: s.t + 10, nefaste: false, nom: 'Enrager', multArmure: 0.73 }; } },
+          effet(s, c) { c.rage = Math.min(100, c.rage + 10); c.auras.enrageDruide = { fin: s.t + 10, nefaste: false, nom: 'Enrager', multArmure: 0.73, rageTic: 4 }; } },
         mutiler: { nom: 'Mutilation', icone: 'ability_druid_maul', niveau: 10, rage: 0, portee: MELEE, gcd: 0, forme: ['ours'],
           condition: (s, c) => !c.prochainCoup && c.rage >= 15 - talent(c, 'ferocite') + (pret(s, c, 'sonner') ? 10 : 0),
           effet(s, c) { c.prochainCoup = { nom: 'Mutilation', icone: 'ability_druid_maul', rage: 15 - talent(c, 'ferocite'), bonus: rgVal(c, [[10, 18], [18, 27], [26, 37], [34, 49], [42, 71], [50, 101], [58, 128]]), multArme: 1 }; } },
@@ -1773,6 +1780,7 @@
           if (pct(c) < 0.35 && T('rapidite') && T('toucher')) return true;
           if (aura(s, c, 'presence') && T('toucher')) return true;
           if (T('recuperation') || T('retablissement') || T('toucher')) return true;
+          if (T('ours')) return true;
           if (c.felin || c.ours) return T(c.felin ? 'felin' : 'ours');
           if (T('selenien') || T('sarments')) return true;
           return T('feuLunaire') || T('stellaire') || T('colere');
@@ -1780,7 +1788,25 @@
         if (c.forme === 'selenien') {
           if (T('ecorce') || T('innervation') || T('emprise')) return true;
           if (pct(c) < 0.35 && (controle(s, e) || d > 15) && T('humanoide')) return true;
+          if (T('ours')) return true;
           return T('sarments') || T('feuLunaire') || T('stellaire') || T('colere');
+        }
+        if (c.hybride) {
+          // Ours : Charge farouche, Sonner (Enrager s'il manque la rage), puis félin
+          const etourdi = aura(s, e, 'etourdi');
+          if (c.forme === 'ours') {
+            if (!etourdi && (T('chargeFarouche') || T('sonner'))) return true;
+            if (!etourdi && pret(s, c, 'sonner') && c.rage < 10 && T('enrager')) return true;
+            if (etourdi || !pret(s, c, 'sonner') || s.t - c.depuisForme > 6) {
+              if (c.niveau >= 20 && etourdi && c.mana >= coutForme(c)) return T('felin');
+              if (!etourdi && pret(s, c, 'sonner')) c.comboApres = s.t + 15;   // raté : pas d'autre essai tout de suite
+              return T('revenir');
+            }
+            return T('mutiler');
+          }
+          // Félin : Lambeau dans le dos tant que la cible est étourdie, puis retour aux sorts
+          if (controle(s, e)) return T('lambeau') || T('griffe');
+          return T('revenir');
         }
         if (T('humanoide')) return true;
         if (c.forme === 'ours') {
@@ -1826,8 +1852,24 @@
   }
   const gele = (s, e) => { const a = aura(s, e, 'racine'); return !!(a && a.gel); };
   // Formes du druide : le félin garde une partie de son énergie (Fureur), l'ours repart de 0 rage (Fureur : 10 rage)
+  // Druide Équilibre ou Restauration : passer en ours pour étourdir, s'il reste de quoi payer l'ours, le félin et un soin
+  function comboOurs(s, c, e, d) {
+    if (!pret(s, c, 'sonner') || controle(s, e) || furtif(s, c) || furtif(s, e) || pct(c) < 0.4 || s.t < (c.comboApres || 0)) return false;
+    // L'ours arrive sans rage (Fureur : 10 rage une fois sur cinq) : Enrager doit être prêt
+    if (c.niveau >= 12 && !pret(s, c, 'enrager')) return false;
+    const formes = coutForme(c) * (c.niveau >= 20 ? 2 : 1);
+    if (c.mana < formes + 0.3 * c.manaMax) return false;
+    // Opportun : seulement pour couper un sort, ou quand l'adversaire est plus entamé que soi
+    if (c.style === 'opportun' && !(occupe(e) && (e.incant || e.canal).ab.sort || pct(e) < 0.6 && pct(e) < pct(c))) return false;
+    const charge = c.niveau >= 20 && talent(c, 'chargeFarouche') && pret(s, c, 'chargeFarouche') && !enracine(s, c) && d >= 8 && d <= 25;
+    return d <= MELEE || charge;
+  }
+  const estHybride = (p) => p.classe === 'druide' && p.spec !== 'farouche' && (p.niveau || 60) >= 14;
+  // Formes : 55 % de la mana de base, 10 % de moins par rang de Changeforme naturel
+  function coutForme(c) { return Math.round(0.55 * c.manaBase * (1 - 0.1 * talent(c, 'changeforme'))); }
   function changerForme(s, c, f) {
     const avant = c.forme;
+    c.depuisForme = s.t;
     if (avant === 'felin') c.sortiFelin = s.t;
     c.forme = f;
     c.prochainCoup = null;
@@ -1887,8 +1929,9 @@
     const pvMax = Math.max(50, Math.round(st.pv || 100));
     const lus = lireTalents(p, cl, n);
     const c = {
-      cote, x, cle: p.cle, nom: p.nom, classe: cl, spec: p.spec || null, niveau: n, kit: KITS[cl],
-      pvMax, pv: pvMax, manaMax: st.mana || 0, mana: st.mana || 0, rage: 0, energie: 100, cp: 0,
+      cote, x, cle: p.cle, nom: p.nom, classe: cl, spec: p.spec || null, niveau: n, kit: KITS[cl], style: p.styleDruide || 'formes',
+      pvMax, pv: pvMax, manaMax: st.mana || 0, mana: st.mana || 0,
+      manaBase: Math.max((st.mana || 0) * 0.25, (st.mana || 0) - Math.min(20, st.intelligence || 0) - 15 * Math.max(0, (st.intelligence || 0) - 20)), rage: 0, energie: 100, cp: 0,
       armure: st.armure || 0, esquive: st.esquive || 0, parade: st.parade || 0, blocage: st.blocage || 0,
       valeurBlocage: n_({ niveau: n }, 40, 1.2),
       crit: st.critique || 5, critSortBase: 2 + (st.intelligence || 0) / Math.max(10, n) + (st.critSorts || 0), critSortForme: 0,
@@ -1960,6 +2003,7 @@
 
   // ------------------------------------------------------------ actions
   function coutDe(c, ab) {
+    if (ab.mana === 'forme') return { res: 'mana', x: coutForme(c) };
     if (ab.mana) return { res: 'mana', x: Math.round(ab.mana * c.manaMax * (ab.sort || ab.ecole ? c.reducMana : 1)) };
     if (ab.rage) return { res: 'rage', x: ab.rage };
     if (ab.energie) {
@@ -2284,6 +2328,8 @@
       if (s.t >= c.ticRes) {
         c.ticRes += 2;
         if (c.classe === 'voleur' || c.forme === 'felin') c.energie = Math.min(100, c.energie + (aura(s, c, 'adrenaline') ? 40 : 20));
+        const enr = c.forme === 'ours' && aura(s, c, 'enrageDruide');
+        if (enr && enr.rageTic) c.rage = Math.min(100, c.rage + enr.rageTic);
         if (c.manaMax) {
           const libre = s.t - c.dernierMana >= 5;
           let x = c.regen * 2 * (libre ? 1 : c.regenIncant || 0) + c.mp5 * 0.4;
@@ -2440,8 +2486,36 @@
 
   // Série de duels : taux de victoire de p1, nuls, durée moyenne, PV restants du vainqueur.
   // options.enchainement : relève aussi les sorts de p1 pour en tirer son meilleur enchaînement.
+  // Druide Équilibre ou Restauration : le style de jeu qui gagne le plus contre cet adversaire, sur des duels d'essai
+  // (autres graines que la série). L'ours et le félin coûtent cher en mana : rentables contre certains, pas contre d'autres.
+  // Choix gardé par personnage et adversaire : les variantes d'équipement (conseils, paliers) gardent le style de la base.
+  const STYLES_DRUIDE = ['formes', 'opportun', 'sorts'];
+  const stylesChoisis = new Map();
+  function choisirStyle(p, adv, graine) {
+    if (!estHybride(p) || p.styleDruide) return p;
+    const id = (x) => `${x.cle || x.nom}/${x.classe}/${x.spec}/${x.niveau}`;
+    const cle = `${id(p)}|${id(adv)}|${adv.styleDruide || ''}|${graine}`;
+    if (stylesChoisis.has(cle)) return Object.assign({}, p, { styleDruide: stylesChoisis.get(cle) });
+    let meilleur = null, max = -1;
+    for (const style of STYLES_DRUIDE) {
+      const q = Object.assign({}, p, { styleDruide: style });
+      let v = 0;
+      for (let i = 0; i < 48; i++) {
+        const { g, inverse, camouflage } = tirageSerie((graine || 7) + 1000, i);
+        const r = inverse ? duel(adv, q, { graine: g, camouflage }) : duel(q, adv, { graine: g, camouflage });
+        if (r.vainqueur === (inverse ? 1 : 0)) v++;
+      }
+      if (v > max) { max = v; meilleur = q; }
+    }
+    if (stylesChoisis.size > 5000) stylesChoisis.clear();
+    stylesChoisis.set(cle, meilleur.styleDruide);
+    return meilleur;
+  }
+  function avecStyles(p1, p2, graine) { const q2 = choisirStyle(p2, p1, graine); return [choisirStyle(p1, q2, graine), q2]; }
+
   function serie(p1, p2, n, graine, options) {
     n = n || 100;
+    [p1, p2] = avecStyles(p1, p2, graine);
     const releve = options && options.enchainement ? [] : null;
     let v = 0, nuls = 0, duree = 0, pvFin = 0;
     const degats = {};
@@ -2458,7 +2532,7 @@
       for (const [nom, x] of Object.entries(r.bilans[moi].degats)) degats[nom] = (degats[nom] || 0) + x.total / n;
       if (!meilleur) meilleur = { graine: g, inverse };
     }
-    const r = { n, taux: v / n, tauxNul: nuls / n, duree: duree / n, pvVainqueur: v ? pvFin / v : 0, degats };
+    const r = { n, taux: v / n, tauxNul: nuls / n, duree: duree / n, pvVainqueur: v ? pvFin / v : 0, degats, styles: [p1.styleDruide || null, p2.styleDruide || null] };
     if (releve) {
       r.enchainement = enchainement(releve);
       // Druide : un enchaînement depuis le camouflage, un autre à découvert
@@ -2520,6 +2594,7 @@
   // Chaque issue garde son duel le plus typique : durée et PV du vainqueur les plus proches de la médiane.
   function scenarios(p1, p2, n, graine) {
     n = n || 30;
+    [p1, p2] = avecStyles(p1, p2, graine);
     const groupes = new Map();
     for (let i = 0; i < n; i++) {
       const { g, inverse, camouflage } = tirageSerie(graine, i);
@@ -2538,7 +2613,8 @@
     }).sort((a, b) => b.n - a.n || (a.issue < b.issue ? -1 : 1));
   }
   // Rejoue le représentant d'un scénario avec la cinématique ; moi : côté de p1 dans ce duel
-  function rejouer(p1, p2, sc) {
+  function rejouer(p1, p2, sc, graine) {
+    if (graine != null) [p1, p2] = avecStyles(p1, p2, graine);
     const d = sc.representant;
     const o = { graine: d.graine, camouflage: d.camouflage, journal: true };
     const r = d.inverse ? duel(p2, p1, o) : duel(p1, p2, o);
@@ -2571,7 +2647,7 @@
     return q;
   }
 
-  const Arene = { CLASSES, TYPES, SPECS_TYPES, KITS, profilType, adversairesTypes, duel, serie, scenarios, rejouer, duelRaconte, variante, creerAlea, ech, connait, creerCombattant, sansAccent, DUREE_MAX };
+  const Arene = { CLASSES, TYPES, SPECS_TYPES, KITS, STYLES_DRUIDE, coutForme, profilType, adversairesTypes, duel, serie, scenarios, rejouer, duelRaconte, variante, creerAlea, ech, connait, creerCombattant, sansAccent, DUREE_MAX };
   racine.Arene = Arene;
   if (typeof module !== 'undefined' && module.exports) module.exports = Arene;
 })(typeof window !== 'undefined' ? window : globalThis);

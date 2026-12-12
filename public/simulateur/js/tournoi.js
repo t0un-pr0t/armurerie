@@ -255,7 +255,7 @@
         adv: { nom: adv.nom, classe: adv.classe, sous: adv.spec || nomClasse(adv) },
         scenarios: retourne ? retourner(scenarios) : scenarios,
         rejouer: (sc) => {
-          const r = A.rejouer(ca, cb, sc);
+          const r = A.rejouer(ca, cb, sc, s.graine);
           if (retourne) r.moi = 1 - r.moi;
           return r;
         },

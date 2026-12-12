@@ -135,3 +135,39 @@ test('druide : un duel sur deux commence sans camouflage, chaque ouverture a son
   // Les autres classes ne changent pas
   assert.strictEqual(A.serie(A.profilType('voleur', 'combat', 60), m, 4, 1, { enchainement: true }).ouvertures, undefined);
 });
+
+// Druidesse Restauration niveau 47 (fiche d'Ohm Let) : Feral 11, dont Charge farouche, Impact brutal 2, Fureur 5
+const restoHybride = {
+  cle: 'eu/test-resto', nom: 'Resto', classe: 'druide', spec: 'restauration', niveau: 47,
+  specs: [{ id: 'equilibre', points: 1 }, { id: 'farouche', points: 11 }, { id: 'restauration', points: 26 }],
+  talents: [{ nom: 'Fureur', rang: 5 }, { nom: 'Impact brutal', rang: 2 }, { nom: 'Charge farouche', rang: 1 }, { nom: 'Changeforme naturel', rang: 3 }],
+  stats: { pv: 2351, mana: 2689, force: 68, agilite: 106, intelligence: 131, esprit: 153, pa: 116, critique: 4, esquive: 12.6, armure: 1012, puissanceSorts: 82, regenMana: 136, arme: { min: 90, max: 124, vitesse: 2.7 } },
+};
+
+test('formes du druide : 55 % de la mana de base, moins 10 % par rang de Changeforme naturel', () => {
+  const c = A.creerCombattant(restoHybride, 0, 0);
+  // mana de base : 2689 − 20 − 15 × 111 = 1004 ; 55 % × 0,7 = 387
+  assert.strictEqual(A.coutForme(c), 387);
+  const sans = A.creerCombattant({ ...restoHybride, talents: restoHybride.talents.slice(0, 3) }, 0, 0);
+  assert.strictEqual(A.coutForme(sans), 552);
+});
+
+test('druide Restauration : ours, Sonner, félin et Lambeau pendant l\'étourdissement', () => {
+  const adv = A.profilType('guerrier', 'armes', 47);
+  const r = A.duel({ ...restoHybride, styleDruide: 'formes' }, adv, { graine: 3, actions: true });
+  const noms = r.actions.filter((a) => a.camp === 0).map((a) => a.nom);
+  const i = noms.indexOf('Sonner');
+  assert.ok(noms.indexOf('Forme d\'ours') >= 0 && i > noms.indexOf('Forme d\'ours'), noms.join(', '));
+  assert.strictEqual(noms[i + 1], 'Forme de félin');
+  assert.strictEqual(noms[i + 2], 'Lambeau');
+  // Style « sorts » : jamais de forme
+  const s = A.duel({ ...restoHybride, styleDruide: 'sorts' }, adv, { graine: 3, actions: true });
+  assert.ok(!s.actions.some((a) => a.camp === 0 && /^Forme/.test(a.nom)));
+});
+
+test('la série choisit le style du druide hybride selon l\'adversaire', () => {
+  const r = A.serie(restoHybride, A.profilType('mage', 'givre', 47), 4, 1);
+  assert.ok(A.STYLES_DRUIDE.includes(r.styles[0]));
+  assert.strictEqual(r.styles[1], null);
+  assert.deepStrictEqual(A.serie(restoHybride, A.profilType('mage', 'givre', 47), 4, 1), r);
+});
