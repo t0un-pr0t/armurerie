@@ -214,7 +214,7 @@
     druide: {
       colereAm: 'equilibre|1|5|Colère améliorée', emprise: 'equilibre|!1|1|Emprise de la nature', empriseAm: 'equilibre|2|4|Emprise de la nature améliorée',
       sarmentsAm: 'equilibre|2|3|Sarments améliorés', eclatAm: 'equilibre|2|5|Éclat lunaire amélioré', augure: 'equilibre|!3|1|Augure de clarté',
-      vengeance: 'equilibre|4|5|Vengeance', feuStellaireAm: 'equilibre|4|5|Feu stellaire amélioré', grace: 'equilibre|5|1|Grâce de la nature',
+      vengeance: 'equilibre|4|5|Vengeance', feuStellaireAm: 'equilibre|4|5|Feu stellaire amélioré (Classic)', grace: 'equilibre|5|1|Grâce de la nature',
       fureurLunaire: 'equilibre|6|5|Fureur lunaire', selenien: 'equilibre|!7|1|Forme de sélénien', ferocite: 'farouche|1|5|Férocité',
       agressivite: 'farouche|1|5|Agressivité farouche', impactBrutal: 'farouche|2|2|Impact brutal', peauEpaisse: 'farouche|2|5|Peau épaisse',
       rapiditeFeline: 'farouche|3|2|Rapidité féline', chargeFarouche: 'farouche|!3|1|Charge farouche', griffesAcerees: 'farouche|3|3|Griffes acérées',
@@ -227,6 +227,13 @@
       naturaliste: 'restauration|2|5|Naturaliste', toucherAm: 'restauration|2|5|Toucher guérisseur amélioré', focusNature: 'restauration|2|5|Focalisation de la nature',
       enragerAm: 'restauration|2|2|Enrager amélioré', reflexion: 'restauration|3|3|Réflexion', recupAm: 'restauration|4|3|Récupération améliorée',
       rapiditeNature: 'restauration|!5|1|Rapidité de la nature', changeforme: 'restauration|3|3|Changeforme naturel', donNature: 'restauration|5|5|Don de la nature', prompte: 'restauration|!7|1|Prompte guérison',
+      // Arbres de Forever (calculateur de talents Wowhead Forever) : talents propres à Forever ou au nouvel effet
+      colereStellaire: 'equilibre|1|5|Colère stellaire', genese: 'equilibre|1|5|Genèse', lueur: 'equilibre|2|3|Lueur de la lune',
+      luneEtoiles: 'equilibre|2|2|Lune et étoiles', majeste: 'equilibre|2|2|Majesté de la nature', allonge: 'equilibre|2|2|Allonge de la nature',
+      splendeur: 'equilibre|3|1|Splendeur de la nature', essaim: 'equilibre|4|1|Essaim d\'insectes', stellaireSonne: 'equilibre|4|2|Feu stellaire amélioré',
+      lacis: 'equilibre|5|2|Lacis', instinctNaturel: 'farouche|5|2|Instinct naturel', reactionNaturelle: 'farouche|6|5|Réaction naturelle',
+      renvoi: 'restauration|2|3|Renvoi', floraison: 'restauration|3|1|Floraison', tranquillite: 'restauration|4|5|Tranquillité de l\'esprit',
+      espritVif: 'restauration|5|3|Esprit vif', retablissementAm: 'restauration|6|5|Rétablissement amélioré', croissance: 'restauration|7|1|Croissance sauvage',
     },
   };
   // Builds JcJ des joueurs types, dans l'ordre où les points sont dépensés en montant de niveau
@@ -772,6 +779,7 @@
     const ecole = o.ecole || ab.ecole || 'physique';
     const bonus = o.coefDot != null ? o.coefDot : ab.coefDot || 0;
     const ps = o.soin ? c.psSoins : ecole === 'physique' ? 0 : c.psEcole(ecole);
+    if (c.classe === 'druide' && !o.saignement) total *= 1 + 0.02 * talent(c, 'genese');
     cible.auras[id] = {
       fin: s.t + duree + 0.01, src: c.cote != null ? c.cote : c.maitre, nom: ab.nom, icone: ab.icone, periode, prochain: s.t + periode,
       montant: (total + bonus * ps) * (o.soin ? c.multSoins : 1) / n, ecole, soin: !!o.soin, drain: !!o.drain, montee: o.montee || null, tic: 0, n,
@@ -1658,7 +1666,26 @@
         c.multEcole.nature = (c.multEcole.nature || 1) * (1 + 0.02 * talent(c, 'fureurLunaire'));
         c.multEcole.arcane = (c.multEcole.arcane || 1) * (1 + 0.02 * talent(c, 'fureurLunaire'));
         c.multSoins *= 1 + 0.02 * talent(c, 'donNature');
-        c.antiRecul = (s, ab) => (aura(s, c, 'ecorce') ? 1 : ab.cible === 'soi' ? 0.14 * talent(c, 'reflexion') * 0 : 0);
+        // Forever : Focalisation de la nature (14 % par rang de ne pas perdre de temps d'incantation, sorts d'arcane et de nature)
+        c.antiRecul = (s, ab) => (aura(s, c, 'ecorce') ? 1 : ab.ecole === 'nature' || ab.ecole === 'arcane' ? 0.14 * talent(c, 'focusNature') : 0);
+        // Cœur de fauve : +2 % d'intelligence par rang (mana, critique des sorts) ; Instinct naturel : soins + 12,5 % de
+        // l'intelligence par rang, +10 % de dégâts critiques en mêlée par rang
+        // (les stats d'une fiche les comprennent déjà : seuls les joueurs types les reçoivent ici)
+        const int = c.intelligence || 0;
+        const intBonus = c.fiche ? 0 : int * 0.02 * talent(c, 'coeur');
+        c.manaMax += Math.round(15 * intBonus); c.critSort += intBonus / Math.max(10, c.niveau);
+        c.psSoinsBonus = (int + intBonus) * 0.125 * talent(c, 'instinctNaturel');
+        c.critMultMelee += 0.1 * talent(c, 'instinctNaturel');
+        // Naturaliste : +2 % de dégâts par rang ; Majesté de la nature : +2 % de critique (sorts et mêlée) par rang ;
+        // Allonge de la nature : +2 % de toucher des sorts par rang ; Réaction naturelle : +2 % d'esquive par rang
+        c.multDegats *= 1 + 0.02 * talent(c, 'naturaliste');
+        c.critSort += 2 * talent(c, 'majeste');
+        if (!c.fiche) { c.crit += 2 * talent(c, 'majeste'); c.critFelin += 2 * talent(c, 'majeste'); c.esquive += 2 * talent(c, 'reactionNaturelle'); }
+        for (const ec of ['nature', 'arcane']) c.toucherEcole[ec] = (c.toucherEcole[ec] || 0) + 2 * talent(c, 'allonge');
+        // Renvoi : 1/6 de la régénération de mana continue pendant l'incantation par rang (la moitié au rang 3) ;
+        // Esprit vif : +5 % d'esprit par rang (régénération, Floraison)
+        c.regenIncant = Math.min(0.5, talent(c, 'renvoi') / 6 + 0.05 * talent(c, 'reflexion') * 0);
+        if (!c.fiche) { c.esprit = (c.esprit || 0) * (1 + 0.05 * talent(c, 'espritVif')); c.regen *= 1 + 0.05 * talent(c, 'espritVif'); }
         c.surCritique = (s, c2, e, ab) => { if (ab && ab.generateur && s.alea() < 0.5 * talent(c2, 'frenesieSanglante')) gagnerCp(c2, 1); };
         // Grâce de la nature : un critique de sort réduit de 0,5 s la prochaine incantation
         c.surCritSort = (s, c2) => { if (talent(c2, 'grace')) c2.auras.grace = { fin: 1e9, nefaste: false, nom: 'Grâce de la nature' }; };
@@ -1744,32 +1771,50 @@
         rapidite: { nom: 'Rapidité de la nature', icone: 'spell_nature_ravenform', niveau: 30, talent: 'rapiditeNature', recharge: 180, gcd: 0, cible: 'soi', forme: ['humain'],
           condition: (s, c) => pct(c) < 0.35,
           effet(s, c) { c.auras.presence = { fin: 1e9, nefaste: false, nom: 'Rapidité de la nature' }; } },
-        sarments: { nom: 'Sarments', icone: 'spell_nature_stranglevines', niveau: 8, mana: 0.06, incant: 1.5, portee: 30, sort: true, ecole: 'nature', forme: ['humain', 'selenien'],
+        sarments: { nom: 'Sarments', icone: 'spell_nature_stranglevines', niveau: 8, mana: 0.06, manaMult: (c) => 1 - talent(c, 'lueur') / 12, incant: 1.5, portee: 30, sort: true, ecole: 'nature', forme: ['humain', 'selenien'],
           condition: (s, c, e, d) => meleeDe(e) && !enracine(s, e) && !controle(s, e) && !aura(s, e, 'liberte') && d > 4 && d < 25 && !e.forme,
           effet(s, c, e) {
             if (!sortTouche(s, c, e, this)) return;
-            poser(s, c, e, 'racine', rgVal(c, [[8, 12], [18, 15], [28, 18], [38, 21], [48, 24], [58, 27]]), { cat: 'racine', nom: 'Sarments', seuil: e.pvMax * 0.15, disp: 'magie' });
-            periodique(s, c, e, this, rgVal(c, [[8, 20], [18, 50], [28, 90], [38, 135], [48, 180], [58, 225]]), 12, 3, { coefDot: 0.1 });
+            // Sarments améliorés (Forever) : +25 % de dégâts par rang, et la cible encaisse 25 % de plus par rang avant de se libérer
+            const am = 1 + 0.25 * talent(c, 'sarmentsAm');
+            poser(s, c, e, 'racine', rgVal(c, [[8, 12], [18, 15], [28, 18], [38, 21], [48, 24], [58, 27]]), { cat: 'racine', nom: 'Sarments', seuil: e.pvMax * 0.15 * am, disp: 'magie' });
+            periodique(s, c, e, this, rgVal(c, [[8, 20], [18, 50], [28, 90], [38, 135], [48, 180], [58, 225]]) * am, 12, 3, { coefDot: 0.1 });
           } },
         recuperation: { nom: 'Récupération', icone: 'spell_nature_rejuvenation', niveau: 4, mana: 0.07, cible: 'soi', sort: true, ecole: 'nature', coefDot: 0.8, forme: ['humain'],
           condition: (s, c) => pct(c) < 0.8 && !aura(s, c, 'dot_recuperation'),
-          effet(s, c) { periodique(s, c, c, this, rgVal(c, [[4, 32], [10, 56], [16, 116], [22, 180], [28, 244], [34, 304], [40, 388], [46, 488], [52, 608], [58, 756]]), 12, 3, { soin: true }); } },
+          // Récupération améliorée (Forever) : +5 % par rang ; Splendeur de la nature : 3 s de plus (un tic de plus)
+          effet(s, c) {
+            const duree = 12 + 3 * talent(c, 'splendeur');
+            const a = periodique(s, c, c, this, rgVal(c, [[4, 32], [10, 56], [16, 116], [22, 180], [28, 244], [34, 304], [40, 388], [46, 488], [52, 608], [58, 756]]) * duree / 12 * (1 + 0.05 * talent(c, 'recupAm')), duree, 3, { soin: true });
+            floraison(c, a);
+          } },
+        prompte: { nom: 'Prompte guérison', icone: 'inv_relics_idolofrejuvenation', niveau: 1, talent: 'prompte', manaBase: 0.2, recharge: 15, cible: 'soi', sort: true, ecole: 'nature', forme: ['humain'],
+          condition: (s, c) => pct(c) < 0.5 && (aura(s, c, 'dot_recuperation') || aura(s, c, 'dot_retablissement')),
+          // Consomme Récupération (sinon Rétablissement) et rend d'un coup ce qu'elle aurait soigné sur toute sa durée
+          effet(s, c) {
+            const id = aura(s, c, 'dot_recuperation') ? 'dot_recuperation' : 'dot_retablissement';
+            const a = c.auras[id]; delete c.auras[id];
+            sortSoin(s, c, this, a.montant * a.n / c.multSoins, { coef: 0 });
+          } },
         retablissement: { nom: 'Rétablissement', icone: 'spell_nature_resistnature', niveau: 12, mana: 0.14, incant: 2, cible: 'soi', sort: true, ecole: 'nature', coef: 0.5, coefDot: 0.5, forme: ['humain'],
           condition: (s, c) => pct(c) < 0.55 && !aura(s, c, 'dot_retablissement'),
-          effet(s, c) { const r = rangDe(c, [[12, 93, 107, 98], [18, 176, 201, 175], [24, 255, 290, 259], [30, 336, 378, 343], [36, 425, 479, 427], [42, 534, 600, 546], [48, 672, 761, 686], [54, 839, 944, 861], [60, 1003, 1119, 1064]]); sortSoin(s, c, this, r[1] + (r[2] - r[1]) * s.alea(), { critBonus: 50 * 0 }); periodique(s, c, c, this, r[3], 21, 3, { soin: true }); } },
-        toucher: { nom: 'Toucher guérisseur', icone: 'spell_nature_healingtouch', niveau: 1, mana: 0.15, cible: 'soi', sort: true, ecole: 'nature', coef: 1, forme: ['humain'],
-          incant: (c) => (c.niveau < 8 ? 1.5 : c.niveau < 14 ? 2 : c.niveau < 20 ? 2.5 : c.niveau < 26 ? 3 : 3.5) - 0.1 * talent(c, 'toucherAm'),
+          effet(s, c) { const r = rangDe(c, [[12, 93, 107, 98], [18, 176, 201, 175], [24, 255, 290, 259], [30, 336, 378, 343], [36, 425, 479, 427], [42, 534, 600, 546], [48, 672, 761, 686], [54, 839, 944, 861], [60, 1003, 1119, 1064]]); sortSoin(s, c, this, r[1] + (r[2] - r[1]) * s.alea(), { critBonus: 10 * talent(c, 'retablissementAm') }); const duree = 21 + 6 * talent(c, 'splendeur'); floraison(c, periodique(s, c, c, this, r[3] * duree / 21, duree, 3, { soin: true })); } },
+        toucher: { nom: 'Toucher guérisseur', icone: 'spell_nature_healingtouch', niveau: 1, mana: 0.15, manaMult: (c) => 1 - 0.02 * talent(c, 'tranquillite'), cible: 'soi', sort: true, ecole: 'nature', coef: 1, forme: ['humain'],
+          incant: (c) => (c.niveau < 8 ? 1.5 : c.niveau < 14 ? 2 : c.niveau < 20 ? 2.5 : c.niveau < 26 ? 3 : 3.5) - 0.1 * (talent(c, 'toucherAm') + talent(c, 'naturaliste')),
           condition: (s, c, e) => pct(c) < 0.5 && (aura(s, c, 'presence') || controle(s, e) || enracine(s, e) && distance(s) > 8 || c.niveau < 12),
           effet(s, c) { sortSoin(s, c, this, rgDeg(s, c, [[1, 40, 55], [8, 94, 119], [14, 204, 253], [20, 376, 459], [26, 589, 712], [32, 762, 914], [38, 958, 1143], [44, 1225, 1453], [50, 1545, 1826], [56, 1916, 2257], [60, 2267, 2677]])); } },
-        feuLunaire: { nom: 'Éclat lunaire', icone: 'spell_nature_starfall', niveau: 4, mana: 0.07, portee: 30, sort: true, ecole: 'arcane', coef: 0.15, coefDot: 0.52, forme: ['humain', 'selenien'],
+        feuLunaire: { nom: 'Éclat lunaire', icone: 'spell_nature_starfall', niveau: 4, mana: 0.07, manaMult: (c) => 1 - talent(c, 'lueur') / 12, portee: 30, sort: true, ecole: 'arcane', coef: 0.15, coefDot: 0.52, forme: ['humain', 'selenien'],
           condition: (s, c, e) => !aura(s, e, 'dot_feuLunaire') && pct(e) > 0.08,
-          effet(s, c, e) { const r = rangDe(c, [[4, 10, 12], [10, 32, 32], [16, 52, 52], [22, 80, 84], [28, 107, 108], [34, 140, 144], [40, 177, 180], [46, 220, 220], [52, 260, 264], [58, 305, 384]]); const m = 1 + 0.02 * talent(c, 'eclatAm'); if (sortDegats(s, c, e, this, r[1] * m, { critBonus: 2 * talent(c, 'eclatAm') })) periodique(s, c, e, this, r[2] * m, c.niveau < 10 ? 9 : 12, 3); } },
-        stellaire: { nom: 'Feu stellaire', icone: 'spell_arcane_starfire', niveau: 20, mana: 0.1, portee: 30, sort: true, ecole: 'arcane', coef: 1, forme: ['humain', 'selenien'],
-          incant: (c) => 3.5 - 0.1 * talent(c, 'feuStellaireAm'),
+          effet(s, c, e) { const r = rangDe(c, [[4, 10, 12], [10, 32, 32], [16, 52, 52], [22, 80, 84], [28, 107, 108], [34, 140, 144], [40, 177, 180], [46, 220, 220], [52, 260, 264], [58, 305, 384]]); const m = 1 + 0.02 * talent(c, 'eclatAm') + 0.05 * talent(c, 'luneEtoiles'); if (sortDegats(s, c, e, this, r[1] * m, { critBonus: 2 * talent(c, 'eclatAm') })) periodique(s, c, e, this, r[2] * m, c.niveau < 10 ? 9 : 12, 3); } },
+        stellaire: { nom: 'Feu stellaire', icone: 'spell_arcane_starfire', niveau: 20, mana: 0.1, manaMult: (c) => 1 - talent(c, 'lueur') / 12, portee: 30, sort: true, ecole: 'arcane', coef: 1, forme: ['humain', 'selenien'],
+          incant: (c) => 3.5 - 0.1 * (talent(c, 'feuStellaireAm') + talent(c, 'colereStellaire')),
           condition: (s, c, e, d) => controle(s, e) || enracine(s, e) && d > 8 || d > 20 || !meleeDe(e),
-          effet(s, c, e) { sortDegats(s, c, e, this, rgDeg(s, c, [[20, 95, 115], [26, 146, 177], [34, 212, 253], [42, 293, 348], [50, 378, 445], [58, 463, 543]])); } },
-        colere: { nom: 'Colère', icone: 'spell_nature_abolishmagic', niveau: 1, mana: 0.05, portee: 30, sort: true, ecole: 'nature', coef: 0.571, forme: ['humain', 'selenien'],
-          incant: (c) => (c.niveau < 6 ? 1.5 : c.niveau < 14 ? 1.7 : 2) - 0.1 * talent(c, 'colereAm'),
+          effet(s, c, e) {
+            if (sortDegats(s, c, e, this, rgDeg(s, c, [[20, 95, 115], [26, 146, 177], [34, 212, 253], [42, 293, 348], [50, 378, 445], [58, 463, 543]]))
+              && e.pv > 0 && s.alea() < 0.075 * talent(c, 'stellaireSonne')) poser(s, c, e, 'etourdi', 3, { cat: 'etourdi', nom: 'Feu stellaire amélioré' });
+          } },
+        colere: { nom: 'Colère', icone: 'spell_nature_abolishmagic', niveau: 1, mana: 0.05, manaMult: (c) => (1 - talent(c, 'lueur') / 12) * (1 - 0.1 * talent(c, 'colereStellaire')), portee: 30, sort: true, ecole: 'nature', coef: 0.571, forme: ['humain', 'selenien'],
+          incant: (c) => (c.niveau < 6 ? 1.5 : c.niveau < 14 ? 1.7 : 2) - 0.1 * (talent(c, 'colereAm') + talent(c, 'colereStellaire')),
           effet(s, c, e) { sortDegats(s, c, e, this, rgDeg(s, c, [[1, 13, 16], [6, 28, 33], [14, 48, 57], [22, 69, 79], [30, 108, 123], [38, 148, 167], [46, 198, 221], [54, 248, 277]])); } },
       },
       ia(s, c, e, d, T) {
@@ -1779,7 +1824,7 @@
           if (T('ecorce') || T('innervation') || T('emprise')) return true;
           if (pct(c) < 0.35 && T('rapidite') && T('toucher')) return true;
           if (aura(s, c, 'presence') && T('toucher')) return true;
-          if (T('recuperation') || T('retablissement') || T('toucher')) return true;
+          if (T('prompte') || T('recuperation') || T('retablissement') || T('toucher')) return true;
           if (T('ours')) return true;
           if (c.felin || c.ours) return T(c.felin ? 'felin' : 'ours');
           if (T('selenien') || T('sarments')) return true;
@@ -1851,6 +1896,10 @@
     if (s.alea() < 0.05 * talent(c, 'engelure') && !enracine(s, e)) poser(s, c, e, 'racine', 5, { cat: 'racine', dr: null, nom: 'Engelure', gel: true, seuil: e.pvMax * 0.1, disp: 'magie' });
   }
   const gele = (s, e) => { const a = aura(s, e, 'racine'); return !!(a && a.gel); };
+  // Floraison (Forever) : quand Récupération ou Rétablissement arrive à son terme, la cible récupère l'équivalent de l'esprit
+  function floraison(c, a) {
+    if (talent(c, 'floraison') && c.esprit) a.surFin = (s) => { const x = soigner(s, c, c.esprit * c.multSoins, 'Floraison', 'inv_misc_herb_whiptail'); log(s, c, 'soin', `Floraison : +${x}`, 'inv_misc_herb_whiptail'); };
+  }
   // Formes du druide : le félin garde une partie de son énergie (Fureur), l'ours repart de 0 rage (Fureur : 10 rage)
   // Druide Équilibre ou Restauration : passer en ours pour étourdir, s'il reste de quoi payer l'ours, le félin et un soin
   function comboOurs(s, c, e, d) {
@@ -1930,7 +1979,9 @@
     const lus = lireTalents(p, cl, n);
     const c = {
       cote, x, cle: p.cle, nom: p.nom, classe: cl, spec: p.spec || null, niveau: n, kit: KITS[cl], style: p.styleDruide || 'formes',
-      pvMax, pv: pvMax, manaMax: st.mana || 0, mana: st.mana || 0,
+      pvMax, pv: pvMax, manaMax: st.mana || 0, mana: st.mana || 0, intelligence: st.intelligence || 0, esprit: st.esprit || 0,
+      // Les stats d'une fiche Blizzard comprennent déjà les talents qui les augmentent (intelligence, esprit, esquive…)
+      fiche: !p.type,
       manaBase: Math.max((st.mana || 0) * 0.25, (st.mana || 0) - Math.min(20, st.intelligence || 0) - 15 * Math.max(0, (st.intelligence || 0) - 20)), rage: 0, energie: 100, cp: 0,
       armure: st.armure || 0, esquive: st.esquive || 0, parade: st.parade || 0, blocage: st.blocage || 0,
       valeurBlocage: n_({ niveau: n }, 40, 1.2),
@@ -1962,7 +2013,7 @@
     c.padFaucon = c.classe === 'chasseur' ? rgVal(c, [[10, 20], [18, 35], [28, 50], [38, 70], [48, 90], [58, 120]]) : 0;
     c.bouclier = c.blocage > 0 && ['guerrier', 'paladin', 'chaman'].includes(cl) && c.arme.vitesse < 3;
     c.psEcole = (ec) => c.ps + (c.psEcoles[ec] || 0);
-    Object.defineProperty(c, 'psSoins', { get() { return this.ps; }, enumerable: true });
+    Object.defineProperty(c, 'psSoins', { get() { return this.ps + (this.psSoinsBonus || 0); }, enumerable: true });
     c.multCritMelee = (ab, o) => (o && o.distance ? c.multCritDistance : ab && ab.letal ? c.critMultLetal : c.critMultMelee);
     // Critiques des sorts : ×1,5, ×2 avec Éclats de glace, Ruine, Fureur élémentaire ou Vengeance
     c.multCritSort = (ecole) => {
@@ -2004,7 +2055,8 @@
   // ------------------------------------------------------------ actions
   function coutDe(c, ab) {
     if (ab.mana === 'forme') return { res: 'mana', x: coutForme(c) };
-    if (ab.mana) return { res: 'mana', x: Math.round(ab.mana * c.manaMax * (ab.sort || ab.ecole ? c.reducMana : 1)) };
+    if (ab.manaBase) return { res: 'mana', x: Math.round(ab.manaBase * c.manaBase * c.reducMana) };
+    if (ab.mana) return { res: 'mana', x: Math.round(ab.mana * c.manaMax * (ab.sort || ab.ecole ? c.reducMana : 1) * (ab.manaMult ? ab.manaMult(c) : 1)) };
     if (ab.rage) return { res: 'rage', x: ab.rage };
     if (ab.energie) {
       let x = ab.energie;
@@ -2322,7 +2374,7 @@
             if (s.fin) return;
           }
         }
-        if (c.auras[id] === a && a.fin <= s.t) delete c.auras[id];
+        if (c.auras[id] === a && a.fin <= s.t) { delete c.auras[id]; if (a.surFin && c.pv > 0) a.surFin(s); }
       }
       // Ressources : énergie par tranches de 20 toutes les 2 s, mana et vie par tics de 2 s
       if (s.t >= c.ticRes) {
