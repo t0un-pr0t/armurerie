@@ -317,6 +317,8 @@ test('réputations : Révéré et Exalté seulement si atteints, points restants
   assert.strictEqual(a.emplacement, 'head');
   assert.deepStrictEqual([a.propose[0].id, a.propose[0].reputation.manque, a.propose[0].reputation.connue], [7, 9000, false]);
   assert.deepStrictEqual(a.enAttendant.map((x) => [x.id, x.reputation]), [[9, null]]);
+  // Le plus simple à obtenir : la quête, sans réputation, et l'objectif, pré-BiS (le BiS de la tranche est Timbermaw)
+  assert.deepStrictEqual([a.rapide.map((x) => x.id), a.objectif], [[9], 'pre-bis']);
   const ravenholdt = (rang, valeur, max) => ({ id: 'ravenholdt', nom: 'Ravenholdt', groupe: null, standing: null, rang, valeur, max });
   assert.strictEqual(ameliorer([...honore, ravenholdt('NEUTRAL', 2400, 3000)])[0].propose[0].reputation.manque, 6600);
   // Ravenholdt Honoré : achetable, rien en attendant
@@ -757,6 +759,7 @@ test('sac : l\'objet déjà porté qui vaut plus que l\'objet signalé, et seule
   assert.deepStrictEqual([tete(0).propose.map((x) => x.id), tete(0).enAttendant.map((x) => x.id)], [[7], [9]]);
   const t12 = tete(12);
   assert.deepStrictEqual([t12.dejaMieux.nom, t12.propose.map((x) => x.id), 'enAttendant' in t12], ['Heaume gardé', [7], false]);
+  assert.ok(!('rapide' in t12)); // le heaume du sac fait mieux que la quête
   const t20 = tete(20);
   assert.deepStrictEqual([t20.propose, 'enAttendant' in t20], [[], false]);
 });

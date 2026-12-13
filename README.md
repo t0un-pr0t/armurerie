@@ -113,6 +113,10 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   du personnage, pour la spé choisie (`Equipement.aAmeliorer`). Un clic sur le « ! » (ou Entrée au clavier) ouvre une
   bulle qui propose cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en
   Feral ») ; un second clic, un clic ailleurs ou Échap la referment.
+  - Deux préconisations dans la bulle : « Vite fait », le plus simple à obtenir (quête hors donjon, marchand sans
+    réputation, métier ou hôtel des ventes ; ni donjon, ni rang JcJ, ni réputation à monter) quand il diffère et vaut au
+    moins 10 % de plus que l'objet porté, puis l'objectif, le meilleur accessible : « BiS » quand c'est aussi l'objet
+    BiS de l'emplacement, « Pré-BiS » s'il s'obtient hors donjon, « BiS accessible » sinon.
   - Une liste par spé (`Equipement.ameliorationsParSpec`) : chaque spé classe les objets des listes de toutes les spés
     de la classe avec ses propres poids (`POIDS_SPES` : agilité et force en Feral, intelligence, esprit et
     soins en restauration, puissance des sorts et intelligence en équilibre, endurance en protection…).
@@ -120,9 +124,11 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     paladin Vindicte et Protection, prêtre Ombre) comptent quand même les bonus aux soins, puisqu'elles se soignent :
     un tiers de la stat principale en JcE et la moitié en JcJ pour les lanceurs, un dixième et un cinquième pour les
     combattants physiques.
-  - « ? » au bout des pastilles du haut de la carte : les caractéristiques à privilégier pour la spé choisie dans
+  - « ? » au bout des pastilles du haut de la carte : ce qu'il faut privilégier pour la spé choisie dans
     « Améliorations pour », en donjon et en JcJ (`Equipement.priorites`, d'après ces poids), en trois paliers
-    (d'abord, ensuite, en plus).
+    (d'abord, ensuite, en plus). Les caractéristiques (force, agilité, endurance, intelligence, esprit) d'un côté, les
+    bonus des objets de l'autre : « +20 aux dégâts et aux soins des sorts », qui compte pour les deux, « +40 aux
+    soins » seuls, puissance d'attaque.
   - « Améliorations pour » : une pastille par spé au-dessus de l'équipement. Des spés qui donnent les mêmes « ! » n'en
     font qu'une (« Discipline · Sacré ») ; si toutes donnent les mêmes, pas de pastilles (souvent le voleur et le
     chasseur). Le choix est retenu par personnage dans le navigateur (localStorage).

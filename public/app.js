@@ -228,14 +228,15 @@ function card(c) {
   // au niveau du personnage, sans raid, réputations Révéré et Exalté seulement si déjà atteintes, donjons de sa tranche
   // de champ de bataille compris (calcul du serveur, Equipement.ameliorationsParSpec). Un clic sur le « ! » ouvre la
   // bulle : elle propose cet objet, pas le BiS, dit où en est sa réputation et, s'il en faut encore monter une, ce qui
-  // s'achète en attendant.
+  // s'achète en attendant. Deux préconisations : « Vite fait », le plus simple à obtenir (quête hors donjon, marchand,
+  // métier, hôtel des ventes) quand il diffère, puis l'objectif, « Pré-BiS » ou « BiS » de l'emplacement.
   // Le calcul est fait pour chaque spé de la classe, et les pastilles « Améliorations pour » passent de l'une à
   // l'autre. Les spés aux mêmes « ! » n'en font qu'une ; sans différence entre elles, pas de pastilles.
   const am = Array.isArray(c.ameliorations?.specs) ? c.ameliorations : null;
   const spes = groupesDeSpes(c, am?.specs, (s) => s.objets);
   const { groupes, groupe } = spes;
-  // « ? » des caractéristiques à privilégier pour la spé choisie dans « Améliorations pour » (poids du calculateur,
-  // Equipement.priorites) : en donjon et en JcJ, rangées en trois paliers. Un clic ouvre la bulle, comme le « ! ».
+  // « ? » de ce qu'il faut privilégier pour la spé choisie dans « Améliorations pour » (poids du calculateur,
+  // Equipement.priorites) : en donjon et en JcJ, caractéristiques puis bonus des objets, chacun en trois paliers. Un clic ouvre la bulle, comme le « ! ».
   const speVue = groupe && (groupe.specs.find((s) => s.id === speChoisie(c.key)) || groupe.specs.find((s) => s.id === spes.defaut) || groupe.specs[0]);
   const aideStats = (() => {
     if (!speVue?.priorites) return '';
@@ -249,9 +250,12 @@ function card(c) {
         aria-label="${esc(`Caractéristiques à privilégier en ${speVue.nom}`)}">?</button>
       <div class="bulle-objet" id="${id}">
         <div class="label">À privilégier · ${esc(speVue.nom)}</div>
-        <div class="priorites"><div><p>En donjon</p><ul>${paliers(speVue.priorites.jce)}</ul></div>
-          <div><p>En JcJ</p><ul>${paliers(speVue.priorites.jcj)}</ul></div></div>
-        <p class="note">Selon la spécialisation choisie dans « Améliorations pour ». En JcJ, l'endurance passe devant : on encaisse sans tank.</p></div></span>`;
+        <div class="priorites">${[['En donjon', speVue.priorites.jce], ['En JcJ', speVue.priorites.jcj]].map(([t, x]) => `<div><p>${t}</p>
+          <small>Caractéristiques</small><ul>${paliers(x.stats)}</ul>
+          ${x.bonus.length ? `<small>Bonus des objets</small><ul>${paliers(x.bonus)}</ul>` : ''}</div>`).join('')}</div>
+        <p class="note">Selon la spécialisation choisie dans « Améliorations pour ». Les bonus ne sont pas des caractéristiques :
+          « +20 aux dégâts et aux soins des sorts » compte pour les deux, « +40 aux soins » pour les soins seuls.
+          En JcJ, l'endurance passe devant : on encaisse sans tank.</p></div></span>`;
   })();
   const pourSpe = groupes.length > 1 ? `en ${esc(nomsGroupe(groupe))}` : 'pour sa spécialisation';
   const choixSpes = pilulesSpes(c, spes, {
@@ -298,10 +302,16 @@ function card(c) {
         aria-label="${esc(`Amélioration possible : ${g.slotName}`)}">!</button>
       <div class="bulle-objet" id="${id}">
         <div class="label">Amélioration possible · ${esc(g.slotName)}</div>
-        <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} ${pourSpe}${a.propose.length ? ' :' : '.'}</p>
-        ${a.propose.length ? `<ul>${a.propose.map(propose).join('')}</ul>` : ''}
+        <p><b>${esc(g.name)}</b> vaut ${taux} du meilleur objet accessible au niveau ${p.level} ${pourSpe}${a.propose.length || a.rapide ? ' :' : '.'}</p>
+        ${a.rapide ? `<p class="preco"><span class="tag rapide">Vite fait</span> le plus simple à obtenir, sans donjon ni réputation
+          à monter (+${Math.round((1 / a.ratioRapide - 1) * 100)} %)</p>
+        <ul>${a.rapide.map(propose).join('')}</ul>` : ''}
+        ${a.propose.length ? `${a.rapide || a.objectif ? `<p class="preco"><span class="tag ${a.objectif === 'pre-bis' ? 'prebis' : 'bis'}">${
+          { bis: 'BiS', 'pre-bis': 'Pré-BiS' }[a.objectif] || 'BiS accessible'}</span> ${a.objectif === 'bis-accessible'
+          ? 'le meilleur à ta portée (le BiS demande un raid, un rang JcJ ou une réputation)' : 'le meilleur accessible'}${a.aussiRapide ? ', et aussi le plus simple à obtenir' : ''}</p>` : ''}
+        <ul>${a.propose.map(propose).join('')}</ul>` : ''}
         ${ensemblePerdu(a.ensemble, taux)}
-        ${a.enAttendant?.length ? `<p class="attente">En attendant, sans réputation à monter :</p>
+        ${a.enAttendant?.length && a.enAttendant.map((x) => x.id).join() !== (a.rapide || []).map((x) => x.id).join() ? `<p class="attente">En attendant, sans réputation à monter :</p>
         <ul>${a.enAttendant.map(propose).join('')}</ul>` : ''}
         ${dejaMieux(a.dejaMieux, !a.propose.length)}
         <p class="note">Avec les donjons${a.tranche < 60 ? ` de la tranche ${a.tranche - 9}-${a.tranche}` : ''}, sans raid ;

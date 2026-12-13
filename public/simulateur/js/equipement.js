@@ -471,15 +471,23 @@
     if (soinHybride(p)) w.soins = SOIN_HYBRIDE_JCJ[w.physique >= 0.5 ? 'physique' : 'sorts'];
     return w;
   }
-  // Les caractéristiques à privilégier pour la spé, de la plus utile à la moins utile (poids de la spé, ou du JcJ) :
-  // [{ cle, nom, poids }], sans celles qui ne comptent presque pas.
-  const NOMS_STATS = { force: 'Force', agilite: 'Agilité', endurance: 'Endurance', intelligence: 'Intelligence', esprit: 'Esprit',
-    pa: "Puissance d'attaque", ps: 'Dégâts des sorts', soins: 'Soins' };
+  // Ce qu'il faut privilégier pour la spé (poids de la spé, ou du JcJ), du plus utile au moins utile, sans ce qui ne
+  // compte presque pas : { stats, bonus }. stats : les caractéristiques (force, agilité, endurance, intelligence,
+  // esprit) ; bonus : ce que donnent les objets en plus, « +20 aux dégâts et aux soins des sorts » (compte pour les
+  // dégâts comme pour les soins), « +40 aux soins » seuls, puissance d'attaque. Chaque entrée : { cle, nom, poids }.
+  const NOMS_STATS = { force: 'Force', agilite: 'Agilité', endurance: 'Endurance', intelligence: 'Intelligence', esprit: 'Esprit' };
   function priorites(p, jcj = false) {
     const w = jcj ? poidsJcj(p) : poids(p);
-    return Object.keys(NOMS_STATS).filter((k) => (w[k] || 0) >= 0.1)
-      .map((k) => ({ cle: k, nom: NOMS_STATS[k], poids: Math.round(w[k] * 100) / 100 }))
+    const tri = (l) => l.filter((x) => x.poids >= 0.1).map((x) => ({ ...x, poids: Math.round(x.poids * 100) / 100 }))
       .sort((a, b) => b.poids - a.poids);
+    return {
+      stats: tri(Object.keys(NOMS_STATS).map((k) => ({ cle: k, nom: NOMS_STATS[k], poids: w[k] || 0 }))),
+      bonus: tri([
+        { cle: 'sorts', nom: 'Dégâts et soins des sorts', poids: Math.max(w.ps || 0, w.soins || 0) },
+        { cle: 'soins', nom: 'Soins seuls', poids: w.soins || 0 },
+        { cle: 'pa', nom: "Puissance d'attaque", poids: w.pa || 0 },
+      ]),
+    };
   }
   // Stats d'un objet en grandeurs du simulateur (endurance, pa, ps, régénération…). « sp » : un bonus « dégâts et
   // soins » (SPELL_POWER), compté dans ps pour les dégâts et repris ici pour les soins d'un soigneur.
@@ -609,6 +617,11 @@
     const reputations = Array.isArray(p.reputations) ? p.reputations : null;
     const accessible = accessibleDans(r.tranche, horde, reputations);
     const immediat = reputations ? (c) => accessible(c) && (!c.reputation || etatReputation(reputations, c.reputation).atteinte) : null;
+    // Le plus simple à obtenir, pour améliorer vite (« rapide » des améliorations) : l'accessible sans donjon, sans
+    // raid, sans rang JcJ et sans réputation à monter (sans réputations connues : aucune). Restent les quêtes hors
+    // donjon, les marchands sans réputation, les métiers et l'hôtel des ventes.
+    const facile = (c) => accessible(c) && avantDonjon(c) && !(c.rang > 0)
+      && (!c.reputation || !!(etatReputation(reputations, c.reputation) || {}).atteinte);
     const porteOk = portable(r, p, n);
     // Les candidats portables au niveau du personnage, chacun avec sa valeur (calculée une fois), rangés du meilleur au
     // moins bon ; pour le BiS (bonus), l'objet de la liste JcJ de la tranche passe devant à 15 % près
@@ -675,7 +688,7 @@
       return jeu(filtre, bonus, gardees);
     };
     const choix = { pre: choisir(avantDonjon, false), accessible: choisir(accessible, false), bis: choisir(null, true),
-      immediat: immediat ? choisir(immediat, false) : null };
+      immediat: immediat ? choisir(immediat, false) : null, facile: choisir(facile, false) };
     // Le BiS fait moins bien que le pré-BiS à un emplacement parce qu'il prend ailleurs une autre récompense de la
     // quête de l'objet pré-BiS : queteAilleurs dit laquelle, et où
     const ailleurs = (emp) => {
@@ -690,7 +703,7 @@
     const connus = {};
     for (const o of p.equipement || []) if (o.id != null && d.objets[o.id]) connus[o.id] = d.objets[o.id];
     return { spec: r.cle, tranche: r.tranche, niveau: n, horde, sources: r.spec.sources, maj: d.maj, lignes,
-      pre: choix.pre, accessible: choix.accessible, bis: choix.bis, immediat: choix.immediat, connus };
+      pre: choix.pre, accessible: choix.accessible, bis: choix.bis, immediat: choix.immediat, facile: choix.facile, connus };
   }
 
   // Le personnage rééquipé avec les objets d'un choix (« pre » ou « bis ») ; bijoux et reliques gardés
@@ -853,7 +866,12 @@
   // Sac (p.sac, sac.js : objets déjà portés) : quand l'un d'eux vaut plus que l'objet signalé, `dejaMieux` le dit
   // ({ id, nom, icone, qualite, vu, ratio }, ratio sur la même échelle que celui de l'objet porté) et seules restent
   // les propositions qui font mieux que lui ; aucune s'il vaut déjà le meilleur objet accessible (« à remettre »).
-  const SEUIL_AMELIORATION = 0.8;
+  // Deux propositions par objet signalé : `propose`, le meilleur objet accessible, avec `objectif` 'bis' s'il est
+  // aussi le BiS de l'emplacement, 'pre-bis' s'il s'obtient hors donjon, 'bis-accessible' sinon (donjon, quand le BiS
+  // demande un raid, un rang JcJ ou une réputation pas encore atteinte) ; et `rapide`, le plus simple à obtenir (palier « facile » de
+  // choixBis), s'il est autre et vaut au moins 10 % de plus que l'objet porté (SEUIL_RAPIDE), avec son `ratioRapide` ;
+  // `aussiRapide` quand le meilleur accessible est lui-même le plus simple à obtenir.
+  const SEUIL_AMELIORATION = 0.8, SEUIL_RAPIDE = 0.9;
   const memeObjet = (o, x) => (o.id != null && o.id === x.id) || (!!o.nom && o.nom === x.nom);
   function aAmeliorer(p, choix, seuil = SEUIL_AMELIORATION) {
     if (!Array.isArray(p.equipement) || !choix) return [];
@@ -889,12 +907,24 @@
     const aMonter = (c) => { const r = etatReputation(reputations, c.reputation); return !!r && !r.atteinte; };
     const immediats = reputations && choix.immediat
       ? new Map(evaluer(p, choix, 'immediat', seuil).map((x) => [x.emplacement, x])) : new Map();
+    const faciles = choix.facile ? new Map(evaluer(p, choix, 'facile', SEUIL_RAPIDE).map((x) => [x.emplacement, x])) : new Map();
+    const memes = (a, b) => a.length === b.length && a.every((x, i) => x.objet.id === b[i].objet.id);
     return evaluer(p, choix, 'accessible', seuil).map(({ candidats, retires, vDeja, ...x }) => {
       // Des propositions qui font mieux que l'objet du sac, s'il y en a un
       const mieux = (cs) => vDeja == null || cs.reduce((s, c) => s + c.valeur, 0) > vDeja;
       const r = { ...x, propose: mieux(candidats) ? candidats.map(objet(retires)) : [] };
       const i = candidats.some(aMonter) ? immediats.get(x.emplacement) : null;
       if (i && r.propose.length && mieux(i.candidats)) r.enAttendant = i.candidats.map(objet(retires));
+      if (r.propose.length) {
+        const bis = candidats.every((c) => Object.values(choix.bis || {}).some((b) => b && b.objet.id === c.objet.id));
+        r.objectif = bis ? 'bis' : candidats.every(avantDonjon) ? 'pre-bis' : 'bis-accessible';
+      }
+      const f = faciles.get(x.emplacement);
+      if (f && r.propose.length && memes(f.candidats, candidats)) r.aussiRapide = true;
+      else if (f && !memes(f.candidats, candidats) && mieux(f.candidats)) {
+        r.rapide = f.candidats.map(objet(f.retires));
+        r.ratioRapide = f.ratio;
+      }
       const e = perte(retires);
       if (e) r.ensemble = e;
       return r;

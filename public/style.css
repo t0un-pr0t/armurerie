@@ -551,5 +551,13 @@ button.chip.aide-stats[aria-expanded="true"] { background: #1d1600; border-color
 .bulle-objet .priorites { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
 .bulle-objet .priorites p { margin: 0 0 4px; color: var(--text); font-weight: 600; }
 .bulle-objet .priorites ul { gap: 3px; }
+.bulle-objet .priorites small { display: block; margin: 6px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--quete); }
 .bulle-objet .priorites li { color: var(--muted); }
 .bulle-objet .priorites li b { color: var(--text); font-weight: 600; }
+
+/* Préconisations du « ! » (app.js) : « Vite fait » puis l'objectif, pré-BiS ou BiS */
+.bulle-objet p.preco { margin: 8px 0 2px; font-size: 12px; color: var(--muted); }
+.bulle-objet .tag { display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid; }
+.bulle-objet .tag.rapide { color: #7fd47f; border-color: #3d7a3d; }
+.bulle-objet .tag.prebis { color: #8fb8ff; border-color: #3c5a8c; }
+.bulle-objet .tag.bis { color: #e6a23c; border-color: #8c5f1e; }
