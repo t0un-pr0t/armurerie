@@ -294,6 +294,14 @@
   const ORDRE = ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hand', 'waist', 'leg', 'foot', 'leftFinger', 'rightFinger',
     'leftTrinket', 'rightTrinket', 'weapon', 'offHand', 'ranged'];
   const SOIGNEURS = { pretre: ['sacre', 'discipline'], paladin: ['sacre'], chaman: ['restauration'], druide: ['restauration', 'hybride-jcj'] };
+  const estSoigneur = (p) => (SOIGNEURS[p.classe] || []).includes(p.spec);
+  // Les autres spés de ces classes savent se soigner (Équilibre, farouche, Élémentaire, Amélioration, Vindicte, Ombre…) :
+  // leurs bonus aux soins comptent un peu. Lanceurs de sorts : un tiers de la stat principale en JcE, la moitié en JcJ,
+  // où l'on se soigne seul entre deux adversaires. Combattants physiques (farouche, Amélioration, Vindicte) : un dixième
+  // et un cinquième, sinon une pièce d'intelligence et d'esprit passerait devant leur agilité.
+  const HYBRIDES_SOIN = ['druide', 'chaman', 'paladin', 'pretre'];
+  const SOIN_HYBRIDE = { sorts: 1 / 3, physique: 0.1 }, SOIN_HYBRIDE_JCJ = { sorts: 0.5, physique: 0.2 };
+  const soinHybride = (p) => !estSoigneur(p) && HYBRIDES_SOIN.includes(p.classe);
   // Part de chaque école de magie dans les dégâts de la spé (bonus « dégâts de feu » etc.)
   const ECOLES = {
     mage: { defaut: { FIRE: 0.5, FROST: 0.5 }, feu: { FIRE: 1 }, givre: { FROST: 1 }, arcanes: { ARCANE: 0.5, FROST: 0.3, FIRE: 0.2 } },
@@ -439,7 +447,7 @@
     // Pour un combattant physique, 2 PA coûtent un point de caractéristique (COUT.pa) et valent presque autant :
     // sans ce plancher, une pièce « +18 puissance d'attaque » compterait pour rien chez le druide farouche ou le paladin
     if (w.physique >= 0.5) w.pa = Math.max(w.pa || 0, 0.9 * w.physique);
-    w.soins = (SOIGNEURS[p.classe] || []).includes(p.spec) ? (w.soins || w.ps || 0.8) : 0;
+    w.soins = estSoigneur(p) ? (w.soins || w.ps || 0.8) : soinHybride(p) ? SOIN_HYBRIDE[w.physique >= 0.5 ? 'physique' : 'sorts'] : 0;
     w.tank = p.spec === 'protection' || p.spec === 'farouche-tank' ? 1 : 0;
     // La régénération de mana compte autant que l'intelligence pour la spé : pleinement pour un lanceur de sorts, peu
     // pour un druide farouche (sinon une pièce « mana toutes les 5 s » de soigneur passerait devant son cuir)
@@ -460,7 +468,18 @@
     if (w.esprit) w.esprit *= 0.5;
     w.endurance = 1;
     w.armure = w.tank ? 0.05 : 0.025;
+    if (soinHybride(p)) w.soins = SOIN_HYBRIDE_JCJ[w.physique >= 0.5 ? 'physique' : 'sorts'];
     return w;
+  }
+  // Les caractéristiques à privilégier pour la spé, de la plus utile à la moins utile (poids de la spé, ou du JcJ) :
+  // [{ cle, nom, poids }], sans celles qui ne comptent presque pas.
+  const NOMS_STATS = { force: 'Force', agilite: 'Agilité', endurance: 'Endurance', intelligence: 'Intelligence', esprit: 'Esprit',
+    pa: "Puissance d'attaque", ps: 'Dégâts des sorts', soins: 'Soins' };
+  function priorites(p, jcj = false) {
+    const w = jcj ? poidsJcj(p) : poids(p);
+    return Object.keys(NOMS_STATS).filter((k) => (w[k] || 0) >= 0.1)
+      .map((k) => ({ cle: k, nom: NOMS_STATS[k], poids: Math.round(w[k] * 100) / 100 }))
+      .sort((a, b) => b.poids - a.poids);
   }
   // Stats d'un objet en grandeurs du simulateur (endurance, pa, ps, régénération…). « sp » : un bonus « dégâts et
   // soins » (SPELL_POWER), compté dans ps pour les dégâts et repris ici pour les soins d'un soigneur.
@@ -1034,7 +1053,7 @@
   // Le rôle de la spé : « tank », « soins », « physique » ou « sorts »
   function role(p) {
     const w = poids(p);
-    return w.tank ? 'tank' : w.soins ? 'soins' : w.physique >= 0.5 ? 'physique' : 'sorts';
+    return w.tank ? 'tank' : estSoigneur(p) ? 'soins' : w.physique >= 0.5 ? 'physique' : 'sorts';
   }
   // À quel point l'équipement porté convient à la spé : sa valeur pour elle rapportée à celle des meilleurs objets
   // accessibles (choix.accessible), de 0 à 1 et un peu plus. Bijoux et reliques à part ; armes comptées ensemble (une
@@ -1086,7 +1105,8 @@
       const objets = {};
       for (const { emplacement, ...x } of aAmeliorer(q, choix, seuil)) objets[emplacement] = x;
       const pts = hybrides[id] ? Object.keys(hybrides[id].arbres).reduce((s, a) => s + (points.get(a) || 0), 0) : points.get(id) || 0;
-      specs.push({ id, nom, points: pts, role: role(q), adequation: adequation(q, choix), objets });
+      specs.push({ id, nom, points: pts, role: role(q), adequation: adequation(q, choix), objets,
+        priorites: { jce: priorites(q), jcj: priorites(q, true) } });
     }
     if (!specs.length) return null;
     const suivie = specs.find((s) => hybrides[s.id]
@@ -1216,7 +1236,7 @@
     choixBis, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
-    poidsJcj, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,
+    poidsJcj, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,
   };
   racine.Equipement = Equipement;
   if (typeof module !== 'undefined' && module.exports) module.exports = Equipement;

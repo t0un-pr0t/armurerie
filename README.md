@@ -116,6 +116,13 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   - Une liste par spé (`Equipement.ameliorationsParSpec`) : chaque spé classe les objets des listes de toutes les spés
     de la classe avec ses propres poids (`POIDS_SPES` : agilité et force en Feral, intelligence, esprit et
     soins en restauration, puissance des sorts et intelligence en équilibre, endurance en protection…).
+    Les spés hybrides qui ne sont pas de soin (druide Équilibre et farouche, chaman Élémentaire et Amélioration,
+    paladin Vindicte et Protection, prêtre Ombre) comptent quand même les bonus aux soins, puisqu'elles se soignent :
+    un tiers de la stat principale en JcE et la moitié en JcJ pour les lanceurs, un dixième et un cinquième pour les
+    combattants physiques.
+  - « ? » au bout des pastilles du haut de la carte : les caractéristiques à privilégier pour la spé choisie dans
+    « Améliorations pour », en donjon et en JcJ (`Equipement.priorites`, d'après ces poids), en trois paliers
+    (d'abord, ensuite, en plus).
   - « Améliorations pour » : une pastille par spé au-dessus de l'équipement. Des spés qui donnent les mêmes « ! » n'en
     font qu'une (« Discipline · Sacré ») ; si toutes donnent les mêmes, pas de pastilles (souvent le voleur et le
     chasseur). Le choix est retenu par personnage dans le navigateur (localStorage).

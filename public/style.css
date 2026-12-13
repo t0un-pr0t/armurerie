@@ -350,7 +350,7 @@ details.donjon .entree { margin-bottom: 6px; }
 .bulle-objet { visibility: hidden; opacity: 0; position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 0; right: 0;
   padding: 8px 10px; border: 1px solid #6b5a1e; border-radius: 8px; background: var(--panel);
   box-shadow: 0 8px 24px #000a; font-size: 13px; transition: opacity .12s ease, visibility 0s linear .12s; }
-:is(.gear, .metiers, .ensembles) .piece.ouverte .bulle-objet { visibility: visible; opacity: 1; z-index: 6; transition-delay: 0s; }
+:is(.gear, .metiers, .ensembles, .principales) .piece.ouverte .bulle-objet { visibility: visible; opacity: 1; z-index: 6; transition-delay: 0s; }
 .bulle-objet .label { color: var(--quete); }
 .bulle-objet p { margin: 0 0 6px; color: var(--muted); }
 .bulle-objet p b { color: var(--text); font-weight: 600; }
@@ -538,3 +538,18 @@ button.chip.palier[aria-expanded="true"] { background: #1d1600; border-color: va
   .creneaux tbody th { padding-right: 2px; }
   .creneaux td { height: 16px; border-radius: 2px; font-size: 9px; }
 }
+
+/* « ? » des caractéristiques à privilégier (app.js) : au bout des pastilles du haut de la carte, la bulle s'ouvre
+   dessous sur toute la largeur, comme celle des métiers ; deux colonnes, donjon et JcJ. */
+.principales { position: relative; }
+.principales .piece { display: flex; }
+.principales .bulle-objet { top: calc(100% + 6px); bottom: auto; }
+button.chip.aide-stats { min-width: 26px; justify-content: center; font-weight: 700; color: var(--quete); cursor: pointer; }
+button.chip.aide-stats:hover { border-color: var(--quete); }
+button.chip.aide-stats:focus-visible { outline: 2px solid var(--quete); outline-offset: 1px; }
+button.chip.aide-stats[aria-expanded="true"] { background: #1d1600; border-color: var(--quete); }
+.bulle-objet .priorites { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+.bulle-objet .priorites p { margin: 0 0 4px; color: var(--text); font-weight: 600; }
+.bulle-objet .priorites ul { gap: 3px; }
+.bulle-objet .priorites li { color: var(--muted); }
+.bulle-objet .priorites li b { color: var(--text); font-weight: 600; }

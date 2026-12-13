@@ -234,6 +234,25 @@ function card(c) {
   const am = Array.isArray(c.ameliorations?.specs) ? c.ameliorations : null;
   const spes = groupesDeSpes(c, am?.specs, (s) => s.objets);
   const { groupes, groupe } = spes;
+  // « ? » des caractéristiques à privilégier pour la spé choisie dans « Améliorations pour » (poids du calculateur,
+  // Equipement.priorites) : en donjon et en JcJ, rangées en trois paliers. Un clic ouvre la bulle, comme le « ! ».
+  const speVue = groupe && (groupe.specs.find((s) => s.id === speChoisie(c.key)) || groupe.specs.find((s) => s.id === spes.defaut) || groupe.specs[0]);
+  const aideStats = (() => {
+    if (!speVue?.priorites) return '';
+    const paliers = (l) => [['D\'abord', (x) => x.poids >= 0.75], ['Ensuite', (x) => x.poids >= 0.4 && x.poids < 0.75], ['En plus', (x) => x.poids < 0.4]]
+      .map(([t, f]) => [t, l.filter(f)]).filter(([, xs]) => xs.length)
+      .map(([t, xs]) => `<li><b>${t} :</b> ${xs.map((x) => esc(x.nom)).join(', ')}</li>`).join('');
+    const id = `stats-${c.key}`.replace(/[^\w-]/g, '-');
+    const ouvert = ouverte?.cle === c.key && ouverte.slot === 'priorites';
+    return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip aide-stats" data-act="ameliorer" data-key="${esc(c.key)}"
+        data-slot="priorites" aria-expanded="${ouvert}" aria-controls="${id}" title="Caractéristiques à privilégier en ${esc(speVue.nom)}"
+        aria-label="${esc(`Caractéristiques à privilégier en ${speVue.nom}`)}">?</button>
+      <div class="bulle-objet" id="${id}">
+        <div class="label">À privilégier · ${esc(speVue.nom)}</div>
+        <div class="priorites"><div><p>En donjon</p><ul>${paliers(speVue.priorites.jce)}</ul></div>
+          <div><p>En JcJ</p><ul>${paliers(speVue.priorites.jcj)}</ul></div></div>
+        <p class="note">Selon la spécialisation choisie dans « Améliorations pour ». En JcJ, l'endurance passe devant : on encaisse sans tank.</p></div></span>`;
+  })();
   const pourSpe = groupes.length > 1 ? `en ${esc(nomsGroupe(groupe))}` : 'pour sa spécialisation';
   const choixSpes = pilulesSpes(c, spes, {
     id: `spes-${c.key}`.replace(/[^\w-]/g, '-'),
@@ -337,12 +356,13 @@ function card(c) {
       <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div>${boutons()}</div>
     </div>
     <div class="body">
-      <div class="chips">
+      <div class="chips principales">
         <span class="chip pv">❤ ${p.health ?? '—'}</span>
         ${p.mana ? `<span class="chip mana">💧 ${p.mana}</span>` : ''}
         ${p.crit != null ? `<span class="chip crit" title="Chances de coup critique">✦ ${p.crit.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} % crit.</span>` : ''}
         ${vh}
         ${specs}
+        ${aideStats}
       </div>
       ${profs ? `<div class="chips metiers">${profs}</div>` : ''}
       ${gear ? `${choixSpes}<div class="gear">${gear}</div>` : ''}
