@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Stuff JcJ druide</title>
+<title>Druide JcJ : stuff et talents</title>
 <style>
 :root { --bg: #0f1115; --panel: #181b22; --line: #2a2f3a; --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --argent: #c9ced6;
   --oui: #3ec43e; --egal: #e8b85a; --non: #e0645a; --q-rare: #2f8ff0; --q-epic: #b45cf5; }
@@ -31,6 +31,17 @@ td.oui { color: var(--oui); } td.egal { color: var(--egal); } td.non { color: va
 a.q-patron { color: var(--q-uncommon, #1eff00); }
 tr.druide td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
 .legende span { margin-right: 14px; white-space: nowrap; }
+.builds { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 16px 0; }
+.build h3 { margin: 0 0 2px; font-size: 16px; color: var(--argent); }
+.build h3 span { color: var(--gold); font-weight: 600; margin-left: 6px; }
+.build .role { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.build ul { margin: 6px 0; padding-left: 18px; }
+.build li { margin: 3px 0; }
+.build .plus li::marker { content: '+  '; color: var(--oui); font-weight: 700; }
+.build .moins li::marker { content: '−  '; color: var(--non); font-weight: 700; }
+.build code { font-size: 12px; color: var(--muted); word-break: break-all; }
+.build details { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.build summary { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -100,6 +111,49 @@ Liseré doré et colonne « Druide » : ceux qui servent au druide.</p>
 <p class="muet">Les nouveaux patrons de Forever à 300 (Couronne vivante, Casque de l'ours de guerre, Jambières en plumacier,
 Tunique Grumegueule…) ne demandent aucune spécialisation. Les versions améliorées (« Dire Warbear »…) viennent de la Saison
 de la découverte et sont écartées. Sans PNJ nommé : Wowhead ne donne que le type de source.</p>
+
+<h2>Talents JcJ : sept hybrides</h2>
+<p>Sept répartitions hybrides de niveau 60 (51 points), de la plus Équilibre à la plus Restauration… et la plus féline.
+Points en Équilibre / Combat farouche / Restauration. Le code se colle dans le
+<a href="https://www.icy-veins.com/wow-forever/druid-talent-calculator" style="color:var(--gold)">calculateur de talents</a>.</p>
+<div class="resume">
+  <div class="carte"><b>Pour soigner</b>NG/RG (le plus de soin) ou Healing Tri-Spec (le plus solide).</div>
+  <div class="carte"><b>Pour tout faire</b>Balanced Tri-Spec, le meilleur hybride au simulateur ; Eclipse Tri-Spec si tu veux plus de dégâts.</div>
+  <div class="carte"><b>Pour tuer</b>Feral Tri-Spec (félin, avec soin d'urgence) ou Restokin (à distance, mais fragile).</div>
+</div>
+<div class="builds">
+  <div class="carte build"><h3>1. NG/RG<span>21 / 0 / 30</span></h3><p class="role">Soigneur pur, Équilibre pour le critique et Grâce de la nature</p>
+    <ul class="plus"><li>Les soins les plus forts de la liste : Don de la nature, Rétablissement amélioré 5/5, Esprit vif, Récupération améliorée.</li><li>Rapidité de la nature et Prompte guérison : deux soins instantanés de secours.</li><li>Grâce de la nature et Majesté : un critique accélère le sort suivant (Rétablissement ou Sarments plus vite).</li><li>Essaim d'insectes : la cible touche moins souvent, bon contre un guerrier ou un voleur.</li><li>Allonge de la nature : on soigne et on enracine de plus loin.</li></ul><ul class="moins"><li>Aucun point en Combat farouche : ni Fureur, ni Charge farouche, ni Peau épaisse. L'ours de secours démarre sans rage.</li><li>Peu de dégâts : on ne tue presque personne seul.</li><li>Tout passe par des incantations : très exposé aux interruptions et aux voleurs collés au corps.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Champ de bataille en groupe, derrière des alliés qui protègent.</p>
+    <details><summary>Code du calculateur</summary><code>4532220110001--055300310311305-12</code></details></div>
+  <div class="carte build"><h3>2. Healing Tri-Spec<span>11 / 11 / 29</span></h3><p class="role">Soigneur difficile à tuer</p>
+    <ul class="plus"><li>Presque tous les soins du NG/RG (Don de la nature, Rétablissement amélioré 4/5, Esprit vif, Rapidité de la nature, Prompte guérison).</li><li>Fureur : rage ou énergie dès l'entrée en forme. L'ours d'urgence et la fuite en félin servent tout de suite.</li><li>Charge farouche et Impact brutal : interrompre un lanceur, étourdir plus longtemps avec Sonner.</li><li>Instinct farouche, Peau épaisse : un peu plus solide en ours.</li></ul><ul class="moins"><li>Perd Grâce de la nature, Lune et étoiles, Essaim d'insectes : dégâts encore plus faibles que le NG/RG.</li><li>Les points farouches défendent mais ne tuent pas : pas de félin offensif.</li><li>Genèse seule en Équilibre : peu de critique des sorts.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Porteur de drapeau, soigneur seul en petit groupe, duel où l'on veut tenir.</p>
+    <details><summary>Code du calculateur</summary><code>05102201-052021001-055300310311304-12</code></details></div>
+  <div class="carte build"><h3>3. Balanced Tri-Spec<span>18 / 11 / 22</span></h3><p class="role">Le plus polyvalent</p>
+    <ul class="plus"><li>Un peu de tout : Lune et étoiles, Lueur de la lune (mana), Essaim d'insectes, Feu stellaire amélioré.</li><li>Fureur, Charge farouche, Impact brutal : le même socle défensif que le Healing Tri-Spec.</li><li>Changeforme naturel : changer de forme coûte moins de mana, on peut danser entre humain, ours et félin.</li><li>Garde Rapidité de la nature, Prompte guérison et Floraison pour les urgences.</li><li>Même répartition que l'hybride 18/11/22 simulé pour Ohm Let au 60 : 86 % de duels gagnés contre un adversaire, le meilleur résultat avec le 7/11/33.</li></ul><ul class="moins"><li>Ni Grâce de la nature ni Éclipse : les sorts de dégâts restent moyens.</li><li>Soins nettement en dessous des builds 1 et 2 (pas de Don de la nature, d'Esprit vif ni de Rétablissement amélioré).</li><li>Bon partout, excellent nulle part : il faut bien jouer les changements de forme.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Duel, roaming, petits combats où il faut tout faire.</p>
+    <details><summary>Code du calculateur</summary><code>05322201102-052021001-055330010311-12</code></details></div>
+  <div class="carte build"><h3>4. Catweaving Resto<span>11 / 23 / 17</span></h3><p class="role">Félin qui se soigne</p>
+    <ul class="plus"><li>Vrais dégâts en félin : Attaques lacérantes, Griffes aiguisées, Frappes de prédateur, Lacérer, Frénésie sanglante, Chef de la meute, Instinct naturel.</li><li>Changeforme naturel et Fureur : sortir de forme pour un soin puis revenir en félin avec de l'énergie.</li><li>Prompte guérison et Floraison : soins rapides entre deux rafales.</li><li>Garde Majesté et Lune et étoiles pour les sorts d'appoint.</li></ul><ul class="moins"><li>Ni Rapidité de la nature ni Récupération améliorée : pas de grand soin instantané pour se sauver.</li><li>Soins faibles pour soigner les autres.</li><li>Équipement tiraillé entre agilité/force et bonus aux soins.</li><li>Les dégâts en félin restent sous ceux d'un vrai farouche.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Roaming et duel offensif, chasse aux soigneurs ennemis.</p>
+    <details><summary>Code du calculateur</summary><code>05012201-0520210212111212-05433001001-12</code></details></div>
+  <div class="carte build"><h3>5. Feral Tri-Spec<span>7 / 23 / 21</span></h3><p class="role">Félin avec un vrai bouton de secours</p>
+    <ul class="plus"><li>Le même félin que le Catweaving Resto.</li><li>Rapidité de la nature + Prompte guérison + Récupération améliorée : un gros soin instantané quand ça tourne mal.</li><li>Changeforme naturel, Naturaliste 5/5 : changements de forme bon marché, soins un peu meilleurs.</li><li>Le plus dur à achever en duel parmi les builds offensifs.</li></ul><ul class="moins"><li>Équilibre presque vide (Genèse, Allonge) : pas de Majesté, sorts faibles.</li><li>Pas de Lune et étoiles ni d'Essaim d'insectes : peu de pression à distance.</li><li>Soins des autres limités.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Duel et roaming en solitaire, champ de bataille en attaquant de flanc.</p>
+    <details><summary>Code du calculateur</summary><code>050002-0520210212111212-055330010211-12</code></details></div>
+  <div class="carte build"><h3>6. Restokin<span>30 / 0 / 21</span></h3><p class="role">Dégâts à distance, soins de secours</p>
+    <ul class="plus"><li>Les meilleurs dégâts à distance de la liste : Colère stellaire 5/5, Vengeance 3/5, Éclipse, Feu stellaire amélioré, Grâce de la nature.</li><li>Garde Rapidité de la nature, Prompte guérison, Floraison et un peu de Don de la nature : soigne correctement entre deux salves.</li><li>Essaim d'insectes et Sarments à longue portée (Allonge de la nature) : on contrôle de loin.</li><li>C'est le style de Weed Reek (36 Équilibre / 8 Restauration au 48).</li></ul><ul class="moins"><li>Pas de Forme de sélénien malgré le nom (elle demande 31 points) : pas son armure en tant que lanceur.</li><li>Aucun point en Combat farouche : ni Fureur ni Charge farouche, l'ours et le félin ne servent qu'à fuir.</li><li>Le plus vulnérable à la mêlée et aux interruptions : tout se joue en incantations.</li><li>Gourmand en mana dans les combats longs.</li><li>Le simulateur ne modélise pas encore Éclipse, État de rêve ni Essaim d'insectes : pas de chiffre fiable pour ce build.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Champ de bataille derrière la ligne de front, pression à distance sur les soigneurs.</p>
+    <details><summary>Code du calculateur</summary><code>55322201132013--055300210311-12</code></details></div>
+  <div class="carte build"><h3>7. Eclipse Tri-Spec<span>24 / 11 / 16</span></h3><p class="role">Lanceur offensif qui sait se défendre</p>
+    <ul class="plus"><li>Presque les dégâts du Restokin : Colère stellaire, Éclipse, Grâce de la nature, Feu stellaire amélioré.</li><li>Fureur, Charge farouche, Impact brutal : une vraie réponse quand la mêlée arrive au contact.</li><li>Changeforme naturel : ours ou félin bon marché pour se dégager, puis retour aux sorts.</li></ul><ul class="moins"><li>Ni Vengeance ni Forme de sélénien : critiques moins forts.</li><li>Genèse 2/5 seulement, Naturaliste 3/5.</li><li>Ni Rapidité de la nature ni Récupération améliorée ni Don de la nature : les soins sont des soins d'appoint.</li><li>Points répartis partout : demande beaucoup de jeu de forme.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Duel contre lanceurs, roaming, dégâts à distance sans être une proie facile.</p>
+    <details><summary>Code du calculateur</summary><code>52322201102013-052021001-05333001001-12</code></details></div>
+</div>
+<p class="muet">Au niveau 48, Ohm Let a 39 points : 12 de moins que ces builds. Prendre d'abord les talents qui font
+le rôle choisi (Fureur et Charge farouche pour tenir, Rapidité de la nature et Prompte guérison pour soigner, Éclipse et
+Grâce de la nature pour frapper) et garder pour la fin les rangs de Genèse, Naturaliste ou Don de la nature.</p>
 
 <h2>Méthode et limites</h2>
 <ul>
