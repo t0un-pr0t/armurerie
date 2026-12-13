@@ -1,5 +1,7 @@
 'use strict';
-// Traversées de l'Alliance : petite cinématique des bateaux (et du zeppelin) de WoW Forever.
+// Traversées de l'Alliance ou de la Horde : petite cinématique des bateaux, zeppelins et aéronefs de WoW Forever.
+// La faction suit celle de la plupart des personnages de l'instance (app.js appelle Traversees.faction) ;
+// les lignes de l'autre faction et leurs ports sont masqués.
 // Survoler ou toucher un navire (ou sa ligne dans la légende) met sa route en avant et affiche où il en est ;
 // le navire survolé ralentit fortement pour rester sous le pointeur.
 // Carte aux vraies côtes (Kalimdor à gauche, Royaumes de l'Est à droite) ; chaque ligne a sa couleur et est une suite d'escales,
@@ -37,6 +39,11 @@
     oubliee: { nom: 'Côte oubliée', x: 40, y: 427, ponton: 'est', lx: 52, ly: 424, a: 'start' },
     dalaran: { nom: 'Dalaran', x: 640, y: 158, ponton: 'ciel', lx: 650, ly: 162, a: 'start' },
     zephras: { nom: 'Île de Zéphras', x: 492, y: 53, ponton: 'ciel', lx: 492, ly: 88, a: 'middle' },
+    // Horde : tours des zeppelins (Durotar, Tirisfal, Strangleronce) et plateau de l'aéronef au nord des Pitons-du-Tonnerre
+    orgrimmar: { nom: 'Orgrimmar', x: 218, y: 212, ponton: 'ciel', lx: 230, ly: 206, a: 'start' },
+    fossoyeuse: { nom: 'Fossoyeuse', x: 605, y: 130, ponton: 'ciel', lx: 616, ly: 124, a: 'start' },
+    gromgol: { nom: "Grom'gol", x: 598, y: 425, ponton: 'ciel', lx: 588, ly: 430, a: 'end' },
+    guetteurs: { nom: 'Plateau des Guetteurs-du-ciel', court: 'Guetteurs-du-ciel', x: 100, y: 280, ponton: 'ciel', lx: 108, ly: 268, a: 'start' },
   };
 
   // Points de passage en mer entre deux ports (lissés), vérifiés contre les côtes. Le retour est la route inversée.
@@ -49,6 +56,11 @@
     'ruttheran>auberdine': [[96, 93], [80, 123]],
     'plumelune>oubliee': [],
     'dalaran>zephras': [[590, 105], [540, 51]],
+    // Lignes aériennes de la Horde : elles passent au-dessus des terres
+    'orgrimmar>fossoyeuse': [[300, 175], [440, 120], [550, 105]],
+    'orgrimmar>gromgol': [[290, 265], [420, 375], [540, 430]],
+    'fossoyeuse>gromgol': [[570, 190], [566, 300], [578, 395]],
+    'guetteurs>zephras': [[160, 215], [260, 110], [400, 55]],
   };
   const ROUTES = Object.fromEntries(Object.entries(PASSAGES).map(([k, pts]) => {
     const [a, b] = k.split('>');
@@ -64,7 +76,13 @@
     { nom: "Rut'theran ⇄ Auberdine", escales: ['ruttheran', 'auberdine'], vitesse: 6, decalage: 2, couleur: '#f58bd8' },
     { nom: 'Plumelune ⇄ Côte oubliée', escales: ['plumelune', 'oubliee'], vitesse: 3, decalage: 6, couleur: '#a3e36a' },
     { nom: 'Dalaran ⇄ Île de Zéphras', escales: ['dalaran', 'zephras'], vitesse: 11, decalage: 3, volant: true, couleur: '#b9a0ff' },
+    { nom: 'Orgrimmar ⇄ Fossoyeuse', escales: ['orgrimmar', 'fossoyeuse'], vitesse: 15, decalage: 0, volant: true, horde: true, couleur: '#ff5a4e' },
+    { nom: "Orgrimmar ⇄ Grom'gol", escales: ['orgrimmar', 'gromgol'], vitesse: 15, decalage: 5, volant: true, horde: true, couleur: '#ffb347' },
+    { nom: "Fossoyeuse ⇄ Grom'gol", escales: ['fossoyeuse', 'gromgol'], vitesse: 13, decalage: 8, volant: true, horde: true, couleur: '#7fd36b' },
+    { nom: 'Guetteurs-du-ciel ⇄ Île de Zéphras', escales: ['guetteurs', 'zephras'], vitesse: 14, decalage: 2, volant: true, horde: true, couleur: '#6fc3ff' },
   ];
+  let faction = 'alliance';
+  const deFaction = (l) => (faction === 'horde') === !!l.horde;
   const QUAI = 6; // secondes à quai
   const RALENTI = 0.15; // vitesse du navire survolé (chaque ligne a sa propre horloge)
   const DUREE_MIN = 8; // une petite traversée dure au moins ça
@@ -373,5 +391,33 @@
   new ResizeObserver(relancer).observe(svg);
   reduit.addEventListener?.('change', relancer);
 
-  window.Traversees = { element: bloc };
+  // Faction affichée : titre, lignes, navires, ports et légende
+  const titre = bloc.querySelector('#titre-traversees'), sous = bloc.querySelector('.tete .sous');
+  function changerFaction(f) {
+    f = f === 'horde' ? 'horde' : 'alliance';
+    if (f === faction && bloc.dataset.faction) return;
+    faction = bloc.dataset.faction = f;
+    const horde = f === 'horde';
+    bloc.classList.toggle('horde', horde);
+    titre.textContent = horde ? 'Traversées de la Horde' : "Traversées de l'Alliance";
+    sous.textContent = horde ? 'Zeppelins et aéronef de WoW Forever · survolez ou touchez un appareil pour le suivre'
+      : 'Bateaux et zeppelin de WoW Forever · survolez ou touchez un navire pour le suivre';
+    svg.setAttribute('aria-label', horde ? 'Carte animée des liaisons aériennes de la Horde entre Kalimdor et les Royaumes de l\'Est'
+      : "Carte animée des liaisons maritimes de l'Alliance entre Kalimdor et les Royaumes de l'Est");
+    const utilises = new Set();
+    LIGNES.forEach((l, i) => {
+      const oui = deFaction(l);
+      if (oui) l.escales.forEach((p) => utilises.add(p));
+      for (const n of [l.g, l.sillage, l.ombre, ...Object.values(l.traces)]) if (n) n.style.display = oui ? '' : 'none';
+      items[i].style.display = oui ? '' : 'none';
+    });
+    for (const [k, g] of Object.entries(portEl)) g.style.display = utilises.has(k) ? '' : 'none';
+    if (epingle && !deFaction(epingle)) epingle = null;
+    if (survol && !deFaction(survol)) survol = null;
+    choisir();
+    if (bloc.isConnected) dessiner(tCourant); // les longueurs des routes ne se mesurent qu'une fois le bloc dans la page
+  }
+  changerFaction('alliance');
+
+  window.Traversees = { element: bloc, faction: changerFaction };
 })();

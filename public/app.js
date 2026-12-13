@@ -2,7 +2,7 @@
 
 const $ = (s) => document.querySelector(s);
 const list = $('#list');
-// Blocs de la grille placés après les personnages, dans cet ordre : les traversées de l'Alliance (traversees.js, deux
+// Blocs de la grille placés après les personnages, dans cet ordre : les traversées de la faction (traversees.js, deux
 // dernières colonnes, en bas à droite des cartes), l'hôtel des ventes (hv.js, trois colonnes, première place libre
 // assez large : à côté des traversées quand la rangée en a cinq) et les créneaux de jeu (creneaux.js, deux colonnes :
 // à droite de l'hôtel des ventes quand la rangée en a cinq). Rangés dès maintenant, alors que ces blocs sont vides.
@@ -81,17 +81,20 @@ const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURICompone
 // Insigne officiel d'un rang JcJ (icônes achievement_pvp_a_01 à _14 pour l'Alliance, _h_ pour la Horde)
 const insigne = (horde, r) => `https://render.worldofwarcraft.com/eu/icons/56/achievement_pvp_${horde ? 'h' : 'a'}_${String(r).padStart(2, '0')}.jpg`;
 const pct = (v, n) => (n ? Math.round((100 * v) / n) : 0);
-// Cartes retournées sur leur verso JcJ : retenues dans ce navigateur (relues d'abord ici, au cas où le stockage manque)
+// Face montrée de chaque carte : '' (équipement), 'jcj' ou 'quetes', retenue dans ce navigateur (relue d'abord ici,
+// au cas où le stockage manque). '1', valeur d'avant le verso Quêtes, vaut 'jcj'.
 const JCJ = 'armurerie:jcj:';
 const retournees = new Map();
-const estRetournee = (cle) => {
+const faceDe = (cle) => {
   if (retournees.has(cle)) return retournees.get(cle);
-  try { return localStorage.getItem(JCJ + cle) === '1'; } catch { return false; }
+  try { const v = localStorage.getItem(JCJ + cle); return v === '1' || v === 'jcj' ? 'jcj' : v === 'quetes' ? 'quetes' : ''; } catch { return ''; }
 };
-const retourner = (cle, oui) => {
-  retournees.set(cle, oui);
-  try { if (oui) localStorage.setItem(JCJ + cle, '1'); else localStorage.removeItem(JCJ + cle); } catch { /* stockage indisponible */ }
+const retourner = (cle, face) => {
+  retournees.set(cle, face);
+  try { if (face) localStorage.setItem(JCJ + cle, face); else localStorage.removeItem(JCJ + cle); } catch { /* stockage indisponible */ }
 };
+// Blocs dépliés du verso Quêtes (donjon, suite de quêtes) : clé de la carte + bloc → ouvert ou non, gardé au redessin
+const deplies = new Map();
 // Bulle du « ! » ouverte, une à la fois : { cle, slot }, gardée quand les cartes sont redessinées
 let ouverte = null;
 
@@ -181,10 +184,13 @@ function card(c) {
   const stale = c.status !== 'ok' ? `<div class="msg err">Dernière lecture en échec : ${esc(c.error)}</div>` : '';
   const sim = p && p.level
     ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
-  // Bouton du coin haut droit, sur les deux faces : retourne la carte sur son verso JcJ, et la remet à l'endroit
-  const dos = estRetournee(c.key);
-  const bouton = (auVerso) => `<button type="button" class="retourner" data-act="jcj" data-key="${esc(c.key)}" aria-pressed="${auVerso}"
-        title="${auVerso ? "Revenir à l'équipement" : 'Mode JcJ : champs de bataille, VH, grade et équipement conseillé'}">⚔ JcJ</button>`;
+  // Boutons du coin haut droit, sur chaque face : retournent la carte sur son verso JcJ ou Quêtes, et la remettent à
+  // l'endroit (bouton enfoncé : celui de la face montrée)
+  const face = faceDe(c.key);
+  const boutons = () => `<button type="button" class="retourner" data-act="jcj" data-key="${esc(c.key)}" aria-pressed="${face === 'jcj'}"
+        title="${face === 'jcj' ? "Revenir à l'équipement" : 'Mode JcJ : champs de bataille, VH, grade et équipement conseillé'}">⚔ JcJ</button>
+      <button type="button" class="retourner quetes" data-act="quetes" data-key="${esc(c.key)}" aria-pressed="${face === 'quetes'}"
+        title="${face === 'quetes' ? "Revenir à l'équipement" : "Quêtes : où gagner de l'expérience, quêtes de donjon et leurs suites"}">📜 Quêtes</button>`;
 
   const specs = p.specs.filter((s) => s.points > 0)
     .map((s) => `<span class="chip"><img src="${esc(s.icon)}" alt="">${esc(s.name)} ${s.points}</span>`).join('');
@@ -328,7 +334,7 @@ function card(c) {
           <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
         <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())} · niv. objets ${p.itemLevel ?? '—'}</div>
       </div>
-      <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div>${bouton(false)}</div>
+      <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div>${boutons()}</div>
     </div>
     <div class="body">
       <div class="chips">
@@ -345,10 +351,11 @@ function card(c) {
     </div>
     ${stale}${foot(sim)}`;
   const article = (classe, contenu) => `<article class="card${classe} cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">${contenu}</article>`;
-  if (!dos) return article('', recto);
+  if (!face) return article('', recto);
   // Carte retournée : le verso se pose sur le recto, gardé dessous, invisible et inerte, qui donne sa taille à la
-  // carte. Se retourner ne change donc rien à la grille ; le détail JcJ défile dans la carte.
-  return article(' verso', `${verso(c, { horde, bouton: bouton(true), pied: `${stale}${foot(sim)}` })}
+  // carte. Se retourner ne change donc rien à la grille ; le détail du verso défile dans la carte.
+  const dos = (face === 'quetes' ? versoQuetes : verso)(c, { horde, bouton: boutons(), pied: `${stale}${foot(sim)}` });
+  return article(face === 'quetes' ? ' verso verso-quetes' : ' verso', `${dos}
     <div class="face cachee" inert>${recto}</div>`);
 }
 
@@ -527,6 +534,75 @@ function verso(c, { horde, bouton, pied }) {
     ${pied}</div>`;
 }
 
+// Verso Quêtes : les zones où gagner de l'expérience au niveau du personnage (de sa faction ou contestées, nouvelles
+// zones de Forever marquées), puis les donjons de son niveau et leurs quêtes importantes : où chacune commence et, à
+// déplier, la suite de quêtes qui y mène, dans l'ordre (Quetes.pour, filtré par faction et classe). Même face que le
+// verso JcJ : en-tête et pied fixes, le reste défile.
+const wowheadQuete = (id) => `https://www.wowhead.com/forever/quest=${encodeURIComponent(id)}`;
+const ouCommence = (x) => {
+  const un = (d) => [esc(d.qui || ''), d.ou ? ` — ${esc(d.ou)}${d.xy ? ` (${d.xy[0]}, ${d.xy[1]})` : ''}` : ''].join('');
+  const qui = x.choix ? x.choix.map(un).join(' <i>ou</i> ') : x.qui ? un(x) : '';
+  const lieu = x.lieu && x.lieu !== x.ou ? esc(x.lieu) : '';
+  return [qui, lieu].filter(Boolean).join(qui && lieu ? ', ' : '');
+};
+const niveauQuete = (x) => (x.niv ? `<small class="niv">${x.niv}</small>` : '');
+function versoQuetes(c, { horde, bouton, pied }) {
+  const p = c.profile, n = p.level || 1;
+  const { zones, donjons } = Quetes.pour(n, { horde, classe: p.classSlug });
+  const plie = (cle, defaut) => (deplies.has(cle) ? deplies.get(cle) : defaut);
+  const nouveau = '<span class="nouveau" title="Absent de Classic, ajouté par Forever">Nouveau</span>';
+
+  const listeZones = zones.map((z) => `<li${z.nouveau ? ' class="neuve"' : ''}>
+      <b>${esc(z.nom)}</b> <small class="niv">${z.de}–${z.a}</small>${z.nouveau ? nouveau : ''}${z.f === 'C' ? '' : ' <small class="sienne">de votre faction</small>'}
+      ${z.camp ? `<div class="camp">Camp : ${esc(z.camp)}</div>` : ''}${z.note ? `<div class="camp">${esc(z.note)}</div>` : ''}</li>`).join('');
+
+  const quete = (q, dj) => {
+    const cle = `${c.key}|q|${q.id}`;
+    const suite = q.av?.length ? `<details data-pli="${esc(cle)}"${plie(cle, false) ? ' open' : ''}>
+        <summary>Suite de ${q.av.length} quête${q.av.length > 1 ? 's' : ''} avant celle-ci</summary>
+        <ol class="suite">${q.av.map((x) => `<li><a href="${wowheadQuete(x.id)}" target="_blank" rel="noopener">${esc(x.n)}</a> ${niveauQuete(x)}${
+          x.cl ? ' <small class="sienne">de classe</small>' : ''}<div class="camp">${ouCommence(x) || '—'}</div></li>`).join('')}</ol></details>` : '';
+    return `<li><a href="${wowheadQuete(q.id)}" target="_blank" rel="noopener">${esc(q.n)}</a> ${niveauQuete(q)}${q.cl ? ' <small class="sienne">de classe</small>' : ''}
+        <div class="camp">${q.av?.length ? 'Dernière étape : ' : 'Commence : '}${ouCommence(q) || esc(dj)}</div>
+        ${q.note ? `<div class="camp">${esc(q.note)}</div>` : ''}${suite}</li>`;
+  };
+  const listeDonjons = donjons.map((d) => {
+    const cle = `${c.key}|d|${d.nom}`;
+    const vide = !d.quetes.length;
+    return `<details class="donjon" data-pli="${esc(cle)}"${plie(cle, n >= d.de && n <= d.a && !vide) ? ' open' : ''}>
+      <summary><b>${esc(d.nom)}</b> <small class="niv">${d.de}–${d.a}</small>${d.nouveau ? nouveau : ''}
+        <small class="combien">${vide ? 'pas de quête connue' : `${d.quetes.length} quête${d.quetes.length > 1 ? 's' : ''}`}</small></summary>
+      ${d.entree ? `<div class="camp entree">Entrée : ${esc(d.entree)}</div>` : ''}
+      ${vide ? '' : `<ul class="quetes-dj">${d.quetes.map((q) => quete(q, d.nom)).join('')}</ul>`}
+    </details>`;
+  }).join('');
+
+  const fin = n >= 60;
+  return `<div class="face dos">
+    <div class="top">
+      <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
+      <div class="who">
+        <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${esc(p.name)} ${esc(p.surname)}</a></h2>
+        <div class="grade-jcj titre-quetes">Quêtes</div>
+        <div class="sub"><span>${fin ? 'Niveau maximal' : `Niveau ${esc(n)}`}</span> · <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
+      </div>
+      <div class="coin"><div class="lvl">${esc(n)}<small>niveau</small></div>${bouton}</div>
+    </div>
+    <div class="body">
+      ${fin ? '<p class="note">Plus d\'expérience à gagner : restent les donjons de fin et leurs quêtes, qui ouvrent les clés et l\'équipement.</p>' : `<div>
+        <div class="label">Où gagner de l'expérience</div>
+        <ul class="zones-xp">${listeZones || '<li>Aucune zone connue à ce niveau.</li>'}</ul>
+      </div>`}
+      ${listeDonjons ? `<div>
+        <div class="label">Donjons de votre niveau et leurs quêtes</div>
+        ${listeDonjons}
+      </div>` : ''}
+      <p class="note">Niveaux des zones et quêtes d'après Wowhead (Classic et Forever) ; donneurs, coordonnées et suites de quêtes des
+        donjons d'origine d'après la base de pfQuest. Coordonnées arrondies, sur la carte de la zone.</p>
+    </div>
+    ${pied}</div>`;
+}
+
 let state = null;
 // Sélecteur d'instance dans l'entête
 function renderInstances() {
@@ -544,10 +620,11 @@ $('#lien-tournoi').href = avecInstance('/simulateur/tournoi.html');
 // ou pastille VH. Jamais dans le recto caché sous un verso (inerte), qui porte les mêmes boutons.
 const VISIBLE = ':not([inert] *)';
 const focusDe = (el) => {
-  if (!el?.matches?.('button[data-act="spe"], button[data-act="ameliorer"], button[data-act="jcj"]')) return null;
+  if (!el?.matches?.('button[data-act="spe"], button[data-act="ameliorer"], button[data-act="jcj"], button[data-act="quetes"]')) return null;
   const cle = `[data-key="${CSS.escape(el.dataset.key)}"]`;
   if (el.dataset.act === 'spe') return `button[data-act="spe"]${cle}[data-spe="${CSS.escape(el.dataset.spe)}"]${VISIBLE}`;
   if (el.dataset.act === 'ameliorer') return `button[data-act="ameliorer"]${cle}[data-slot="${CSS.escape(el.dataset.slot)}"]${VISIBLE}`;
+  if (el.dataset.act === 'quetes') return `button[data-act="quetes"]${cle}${VISIBLE}`;
   return `button[data-act="jcj"]${cle}.${el.classList.contains('vh') ? 'vh' : 'retourner'}${VISIBLE}`;
 };
 function render() {
@@ -567,6 +644,9 @@ function render() {
     if (corps) corps.scrollTop = y;
   }
   if (focus) list.querySelector(focus)?.focus({ preventScroll: true });
+  // Traversées de la faction de la plupart des personnages de l'instance (Alliance à égalité), comme l'hôtel des ventes
+  const factions = state.characters.map((c) => c.profile?.faction);
+  window.Traversees?.faction(factions.filter((f) => f === 'HORDE').length > factions.filter((f) => f === 'ALLIANCE').length ? 'horde' : 'alliance');
   // Court, pour que l'en-tête tienne sur une ligne ; la fréquence et la date du dernier passage en infobulle
   const statut = $('#status');
   statut.textContent = relu(state.lastFullRefresh);
@@ -599,7 +679,7 @@ function ouvrirBulle(x) {
 // système demande moins de mouvement). Seule cette carte est redessinée, à la même taille (le recto reste sous le
 // verso, voir card()) ; le focus passe au bouton JcJ de l'autre face.
 const enRotation = new Set();
-async function retournerCarte(cle) {
+async function retournerCarte(cle, face = 'jcj') {
   if (enRotation.has(cle)) return;
   enRotation.add(cle);
   const trouver = () => list.querySelector(`article.card[data-key="${CSS.escape(cle)}"]`);
@@ -610,14 +690,14 @@ async function retournerCarte(cle) {
   try {
     const avant = trouver();
     if (anime && avant) await tourner(avant, 0, 90, 160, 'ease-in', 'forwards');
-    retourner(cle, !estRetournee(cle));
+    retourner(cle, faceDe(cle) === face ? '' : face);
     if (ouverte?.cle === cle) ouverte = null;
     // La carte a pu être redessinée pendant le quart de tour : on reprend celle du moment, et ses données du moment
     const el = trouver(), c = state?.characters.find((x) => x.key === cle);
     if (!el || !c) { render(); return; }
     el.insertAdjacentHTML('afterend', card(c));
     const neuf = el.nextElementSibling;
-    neuf.querySelector(`button.retourner${VISIBLE}`)?.focus({ preventScroll: true });
+    neuf.querySelector(`button.retourner[data-act="${face}"]${VISIBLE}`)?.focus({ preventScroll: true });
     el.remove();
     if (anime) tourner(neuf, -90, 0, 200, 'ease-out');
   } finally { enRotation.delete(cle); }
@@ -660,7 +740,7 @@ list.addEventListener('click', async (e) => {
     return;
   }
   // Bouton JcJ du coin, ou pastille VH : la carte se retourne
-  if (b.dataset.act === 'jcj') { retournerCarte(b.dataset.key); return; }
+  if (b.dataset.act === 'jcj' || b.dataset.act === 'quetes') { retournerCarte(b.dataset.key, b.dataset.act); return; }
   const [region, slug] = b.dataset.key.split('/');
   const base = `/api/characters/${region}/${encodeURIComponent(slug)}`;
   try {
@@ -697,6 +777,11 @@ list.addEventListener('change', async (e) => {
 document.addEventListener('click', (e) => {
   if (ouverte && !e.target.closest?.('.piece.ouverte')) ouvrirBulle(null);
 });
+// Blocs du verso Quêtes ouverts ou fermés à la main : retenus pour le prochain redessin (« toggle » ne remonte pas)
+list.addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (d.matches?.('details[data-pli]')) deplies.set(d.dataset.pli, d.open);
+}, true);
 list.addEventListener('focusout', (e) => {
   const piece = e.target.closest?.('.piece.ouverte');
   if (piece && e.relatedTarget && !piece.contains(e.relatedTarget)) ouvrirBulle(null);

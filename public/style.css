@@ -153,6 +153,7 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 /* Traversées de l'Alliance : après les personnages, sur les deux dernières colonnes (en bas à droite) ; une seule
    quand la grille n'en a qu'une (moins de 2 × 340 px + 16 px d'écart, mesurés sans la barre de défilement) */
 .traversees { --cls: #3b6fd1; grid-column: -3 / -1; box-shadow: 0 0 22px -8px #3b6fd1; }
+.traversees.horde { --cls: #c8372d; box-shadow: 0 0 22px -8px #c8372d; }
 @container (width < 696px) { .traversees { grid-column: auto; } }
 .traversees .tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 14px 8px; }
 .traversees h2 { margin: 0; font-size: 18px; color: var(--argent); }
@@ -258,6 +259,34 @@ button.chip.vh:hover { border-color: var(--sang); }
 .tuile.total b { color: #f06a6a; }
 .tuile.partiel { border-style: dashed; }
 .dos p.note { margin: 0; font-size: 12px; color: var(--muted); }
+/* Verso Quêtes (app.js, versoQuetes) : même face que le verso JcJ, haut teinté d'or. Bouton « 📜 Quêtes » doré sous
+   « ⚔ JcJ » ; enfoncé, en argent, comme lui. Zones où gagner de l'expérience, puis un bloc dépliable par donjon, ses
+   quêtes et, dépliable aussi, la suite de quêtes qui mène à chacune. « Nouveau » : zone ou donjon ajouté par Forever. */
+.retourner.quetes { color: var(--gold); border-color: #6b5320; }
+.retourner.quetes:hover { border-color: var(--gold); }
+.retourner.quetes[aria-pressed="true"] { color: #1b1e24; border-color: #f7f8fa; }
+.zones-xp { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.card.verso.verso-quetes[class*="cls-"]:not(.cls-) { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 12%, var(--panel)) 0, var(--panel) 120px); }
+.zones-xp, .quetes-dj, .suite { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.zones-xp > li, .quetes-dj > li { padding: 4px 7px; border-radius: 6px; background: #ffffff08; }
+.zones-xp > li.neuve { box-shadow: inset 2px 0 0 var(--gold); }
+.verso-quetes small.niv { color: var(--muted); font-variant-numeric: tabular-nums; }
+.verso-quetes small.sienne, .verso-quetes small.combien { color: var(--muted); font-size: 11px; }
+.verso-quetes .camp { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.verso-quetes .camp i { font-style: normal; color: var(--text); }
+.nouveau { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 10px; line-height: 16px; font-weight: 700;
+  letter-spacing: .03em; text-transform: uppercase; color: #1b1e24; background: var(--gold); vertical-align: 1px; }
+details.donjon { border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; margin-top: 6px; }
+details.donjon[open] { padding-bottom: 8px; }
+details.donjon > summary { cursor: pointer; padding: 6px 0; font-size: 13px; }
+details.donjon > summary .combien { margin-left: 6px; }
+details.donjon .entree { margin-bottom: 6px; }
+.quetes-dj details > summary { cursor: pointer; font-size: 12px; color: var(--gold); margin-top: 3px; }
+.suite { counter-reset: etape; margin: 4px 0 0 2px; padding-left: 10px; border-left: 1px dashed var(--line); }
+.suite > li { counter-increment: etape; }
+.suite > li::before { content: counter(etape) ". "; color: var(--muted); font-variant-numeric: tabular-nums; }
+.verso-quetes .body a { color: var(--text); }
+.verso-quetes .quetes-dj a, .verso-quetes .suite a { color: #f0d595; }
 /* Champ de bataille : V / D, taux de victoire (fond vert jusqu'au taux), réputation de la faction (barre dorée de 3 px
    dessous : le texte ne passe jamais sur la couleur), puis l'équipement conseillé */
 .champs-jcj { display: grid; gap: 8px; }

@@ -78,6 +78,16 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   - quand la spé Hybride JcJ du druide est choisie, ses talents face à ceux de la fiche (`Equipement.suiviBuild`) :
     pour chaque arbre, les points en place sur ceux du build et les talents pas encore au rang visé, puis les points
     placés hors du build (« À retirer »). Les talents sont comparés par leur nom.
+- Verso Quêtes : le bouton « 📜 Quêtes », sous « ⚔ JcJ », retourne la carte sur une autre face (même fonctionnement que le
+  verso JcJ ; la face montrée est retenue dans le navigateur). Pour le niveau et la faction du personnage
+  (`public/quetes.js`, `Quetes.pour`) :
+  - les zones où gagner de l'expérience, avec le camp de la faction ; les zones ajoutées par Forever (Île de Zéphras,
+    Rives Claires, Shen'dralas, Mont Hyjal) sont marquées « Nouveau », avec leur accès ;
+  - les donjons du niveau, nouveaux compris (salle des Thanes, Ruines de Lordaeron, Excavations des Paluns, Cité de
+    Dalaran, cité Submergée…), leur entrée et leurs quêtes importantes : où chacune commence (PNJ, zone, coordonnées)
+    et, à déplier, toute la suite de quêtes qui y mène, dans l'ordre, sans les étapes d'une autre faction ou classe.
+  - Données : `public/quetes-donnees.js`, généré (pfQuest de shagu pour les donjons d'origine : prérequis, donneurs,
+    coordonnées, noms français ; infobulles de Wowhead Forever pour les nouveaux donjons).
 - Réputations : lues dans l'onglet Réputation (`…/character/<slug>/reputation.json`) à chaque lecture de fiche ; une
   faction jamais rencontrée n'y figure pas (comptée Neutre 0).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
