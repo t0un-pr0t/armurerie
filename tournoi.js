@@ -1,6 +1,6 @@
-// Tournoi hebdomadaire : chaque semaine (du mercredi 9 h, heure de Paris, au mercredi suivant), les personnages de
-// chaque instance s'affrontent dans leur tranche de niveau (Equipement.TRANCHES : 10-19, 20-29… 50-59, 60), chacun
-// contre chacun. Un match : 40 duels simulés (Arene.serie, spécialisation principale du personnage, graine de la
+// Tournoi hebdomadaire : chaque semaine (du mercredi 9 h, heure de Paris, au mercredi suivant), les personnages
+// s'affrontent dans leur tranche de niveau (Equipement.TRANCHES : 10-19, 20-29… 50-59, 60), chacun contre chacun ;
+// le serveur y fait entrer tous les personnages suivis, de toutes les instances. Un match : 40 duels simulés (Arene.serie, spécialisation principale du personnage, graine de la
 // semaine). Classement : matchs gagnés, puis part des duels gagnés. Les résultats et l'instantané de chaque combattant
 // (de quoi rejouer ses duels) sont gardés 8 semaines dans data/tournois.json.
 'use strict';

@@ -484,15 +484,18 @@ function combattants(nom) {
 }
 
 // Tournoi de la semaine des instances qui ne l'ont pas encore : joué à la première lecture complète des fiches après
-// mercredi 9 h, avec les personnages du simulateur. Les matchs laissent la main entre eux (setImmediate) : le serveur
-// répond pendant le tournoi. Le vainqueur de chaque tranche entre au journal.
+// mercredi 9 h, avec les personnages du simulateur. Tous les personnages suivis y entrent, de toutes les instances
+// (labase, reroll, jcjh2, jcjally : Alliance et Horde ensemble), une seule fois chacun : chaque instance montre le même
+// tournoi, joué une fois (les matchs sont partagés, tournoi.js). Les matchs laissent la main entre eux (setImmediate) :
+// le serveur répond pendant le tournoi. Le vainqueur de chaque tranche entre au journal.
 async function tournoiDeLaSemaine() {
   const noms = tournois.manquantes(Object.keys(INSTANCES));
   if (!noms.length) return;
   const debut = Date.now();
+  const tous = [...new Map(Object.keys(INSTANCES).flatMap((n) => combattants(n).personnages).map((p) => [p.cle, p])).values()];
   let res;
   try {
-    res = await tournois.jouer(noms.map((n) => [n, combattants(n).personnages]), { pause: () => new Promise((r) => setImmediate(r)) });
+    res = await tournois.jouer(noms.map((n) => [n, tous]), { pause: () => new Promise((r) => setImmediate(r)) });
   } catch (err) {
     console.error(`Tournoi : ${err.message}`);
     return;

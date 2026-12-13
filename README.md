@@ -342,8 +342,9 @@ Fonctionnement :
 
 ## Tournoi hebdomadaire
 
-`/simulateur/tournoi.html` (lien « Tournoi » de l'accueil, qui transmet l'instance) : chaque mercredi, les personnages de
-l'instance s'affrontent dans leur tranche de niveau (10-19, 20-29 … 50-59, 60), chacun contre chacun.
+`/simulateur/tournoi.html` (lien « Tournoi » de l'accueil, qui transmet l'instance) : chaque mercredi, tous les
+personnages suivis, de toutes les instances (labase, reroll, jcjh2, jcjally : Alliance et Horde ensemble), s'affrontent
+dans leur tranche de niveau (10-19, 20-29 … 50-59, 60), chacun contre chacun. Chaque instance montre le même tournoi.
 
 - **Quand** : à la fin de la première lecture complète des fiches après mercredi 9 h (heure de Paris), puis plus rien
   jusqu'au mercredi suivant ; au premier lancement, celui de la semaine en cours est joué tout de suite. La graine des
