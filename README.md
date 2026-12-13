@@ -124,6 +124,9 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
     paladin Vindicte et Protection, prêtre Ombre) comptent quand même les bonus aux soins, puisqu'elles se soignent :
     un tiers de la stat principale en JcE et la moitié en JcJ pour les lanceurs, un dixième et un cinquième pour les
     combattants physiques.
+  - Talents : une seule pastille « 2/11/26 », les trois arbres dans l'ordre du jeu avec leur icône, le plus fourni
+    en clair, les noms dans l'infobulle. Un arbre que la fiche omet faute de points est ajouté à 0 (`arbresDe`,
+    combattant.js), y compris pour les fiches déjà en cache.
   - « ? » au bout des pastilles du haut de la carte : ce qu'il faut privilégier pour la spé choisie dans
     « Améliorations pour », en donjon et en JcJ (`Equipement.priorites`, d'après ces poids), en trois paliers
     (d'abord, ensuite, en plus). Les caractéristiques (force, agilité, endurance, intelligence, esprit) d'un côté, les

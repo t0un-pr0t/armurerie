@@ -2,7 +2,7 @@
 // Fiche Blizzard d'un personnage de n'importe quelle classe → combattant du simulateur (combattant.js).
 const test = require('node:test');
 const assert = require('node:assert');
-const { convertirCombattant, arbreDe, effetEnsemble, ensembleDe } = require('../combattant.js');
+const { convertirCombattant, arbreDe, arbresDe, effetEnsemble, ensembleDe } = require('../combattant.js');
 
 const ohm = convertirCombattant({ key: 'eu/ohm-let', region: 'eu' }, require('./fixtures/ohm-let.json'));
 const goliathe = convertirCombattant({ key: 'eu/goliathe-latasse', region: 'eu' }, require('./fixtures/goliathe-latasse.json'));
@@ -93,4 +93,15 @@ test('ensembleDe : actif d\'après la fiche (is_active) ou les pièces portées,
     effects: [{ required_count: 2, display_string: '(2) Ensemble : +10 en Esprit.' }] });
   assert.deepStrictEqual([ancien.portes, ancien.effets[0].actif, ancien.effets[0].stats], [2, true, { SPIRIT: 10 }]);
   assert.strictEqual(ensembleDe(null), null);
+});
+
+test('arbresDe : les trois arbres dans l\'ordre du jeu, même celui que la fiche omet à 0 point', () => {
+  const r = arbresDe('druid', [{ id: 'restoration', name: 'Restauration', spentPoints: 8 }, { id: 'balance', name: 'Équilibre', spentPoints: 36 }],
+    { farouche: 'Feral' });
+  assert.deepStrictEqual(r.map((x) => [x.id, x.nom, x.points]), [['equilibre', 'Équilibre', 36], ['farouche', 'Feral', 0], ['restauration', 'Restauration', 8]]);
+  assert.match(r[1].icone, /132276\.jpg$/);
+  // Fiche déjà simplifiée (cache) : le nom affiché « Feral » retrouve son arbre
+  assert.deepStrictEqual(arbresDe('druid', [{ name: 'Feral', spentPoints: 5 }]).map((x) => x.points), [0, 5, 0]);
+  // Classe inconnue : la fiche telle quelle
+  assert.deepStrictEqual(arbresDe('inconnue', [{ name: 'X', spentPoints: 3 }]).map((x) => x.points), [3]);
 });

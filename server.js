@@ -6,7 +6,7 @@ const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { convertirCombattant, arbreDe, cleEmplacement, ensembleDe } = require('./combattant.js');
+const { convertirCombattant, arbresDe, cleEmplacement, ensembleDe, CLASSES } = require('./combattant.js');
 const Equipement = require('./public/simulateur/js/equipement.js');
 const Hv = require('./hv.js');
 const Journal = require('./journal.js');
@@ -87,6 +87,13 @@ const listes = Object.fromEntries(Object.entries(INSTANCES)
   .map(([nom, fichier]) => [nom, readJson(path.join(DATA_DIR, fichier), [])])); // nom -> [{ region, name, surname }]
 const enregistrer = (nom) => writeJson(path.join(DATA_DIR, INSTANCES[nom]), listes[nom]);
 let cache = readJson(CACHE_FILE, {});     // key -> { status, error, fetchedAt, profile }
+// Fiches lues avant que les cartes montrent les trois arbres : on complète ceux que la fiche omettait faute de points
+const completerArbres = (profile) => {
+  if (!Array.isArray(profile?.specs) || !profile.classSlug) return;
+  profile.specs = arbresDe(profile.classSlug, profile.specs.map((s) => ({ name: s.name, spentPoints: s.points, icon: { url: s.icon } })),
+    Equipement.NOMS_SPES[CLASSES[profile.classSlug]] || {}).map((s) => ({ name: s.nom, points: s.points, icon: s.icone }));
+};
+for (const e of Object.values(cache)) completerArbres(e?.profile);
 // Journal d'activité (journal.js) : ce qui change d'une lecture de fiche à la suivante, commun aux instances
 const journal = Journal.creerJournal({ fichier: path.join(DATA_DIR, 'journal.json'), readJson, writeJson });
 // Objets déjà portés par chaque personnage (sac.js), pour le « ! » des cartes et l'arme qui remplace une canne à pêche.
@@ -195,7 +202,9 @@ function simplify(c) {
     itemLevel: c.averageItemLevel,
     avatar: c.avatar?.url,
     render: c.render?.foreground?.url,
-    specs: (c.specs || []).map((s) => ({ name: arbreDe(s).nom, points: s.spentPoints, icon: s.icon?.url })),
+    // Les trois arbres dans l'ordre du jeu, même ceux que la fiche omet faute de points
+    specs: arbresDe(c.class?.slug, c.specs, Equipement.NOMS_SPES[CLASSES[c.class?.slug]] || {})
+      .map((s) => ({ name: s.nom, points: s.points, icon: s.icone })),
     professions: [
       ...(c.professions?.primaries || []).map(prof),
       ...(c.professions?.secondaries || []).map(prof),

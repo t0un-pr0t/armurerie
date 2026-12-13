@@ -561,3 +561,11 @@ button.chip.aide-stats[aria-expanded="true"] { background: #1d1600; border-color
 .bulle-objet .tag.rapide { color: #7fd47f; border-color: #3d7a3d; }
 .bulle-objet .tag.prebis { color: #8fb8ff; border-color: #3c5a8c; }
 .bulle-objet .tag.bis { color: #e6a23c; border-color: #8c5f1e; }
+
+/* Talents (app.js) : une pastille « 2/11/26 », icône de chaque arbre, le principal en clair, les arbres vides estompés */
+.chip.talents { gap: 3px; padding-right: 9px; }
+.chip.talents .arbre { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+.chip.talents .arbre.principal { color: var(--text); font-weight: 700; }
+.chip.talents .arbre.vide { opacity: .45; }
+.chip.talents img { width: 14px; height: 14px; }
+.chip.talents i { font-style: normal; color: var(--muted); opacity: .6; margin: 0 1px; }

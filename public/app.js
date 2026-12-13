@@ -192,8 +192,16 @@ function card(c) {
       <button type="button" class="retourner quetes" data-act="quetes" data-key="${esc(c.key)}" aria-pressed="${face === 'quetes'}"
         title="${face === 'quetes' ? "Revenir à l'équipement" : "Quêtes : où gagner de l'expérience, quêtes de donjon et leurs suites"}">📜 Quêtes</button>`;
 
-  const specs = p.specs.filter((s) => s.points > 0)
-    .map((s) => `<span class="chip"><img src="${esc(s.icon)}" alt="">${esc(s.name)} ${s.points}</span>`).join('');
+  // Talents : une seule pastille, les trois arbres dans l'ordre du jeu (« 2/11/26 »), chacun avec son icône ; l'arbre
+  // le plus fourni en clair, ceux à 0 estompés. Les noms des arbres dans l'infobulle.
+  const specs = (() => {
+    if (!p.specs.some((s) => s.points > 0)) return '';
+    const max = Math.max(...p.specs.map((s) => s.points));
+    const detail = p.specs.map((s) => `${s.name} ${s.points}`).join(' · ');
+    return `<span class="chip talents" title="Talents : ${esc(detail)}" aria-label="${esc(`Talents : ${detail}`)}">${p.specs
+      .map((s) => `<span class="arbre${s.points === max ? ' principal' : ''}${s.points ? '' : ' vide'}"><img src="${esc(s.icon)}" alt="" onerror="this.remove()">${s.points}</span>`)
+      .join('<i aria-hidden="true">/</i>')}</span>`;
+  })();
   // Métiers, en français ; pastille dorée à 300. « ⤴ » : le palier suivant s'apprend déjà, ou le métier est bloqué à
   // son plafond (liseré jaune). Un clic ouvre la bulle qui dit où l'apprendre (Metiers.prochainPalier), comme le « ! ».
   const chipMetier = (x) => {

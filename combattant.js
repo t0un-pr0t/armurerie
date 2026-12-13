@@ -17,7 +17,7 @@ const ARBRES = {
 };
 // Quand la fiche ne donne pas l'identifiant de l'arbre : son nom français
 const NOMS_ARBRES = {
-  'magie de l ombre': 'ombre', ombre: 'ombre', 'combat farouche': 'farouche', 'maitrise des betes': 'maitrise',
+  'magie de l ombre': 'ombre', ombre: 'ombre', 'combat farouche': 'farouche', feral: 'farouche', 'maitrise des betes': 'maitrise',
   arcane: 'arcanes', arcanes: 'arcanes', sacre: 'sacre', equilibre: 'equilibre',
   amelioration: 'amelioration', elementaire: 'elementaire', demonologie: 'demonologie',
 };
@@ -30,6 +30,29 @@ const NOMS_AFFICHES = { farouche: 'Feral' };
 function arbreDe(sp) {
   const id = ARBRES[sp.id] || NOMS_ARBRES[sansAccent(sp.name)] || sansAccent(sp.name).replace(/\s+/g, '-');
   return { id, nom: NOMS_AFFICHES[id] || sp.name };
+}
+
+// Icône de chaque arbre (identifiants des icônes Blizzard), pour un arbre que la fiche omet faute de points
+const ICONES_ARBRES = {
+  guerrier: { armes: 132292, fureur: 132347, protection: 132341 },
+  paladin: { sacre: 135920, protection: 135893, vindicte: 135873 },
+  chasseur: { maitrise: 132164, precision: 132222, survie: 132215 },
+  voleur: { assassinat: 132292, combat: 132090, finesse: 132320 },
+  pretre: { discipline: 135987, sacre: 135920, ombre: 136207 },
+  chaman: { elementaire: 136048, amelioration: 136051, restauration: 136052 },
+  mage: { arcanes: 135932, feu: 135810, givre: 135846 },
+  demoniste: { affliction: 136145, demonologie: 136172, destruction: 136186 },
+  druide: { equilibre: 136096, farouche: 132276, restauration: 136041 },
+};
+// Les trois arbres de la classe dans l'ordre du jeu, avec leurs points : { id, nom, points, icone }. La fiche omet
+// parfois un arbre à 0 point ; noms : ceux de la fiche, sinon `noms` (Equipement.NOMS_SPES de la classe).
+function arbresDe(classeSlug, specs, noms = {}) {
+  const lus = (specs || []).map((sp) => ({ ...arbreDe(sp), points: sp.spentPoints || 0, icone: sp.icon?.url || null }));
+  const classe = CLASSES[classeSlug] || classeSlug;
+  const ordre = Object.keys(ICONES_ARBRES[classe] || {});
+  if (!ordre.length || lus.some((x) => !ordre.includes(x.id))) return lus;
+  return ordre.map((id) => lus.find((x) => x.id === id) || { id, nom: noms[id] || id, points: 0,
+    icone: `https://render.worldofwarcraft.com/forever-eu/icons/56/${ICONES_ARBRES[classe][id]}.jpg` });
 }
 
 function lireStats(st = {}) {
@@ -178,4 +201,4 @@ function convertirCombattant(entree, c) {
   };
 }
 
-module.exports = { convertirCombattant, arbreDe, equipement, pourcentages, effetEnsemble, ensembleDe, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };
+module.exports = { convertirCombattant, arbreDe, arbresDe, equipement, pourcentages, effetEnsemble, ensembleDe, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };
