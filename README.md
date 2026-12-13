@@ -20,12 +20,16 @@ Variables d'environnement facultatives :
 
 ## Instances
 
-Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`, `/reroll`, `/pvp` et `/mana&mascara`
+Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`, `/reroll`, `/jcjh2` et `/jcjally`
 (sélecteur en haut de la page). Elles sont déclarées dans `INSTANCES` (`server.js`), dont l'ordre est celui du sélecteur.
 
 - `labase` garde `data/characters.json`. Les autres ont chacune leur fichier, créé au premier personnage ajouté :
-  `data/characters-reroll.json`, `data/characters-pvp.json` et `data/characters-mana-mascara.json`.
-- L'API prend l'instance en paramètre (`/api/characters?instance=mana%26mascara`). Sans paramètre,
+  `data/characters-reroll.json`, `data/characters-jcjh2.json` et `data/characters-jcjally.json`.
+- Instance renommée (`RENOMMEES`) : `pvp` est devenue `jcjh2`. L'ancienne adresse, le cookie et `?instance=pvp` mènent à
+  la nouvelle ; au démarrage, sa liste (`characters-pvp.json`), ses objets suivis à l'hôtel des ventes, ses tournois
+  et leurs événements du journal passent sous le nouveau nom. L'instance `mana&mascara` a été retirée : son fichier
+  `data/characters-mana-mascara.json` reste sur le disque, inutilisé.
+- L'API prend l'instance en paramètre (`/api/characters?instance=jcjally`). Sans paramètre,
   elle prend la dernière instance ouverte (cookie `instance`), sinon `labase`. C'est ainsi que le simulateur
   et le comparateur montrent les personnages de l'instance d'où l'on vient.
 - Le cache des fiches (`data/cache.json`) est commun. Un personnage présent dans plusieurs listes n'est lu

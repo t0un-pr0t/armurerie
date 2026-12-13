@@ -9,7 +9,7 @@ const list = $('#list');
 const BLOCS = [window.Traversees?.element, $('#hv'), $('#creneaux')].filter(Boolean);
 list.append(...BLOCS);
 const POLL_MS = 60 * 1000;
-// Instance : chaque adresse (/labase, /mana&mascara) a sa propre liste de personnages
+// Instance : chaque adresse (/labase, /jcjh2) a sa propre liste de personnages
 const INSTANCE = (() => { try { return decodeURIComponent(location.pathname.slice(1).replace(/\/$/, '')); } catch { return ''; } })() || 'labase';
 const avecInstance = (url) => `${url}${url.includes('?') ? '&' : '?'}instance=${encodeURIComponent(INSTANCE)}`;
 

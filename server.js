@@ -28,10 +28,15 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const INSTANCES = {
   'labase': 'characters.json',
   'reroll': 'characters-reroll.json',
-  'pvp': 'characters-pvp.json',
-  'mana&mascara': 'characters-mana-mascara.json',
+  'jcjh2': 'characters-jcjh2.json',
+  'jcjally': 'characters-jcjally.json',
 };
 const INSTANCE_DEFAUT = 'labase';
+// Instances renommées : ancien nom → nouveau. Les anciennes adresses, cookies et ?instance= y mènent ; leurs données
+// (liste, objets de l'hôtel des ventes, tournois, journal) sont reprises au démarrage (migrerRenommees).
+const RENOMMEES = { pvp: 'jcjh2' };
+const ANCIENS_FICHIERS = { pvp: 'characters-pvp.json' };
+const nomActuel = (nom) => (Object.hasOwn(RENOMMEES, nom) ? RENOMMEES[nom] : nom);
 const CACHE_FILE = path.join(DATA_DIR, 'cache.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const REGIONS = ['eu', 'us', 'kr', 'tw'];
@@ -47,6 +52,36 @@ function writeJson(file, value) {
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2));
   fs.renameSync(tmp, file);
 }
+
+// Reprend les données d'une instance renommée sous son nouveau nom, une fois : fichier de sa liste, puis son nom dans
+// hv.json (listes d'objets), tournois.json (semaines jouées) et journal.json (événements de tournoi).
+function migrerRenommees() {
+  for (const [ancien, nouveau] of Object.entries(RENOMMEES)) {
+    const de = path.join(DATA_DIR, ANCIENS_FICHIERS[ancien] || ''), vers = path.join(DATA_DIR, INSTANCES[nouveau]);
+    if (ANCIENS_FICHIERS[ancien] && fs.existsSync(de) && !fs.existsSync(vers)) fs.renameSync(de, vers);
+    const hv = path.join(DATA_DIR, 'hv.json'), listesHv = readJson(hv, null);
+    if (listesHv && Object.hasOwn(listesHv, ancien)) {
+      if (!Object.hasOwn(listesHv, nouveau)) listesHv[nouveau] = listesHv[ancien];
+      delete listesHv[ancien];
+      writeJson(hv, listesHv);
+    }
+    const tn = path.join(DATA_DIR, 'tournois.json'), t = readJson(tn, null);
+    if (Array.isArray(t?.semaines) && t.semaines.some((x) => x?.instances && Object.hasOwn(x.instances, ancien))) {
+      for (const x of t.semaines) {
+        if (!x?.instances || !Object.hasOwn(x.instances, ancien)) continue;
+        if (!Object.hasOwn(x.instances, nouveau)) x.instances[nouveau] = x.instances[ancien];
+        delete x.instances[ancien];
+      }
+      writeJson(tn, t);
+    }
+    const jn = path.join(DATA_DIR, 'journal.json'), j = readJson(jn, null);
+    if (Array.isArray(j?.evenements) && j.evenements.some((e) => e?.instance === ancien)) {
+      for (const e of j.evenements) if (e?.instance === ancien) e.instance = nouveau;
+      writeJson(jn, j);
+    }
+  }
+}
+migrerRenommees();
 
 const listes = Object.fromEntries(Object.entries(INSTANCES)
   .map(([nom, fichier]) => [nom, readJson(path.join(DATA_DIR, fichier), [])])); // nom -> [{ region, name, surname }]
@@ -498,12 +533,13 @@ function cookieInstance(req) {
   try { return m ? decodeURIComponent(m[1]) : null; } catch { return null; }
 }
 function instanceDe(req, url) {
-  const demande = url.searchParams.get('instance');
+  const brute = url.searchParams.get('instance');
+  const demande = brute === null ? null : nomActuel(brute);
   if (demande !== null) {
     if (!(demande in INSTANCES)) throw Object.assign(new Error(`Instance inconnue : ${demande}`), { code: 404 });
     return demande;
   }
-  const c = cookieInstance(req);
+  const c = nomActuel(cookieInstance(req));
   return c in INSTANCES ? c : INSTANCE_DEFAUT;
 }
 const cookieDe = (nom) => `${COOKIE}=${encodeURIComponent(nom)}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -542,6 +578,7 @@ const server = http.createServer(async (req, res) => {
           : send(res, 200, buf, MIME['.html'], 'no-store', { 'X-Robots-Tag': 'noindex, nofollow' })));
       }
       if (p === '/') { res.writeHead(302, { Location: `/${instanceDe(req, url)}`, 'Cache-Control': 'no-store' }); return res.end(); }
+      if (nom !== nomActuel(nom)) { res.writeHead(301, { Location: `/${encodeURIComponent(nomActuel(nom))}${url.search}` }); return res.end(); }
       if (nom in INSTANCES) {
         if (p.endsWith('/')) { res.writeHead(301, { Location: `/${nom}` }); return res.end(); }
         return fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (err, buf) =>
@@ -641,7 +678,7 @@ const server = http.createServer(async (req, res) => {
       // Les icônes ne changent pas : le navigateur les garde un jour.
       const cacheControl = ext === '.jpg' || ext === '.png' ? 'public, max-age=86400' : 'no-store';
       // Une page ouverte avec ?instance= (lien « Simuler ») en fait l'instance courante pour ses appels à l'API
-      const demande = url.searchParams.get('instance');
+      const demande = nomActuel(url.searchParams.get('instance'));
       const entetes = ext === '.html' && demande in INSTANCES ? { 'Set-Cookie': cookieDe(demande) } : {};
       return fs.readFile(file, (err, buf) =>
         err ? send(res, 404, 'Introuvable', 'text/plain')
