@@ -87,7 +87,7 @@
       ${o.icone ? `<img src="${esc(o.icone)}" alt="" width="32" height="32" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}
       <div><a class="${QUALITE_CLS[o.qualite] || ''}" href="https://www.wowhead.com/forever/item=${o.id}" target="_blank" rel="noopener">${esc(o.nom)}</a> <span class="discret" style="font-size:12px">${esc(info)}</span></div>
       <div class="stats">${esc(statsTexte(o))}</div>
-      <div class="source">${marques}${esc((c.source || '').replace(/\s*Classic\s*$/, ''))}${c.origine === 'catalogue' ? ' · <span title="Objet du catalogue de Timesaver, absent des listes BiS de la classe">hors listes</span>' : c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>${note}
+      <div class="source">${marques}${E.sourceHtml(c.source, c.quete)}${c.origine === 'catalogue' ? ' · <span title="Objet du catalogue de Timesaver, absent des listes BiS de la classe">hors listes</span>' : c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>${note}
     </div></td>`;
   }
 

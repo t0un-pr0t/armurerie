@@ -357,6 +357,9 @@ details.donjon .entree { margin-bottom: 6px; }
 .bulle-objet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 :is(.bulle-objet, .conseils) li a { display: flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; color: var(--q-common); }
 :is(.bulle-objet, .conseils) li a:hover span { text-decoration: underline; }
+/* Nom d'une quête dans la source d'un objet : lien Wowhead discret (sourceHtml) */
+:is(.bulle-objet, .conseils) li small a.quete { display: inline; font-weight: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+:is(.bulle-objet, .conseils) li small a.quete:hover { color: var(--gold); text-decoration-style: solid; }
 :is(.bulle-objet, .conseils) li a.UNCOMMON { color: var(--q-uncommon); } :is(.bulle-objet, .conseils) li a.RARE { color: #3d9bff; }
 :is(.bulle-objet, .conseils) li a.EPIC { color: #b96cf5; } :is(.bulle-objet, .conseils) li a.POOR { color: var(--q-poor); }
 :is(.bulle-objet, .conseils) li img { width: 24px; height: 24px; border-radius: 4px; flex: none; }

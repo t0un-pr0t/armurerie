@@ -118,6 +118,26 @@ test('choixBis sans JcJ : ni rang d\'honneur, ni fournisseur ni réputation de c
   }
 });
 
+test('sourceHtml : le nom de la quête en lien Wowhead, sa page si son numéro est connu, une recherche sinon', () => {
+  const lien = (url, nom) => `<a class="quete" href="${url}" target="_blank" rel="noopener" title="La quête sur Wowhead">${nom}</a>`;
+  assert.strictEqual(E.sourceHtml('Quest: Sweet Amber (Westfall)', 53),
+    `Quest: ${lien('https://www.wowhead.com/forever/quest=53', 'Sweet Amber')} (Westfall)`);
+  assert.strictEqual(E.sourceHtml("Quest: Arugal Must Die, Shadowfang Keep Classic", null),
+    `Quest: ${lien('https://www.wowhead.com/forever/search?q=Arugal%20Must%20Die', 'Arugal Must Die')}, Shadowfang Keep`);
+  assert.strictEqual(E.sourceHtml("Quest reward: The Wrath of Rath'mael, level 22", 7),
+    `Quest reward: ${lien('https://www.wowhead.com/forever/quest=7', 'The Wrath of Rath&#39;mael')}, level 22`);
+  // Deux quêtes : le numéro (seule récompense d'une quête) ne dit pas laquelle, recherche pour chacune
+  assert.match(E.sourceHtml('Quest: Bring the Light (Razorfen Downs) (Alliance) · Quest: Bring the End (Razorfen Downs) (Horde)', 9),
+    /search\?q=Bring%20the%20Light.* · Quest: .*search\?q=Bring%20the%20End/);
+  // Sans quête : le texte, échappé
+  assert.strictEqual(E.sourceHtml('Tailoring, or the Auction House <b>'), 'Tailoring, or the Auction House &lt;b&gt;');
+  // Les pré-BiS de quête du druide farouche 25 ont leur lien, et le numéro de quête suit dans les améliorations
+  const c = E.choixBis({ classe: 'druide', spec: 'farouche', niveau: 25, faction: 'Alliance' }, bis('druide'));
+  const quetes = c.lignes.map((l) => l.pre).filter((x) => x && /^Quest/.test(x.source));
+  assert.ok(quetes.length > 0);
+  for (const x of quetes) assert.match(E.sourceHtml(x.source, x.quete), /class="quete" href="https:\/\/www\.wowhead\.com\/forever\/(quest=\d+|search\?q=)/);
+});
+
 test('profilObjets : le druide rééquipé change de stats, le profil d\'origine est intact', () => {
   const avant = JSON.stringify(ohm);
   const c = E.choixBis(ohm, bis('druide'));

@@ -314,6 +314,22 @@
   const partEcoles = (p) => { const e = ECOLES[p.classe]; return e ? e[p.spec] || e.defaut : {}; };
   const iconeObjet = (nom) => (!nom ? null : /^https?:/.test(nom) ? nom : `https://render.worldofwarcraft.com/forever-eu/icons/56/${nom}.jpg`);
   const niveauDispo = (o) => (o.niveauRequis != null ? o.niveauRequis : Math.max(1, (o.ilvl || 1) - 4));
+  // Source d'un objet en HTML, le nom de chaque quête en lien Wowhead : sa page quand on en connaît le numéro (quete,
+  // une seule quête dans la source), une recherche sinon. « Quest: Sweet Amber (Westfall) », « Quest: Arugal Must Die,
+  // Shadowfang Keep », « Quest reward: X (level 27…) », plusieurs séparées par « · ». Même chose dans public/app.js.
+  const QUETE_SOURCE = /^(Quest(?: reward)?: )(.+?)(?=\s\(|,\s|$)/;
+  const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function sourceHtml(source, quete) {
+    const parts = String(source || '').replace(/\s*Classic\s*$/, '').split(' · ');
+    const une = parts.filter((x) => QUETE_SOURCE.test(x)).length === 1;
+    return parts.map((x) => {
+      const m = QUETE_SOURCE.exec(x);
+      if (!m) return escHtml(x);
+      const url = une && quete != null ? `https://www.wowhead.com/forever/quest=${encodeURIComponent(quete)}`
+        : `https://www.wowhead.com/forever/search?q=${encodeURIComponent(m[2])}`;
+      return `${escHtml(m[1])}<a class="quete" href="${url}" target="_blank" rel="noopener" title="La quête sur Wowhead">${escHtml(m[2])}</a>${escHtml(x.slice(m[0].length))}`;
+    }).join(' · ');
+  }
   const avantDonjon = (e) => !e.donjon && !e.raid && !(e.rang > 6);
   // Objet JcJ : rang d'honneur, fournisseur JcJ (intendant, marques des champs, officier des villes), réputation d'un
   // champ de bataille, ou quête de la vallée d'Alterac. Écartés du pré-BiS et du BiS pour qui ne joue qu'en JcE (jcj : false).
@@ -898,7 +914,7 @@
       const piece = pieceEnsemble(c, retires);
       return {
         id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
-        niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', classic: !!c.classic,
+        niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', quete: c.quete ?? null, classic: !!c.classic,
         reputation: etatReputation(reputations, c.reputation), ...(piece ? { pieceEnsemble: piece } : {}),
       };
     };
@@ -1271,7 +1287,7 @@
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, estJcj, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
+    choixBis, estJcj, sourceHtml, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
     poidsJcj, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,

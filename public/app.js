@@ -78,6 +78,20 @@ const nbParties = (n) => `${nombre(n)} partie${n > 1 ? 's' : ''}`;
 const RANGS_REP = ['HATED', 'HOSTILE', 'UNFRIENDLY', 'NEUTRAL', 'FRIENDLY', 'HONORED', 'REVERED', 'EXALTED'];
 const NOMS_REP = ['Détesté', 'Hostile', 'Inamical', 'Neutre', 'Amical', 'Honoré', 'Révéré', 'Exalté'];
 const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
+// Source d'un objet en HTML, le nom de chaque quête en lien Wowhead (copie d'Equipement.sourceHtml, que la page
+// d'accueil ne charge pas) : sa page quand on en connaît le numéro, une recherche sinon
+const QUETE_SOURCE = /^(Quest(?: reward)?: )(.+?)(?=\s\(|,\s|$)/;
+function sourceHtml(source, quete) {
+  const parts = String(source || '').replace(/\s*Classic\s*$/, '').split(' · ');
+  const une = parts.filter((x) => QUETE_SOURCE.test(x)).length === 1;
+  return parts.map((x) => {
+    const m = QUETE_SOURCE.exec(x);
+    if (!m) return esc(x);
+    const url = une && quete != null ? `https://www.wowhead.com/forever/quest=${encodeURIComponent(quete)}`
+      : `https://www.wowhead.com/forever/search?q=${encodeURIComponent(m[2])}`;
+    return `${esc(m[1])}<a class="quete" href="${url}" target="_blank" rel="noopener" title="La quête sur Wowhead">${esc(m[2])}</a>${esc(x.slice(m[0].length))}`;
+  }).join(' · ');
+}
 // Insigne officiel d'un rang JcJ (icônes achievement_pvp_a_01 à _14 pour l'Alliance, _h_ pour la Horde)
 const insigne = (horde, r) => `https://render.worldofwarcraft.com/eu/icons/56/achievement_pvp_${horde ? 'h' : 'a'}_${String(r).padStart(2, '0')}.jpg`;
 const pct = (v, n) => (n ? Math.round((100 * v) / n) : 0);
@@ -284,10 +298,10 @@ function card(c) {
   const pieceEnsemble = (e) => (e ? `<small class="ensemble">Pièce de l'ensemble ${esc(e.nom)} : ${e.a}/${e.total}${
     e.gagne.length ? ` → ${esc(e.gagne.join(' ; '))}` : ''}</small>` : '');
   const propose = (x) => {
-    const quoi = [x.source.replace(/\s*Classic\s*$/, ''), x.niveauRequis ? `niveau ${x.niveauRequis}` : '',
+    const quoi = [sourceHtml(x.source, x.quete), x.niveauRequis ? `niveau ${x.niveauRequis}` : '',
       x.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
     return `<li><a class="${esc(x.qualite)}" href="${wowhead(x.id)}" target="_blank" rel="noopener">${x.icone
-      ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${esc(quoi)}</small>` : ''}${reputation(x.reputation)}${pieceEnsemble(x.pieceEnsemble)}</li>`;
+      ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${quoi}</small>` : ''}${reputation(x.reputation)}${pieceEnsemble(x.pieceEnsemble)}</li>`;
   };
   // Objet déjà porté (sac.js) qui vaut plus que l'objet signalé : sa valeur sur la même échelle, et la date de la
   // dernière fiche où il était porté. seul : rien d'accessible ne fait mieux que lui, il est à remettre.

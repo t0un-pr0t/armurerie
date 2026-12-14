@@ -394,9 +394,10 @@
     if (!c) return `<td><span class="discret">—</span>${note}</td>`;
     const o = c.objet;
     const quoi = [(c.source || '').replace(/\s*Classic\s*$/, ''), c.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
+    const quoiHtml = [E.sourceHtml(c.source, c.quete), c.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
     return `<td><div class="qui">${o.icone ? `<img src="${esc(o.icone)}" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<div style="min-width:0">`
       + `<a class="nom ${QUALITE_CLS[o.qualite] || ''}" href="https://www.wowhead.com/forever/item=${o.id}" target="_blank" rel="noopener">${esc(o.nom)}</a>${porte ? ' <span class="deja">porté</span>' : ''}`
-      + `<div class="discret source" title="${esc(quoi)}">${esc(quoi)}</div>${note}</div></div></td>`;
+      + `<div class="discret source" title="${esc(quoi)}">${quoiHtml}</div>${note}</div></div></td>`;
   }
   function afficherEquipementReel(eq) {
     const c = eq.choix;
