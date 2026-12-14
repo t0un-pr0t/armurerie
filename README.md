@@ -349,6 +349,11 @@ dans leur tranche de niveau (10-19, 20-29 … 50-59, 60), chacun contre chacun. 
 - **Quand** : à la fin de la première lecture complète des fiches après mercredi 9 h (heure de Paris), puis plus rien
   jusqu'au mercredi suivant ; au premier lancement, celui de la semaine en cours est joué tout de suite. La graine des
   duels est la date du mercredi (`20261209`).
+- **Synchronisation manuelle** : le bouton « ⟳ Synchroniser » de la page (`POST /api/tournois/synchro`) relit toutes
+  les fiches, puis rejoue le tournoi de la semaine en cours pour toutes les instances, avec de nouveaux instantanés
+  (même graine) ; ses vainqueurs déjà notés au journal en sont retirés avant les nouveaux. En tâche de fond : la page
+  suit `synchro` (`{ debut, fin, erreur }`) dans `GET /api/tournois`. Une à la fois, et pas plus d'une toutes les
+  2 minutes (429 sinon).
 - **Match** : 40 duels du moteur du simulateur (`Arene.serie`), dans la spécialisation principale de chacun, avec les
   personnages du simulateur (`combattants(nom)` : l'arme du sac remplace une canne à pêche). Il revient à celui qui
   gagne le plus de duels, nul à égalité. Classement : matchs gagnés, puis part des duels gagnés ; à égalité sur les

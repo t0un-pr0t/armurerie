@@ -122,15 +122,16 @@ function creerTournois({ fichier, readJson, writeJson, maintenant = () => Date.n
   // Joue le tournoi de la semaine des instances qui ne l'ont pas encore. entrees : [[nom, combattants]]. Une instance
   // sans personnage valable est laissée pour le passage suivant. Un personnage déjà photographié cette semaine (par une
   // autre instance) se bat avec son instantané : chacun garde l'équipement de sa première lecture de la semaine.
-  // Le fichier est écrit une fois, à la fin. Un passage déjà en cours : rien.
-  //   → { semaine, vainqueurs: [{ instance, cle, tranche, gagnes, matchs }] }
-  async function jouer(entrees, { pause } = {}) {
+  // Le fichier est écrit une fois, à la fin. Un passage déjà en cours : rien (joue : false).
+  // refaire (synchronisation manuelle) : la semaine repart de zéro, avec de nouveaux instantanés (même graine).
+  //   → { semaine, joue, vainqueurs: [{ instance, cle, tranche, gagnes, matchs }] }
+  async function jouer(entrees, { pause, refaire = false } = {}) {
     const semaine = courante();
     const vainqueurs = [];
-    if (enCours) return { semaine, vainqueurs };
+    if (enCours) return { semaine, joue: false, vainqueurs };
     enCours = true;
     try {
-      const s = trouver(semaine) || { semaine, graine: graineDe(semaine), n: N_DUELS, combattants: {}, instances: {} };
+      const s = (!refaire && trouver(semaine)) || { semaine, graine: graineDe(semaine), n: N_DUELS, combattants: {}, instances: {} };
       const memo = new Map();
       let joues = 0;
       for (const [nom, liste] of entrees) {
@@ -149,7 +150,7 @@ function creerTournois({ fichier, readJson, writeJson, maintenant = () => Date.n
           .sort((x, y) => (x.semaine < y.semaine ? 1 : -1)).slice(0, SEMAINES);
         writeJson(fichier, { semaines });
       }
-      return { semaine, vainqueurs };
+      return { semaine, joue: joues > 0, vainqueurs };
     } finally {
       enCours = false;
     }

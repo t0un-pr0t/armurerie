@@ -135,7 +135,15 @@ function creerJournal({ fichier, readJson, writeJson, maintenant = () => Date.no
       .sort((a, b) => Date.parse(b.t) - Date.parse(a.t)).slice(0, max);
   }
 
-  return { noter, ajouter, liste };
+  // Retire les événements pour lesquels filtre(e) est vrai (vainqueurs d'un tournoi rejoué) ; → combien retirés
+  function oublier(filtre) {
+    const avant = tous.length;
+    tous = tous.filter((e) => !filtre(e));
+    if (tous.length !== avant) writeJson(fichier, { evenements: tous });
+    return avant - tous.length;
+  }
+
+  return { noter, ajouter, liste, oublier };
 }
 
 // Événements sans les faux apprentissages de métier : trois métiers ou plus « appris » à la même lecture d'un personnage,

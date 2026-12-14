@@ -176,6 +176,15 @@ test('semaines : chaque instance jouée une fois par semaine, instantanés de la
   assert.deepStrictEqual(t.detail('pvp', '2026-12-09').combattants['eu/givre'], instantane(givre));
   assert.deepStrictEqual(t.detail('pvp', '2026-12-09').tranches, t.detail('reroll', '2026-12-09').tranches);
 
+  // Synchronisation manuelle (refaire) : la semaine repart de zéro, nouveaux instantanés, même graine ; les instances
+  // non rejouées disparaissent de la semaine
+  const re = await t.jouer([['labase', [givreChange, lame, goliathe]]], { refaire: true });
+  assert.strictEqual(re.joue, true);
+  assert.strictEqual(t.detail('labase', '2026-12-09').combattants['eu/givre'].stats.pv, givre.stats.pv * 3);
+  assert.strictEqual(t.detail('labase', '2026-12-09').graine, GRAINE);
+  assert.strictEqual(t.detail('pvp', '2026-12-09'), null);
+  await t.jouer([['pvp', [givreChange, lame]], ['reroll', [givre, lame]]]); // les autres, au passage suivant
+
   // Semaine suivante (mercredi 16, 9 h 30) : nouveau tournoi, nouvel instantané ; la plus récente en tête
   ici = Date.parse('2026-12-16T08:30:00Z');
   assert.deepStrictEqual(t.manquantes(['labase', 'pvp']), ['labase', 'pvp']);
@@ -213,7 +222,7 @@ test('semaines : 8 gardées, fichier illisible ignoré, un seul passage à la fo
   let liberer;
   const bloque = new Promise((r) => { liberer = r; });
   const enCours = t2.jouer([['labase', [givre, lame]]], { pause: () => bloque });
-  assert.deepStrictEqual(await t2.jouer([['labase', [givre, lame]]]), { semaine: '2026-12-09', vainqueurs: [] });
+  assert.deepStrictEqual(await t2.jouer([['labase', [givre, lame]]]), { semaine: '2026-12-09', joue: false, vainqueurs: [] });
   liberer();
   assert.strictEqual((await enCours).vainqueurs.length, 1);
   assert.strictEqual(m2.ecritures(), 1);

@@ -488,18 +488,22 @@ function combattants(nom) {
 // (labase, reroll, jcjh2, jcjally : Alliance et Horde ensemble), une seule fois chacun : chaque instance montre le même
 // tournoi, joué une fois (les matchs sont partagés, tournoi.js). Les matchs laissent la main entre eux (setImmediate) :
 // le serveur répond pendant le tournoi. Le vainqueur de chaque tranche entre au journal.
-async function tournoiDeLaSemaine() {
-  const noms = tournois.manquantes(Object.keys(INSTANCES));
+// refaire : synchronisation manuelle, le tournoi de la semaine est rejoué pour toutes les instances avec les fiches du
+// moment, et ses vainqueurs déjà au journal en sont retirés.
+async function tournoiDeLaSemaine({ refaire = false } = {}) {
+  const noms = refaire ? Object.keys(INSTANCES) : tournois.manquantes(Object.keys(INSTANCES));
   if (!noms.length) return;
   const debut = Date.now();
   const tous = [...new Map(Object.keys(INSTANCES).flatMap((n) => combattants(n).personnages).map((p) => [p.cle, p])).values()];
   let res;
   try {
-    res = await tournois.jouer(noms.map((n) => [n, tous]), { pause: () => new Promise((r) => setImmediate(r)) });
+    res = await tournois.jouer(noms.map((n) => [n, tous]), { pause: () => new Promise((r) => setImmediate(r)), refaire });
   } catch (err) {
     console.error(`Tournoi : ${err.message}`);
     return;
   }
+  if (refaire && !res.joue) throw new Error('un tournoi est déjà en cours de calcul');
+  if (refaire) journal.oublier((e) => e.type === 'tournoi' && e.semaine === res.semaine);
   const joues = noms.filter((n) => !tournois.manquantes([n]).length);
   if (joues.length) console.log(`Tournoi de la semaine du ${res.semaine} : ${joues.join(', ')} (${((Date.now() - debut) / 1000).toFixed(1)} s)`);
   for (const v of res.vainqueurs) {
@@ -509,6 +513,23 @@ async function tournoiDeLaSemaine() {
         { perso: [profil?.name, profil?.surname].filter(Boolean).join(' ') || v.cle, classe: profil?.classSlug || null });
     } catch (err) { console.error(`Journal : tournoi de ${v.cle} (${err.message})`); }
   }
+}
+
+// Synchronisation manuelle du tournoi (bouton de la page du tournoi) : relit toutes les fiches, puis rejoue le tournoi
+// de la semaine. En tâche de fond ; la page suit `synchro` dans GET /api/tournois. Une à la fois, et pas plus d'une
+// toutes les 2 minutes (les fiches viennent du site de Blizzard).
+const PAUSE_SYNCHRO = 2 * 60 * 1000;
+let synchro = null; // { debut, fin, erreur }
+function lancerSynchro() {
+  if (synchro && !synchro.fin) return { code: 202 };
+  const depuis = synchro?.fin ? Date.now() - Date.parse(synchro.fin) : Infinity;
+  if (depuis < PAUSE_SYNCHRO) return { code: 429, error: `Synchronisation faite il y a moins de 2 minutes : réessayez dans ${Math.ceil((PAUSE_SYNCHRO - depuis) / 1000)} s.` };
+  synchro = { debut: new Date().toISOString(), fin: null, erreur: null };
+  (async () => {
+    try { await refreshAll(); await tournoiDeLaSemaine({ refaire: true }); } catch (e) { synchro.erreur = e.message; console.error(`Synchro du tournoi : ${e.message}`); }
+    synchro.fin = new Date().toISOString();
+  })();
+  return { code: 202 };
 }
 
 function send(res, code, body, type = 'application/json; charset=utf-8', cacheControl = 'no-store', entetes = {}) {
@@ -663,7 +684,12 @@ const server = http.createServer(async (req, res) => {
 
     // Tournois de l'instance (8 semaines, sans les instantanés), puis une semaine avec les instantanés de ses
     // personnages, de quoi rejouer chaque duel
-    if (p === '/api/tournois' && req.method === 'GET') return send(res, 200, tournois.vue(instance));
+    if (p === '/api/tournois' && req.method === 'GET') return send(res, 200, { ...tournois.vue(instance), synchro });
+    // Synchronisation manuelle : fiches relues, tournoi de la semaine rejoué (lancerSynchro)
+    if (p === '/api/tournois/synchro' && req.method === 'POST') {
+      const r = lancerSynchro();
+      return send(res, r.code, r.error ? { error: r.error, synchro } : { synchro });
+    }
     m = p.match(/^\/api\/tournois\/(\d{4}-\d{2}-\d{2})$/);
     if (m && req.method === 'GET') {
       const d = tournois.detail(instance, m[1]);

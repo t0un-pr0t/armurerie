@@ -1,9 +1,10 @@
 /*
- * Tournoi hebdomadaire (tournoi.js du serveur) : chaque mercredi, les personnages de l'instance s'affrontent dans leur
+ * Tournoi hebdomadaire (tournoi.js du serveur) : chaque mercredi, tous les personnages suivis s'affrontent dans leur
  * tranche de niveau, chacun contre chacun, 40 duels simulés par match. Par tranche : le classement et la matrice des
  * matchs ; chaque case rejoue le match en cinématique (js/cinematique.js) avec les instantanés des combattants gardés
  * par le serveur et la graine de la semaine, donc les mêmes duels que le tournoi.
- * GET /api/tournois : les semaines de l'instance ; GET /api/tournois/<semaine> : une semaine avec les instantanés.
+ * GET /api/tournois : les semaines de l'instance ; GET /api/tournois/<semaine> : une semaine avec les instantanés ;
+ * POST /api/tournois/synchro : fiches relues et tournoi de la semaine rejoué (bouton « Synchroniser »).
  */
 (function () {
   'use strict';
@@ -51,6 +52,8 @@
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((v) => {
         vue = v;
+        // Synchronisation lancée ailleurs (autre onglet, autre joueur) : la page la suit
+        if (v.synchro && !v.synchro.fin && !$('synchro').disabled) setTimeout(() => attendreSynchro(v.synchro.debut));
         const semaines = v.semaines || [];
         if (!semaines.length) {
           $('intro').hidden = true;
@@ -275,6 +278,35 @@
       + `Duel le plus typique de cette issue (${sc.n} duels sur ${n}) ; ${moi.nom} gagne ${pc(gagnes / n)} des duels du match.`
       + (r.ouvertures && r.ouvertures[m] ? ` Ouverture ${r.ouvertures[m] === 'camouflage' ? 'depuis le camouflage' : 'sans camouflage, déjà en félin'}.` : '');
   }
+
+  // ------------------------------------------------------------ synchronisation manuelle
+  // POST /api/tournois/synchro : le serveur relit toutes les fiches puis rejoue le tournoi de la semaine, en tâche de
+  // fond ; la page suit `synchro` de GET /api/tournois toutes les 3 s, puis recharge les tournois.
+  const bouton = $('synchro');
+  function attendreSynchro(debut) {
+    bouton.disabled = true;
+    bouton.textContent = '⟳ Synchronisation…';
+    message('Synchronisation : lecture de toutes les fiches, puis le tournoi de cette semaine est rejoué. Cela peut prendre une minute.');
+    const suivre = () => fetch(api('tournois'), { cache: 'no-store' }).then((r) => r.json()).then((v) => {
+      const s = v.synchro;
+      if (!s || s.debut !== debut || !s.fin) return setTimeout(suivre, 3000);
+      bouton.disabled = false;
+      bouton.textContent = '⟳ Synchroniser';
+      details.clear();
+      params.delete('semaine');
+      history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
+      $('message').hidden = true;
+      charger();
+      if (s.erreur) message(`Synchronisation interrompue : ${esc(s.erreur)}.`);
+    }).catch(() => setTimeout(suivre, 3000));
+    suivre();
+  }
+  bouton.addEventListener('click', () => {
+    fetch(api('tournois/synchro'), { method: 'POST' })
+      .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+      .then(({ ok, j }) => (ok && j.synchro ? attendreSynchro(j.synchro.debut) : message(esc(j.error || 'Synchronisation refusée.'))))
+      .catch(() => message('Impossible de lancer la synchronisation. Réessayez dans un instant.'));
+  });
 
   charger();
 })();

@@ -68,6 +68,8 @@ button:hover, select:hover { border-color: var(--gold); }
 .entete .gauche { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .entete label { display: flex; flex: 0 1 340px; min-width: 0; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; white-space: nowrap; }
 .entete select { flex: 1; min-width: 0; width: 100%; }
+.entete .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; flex: 0 1 480px; justify-content: flex-end; }
+#synchro[disabled] { opacity: .6; cursor: progress; }
 .intro { color: var(--muted); font-size: 14px; max-width: 80ch; }
 .message { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 
@@ -154,7 +156,10 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
       <a href="/" id="retour">← Armurerie Forever</a>
       <h1 id="titre">Tournoi de la semaine</h1>
     </div>
-    <label id="choix-semaine" hidden>Semaine du <select id="semaine"></select></label>
+    <div class="actions">
+      <label id="choix-semaine" hidden>Semaine du <select id="semaine"></select></label>
+      <button type="button" id="synchro" title="Relire toutes les fiches et rejouer le tournoi de cette semaine avec l'équipement du moment">⟳ Synchroniser</button>
+    </div>
   </header>
 
   <div id="message" class="message" hidden></div>
@@ -162,7 +167,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
   <div class="tranches" id="tranches"></div>
 
   <footer class="pied">
-    <p>Le tournoi se joue chaque mercredi à partir de 9 h (heure de Paris), à la première lecture des fiches de la semaine : chaque personnage de l'instance affronte tous ceux de sa tranche de niveau (10-19, 20-29… 50-59, 60).</p>
+    <p>Le tournoi se joue chaque mercredi à partir de 9 h (heure de Paris), à la première lecture des fiches de la semaine : chaque personnage suivi, toutes instances confondues, affronte tous ceux de sa tranche de niveau (10-19, 20-29… 50-59, 60). « Synchroniser » relit toutes les fiches et rejoue celui de la semaine en cours avec l'équipement du moment.</p>
     <p>Un match, ce sont 40 duels simulés par le moteur du simulateur, dans la spécialisation principale de chacun et avec l'équipement lu ce jour-là ; une canne à pêche lue en main est remplacée par la dernière arme vue portée. Le match revient à celui qui gagne le plus de duels ; le classement compte les matchs gagnés, puis la part des duels gagnés.</p>
     <p>Les 8 derniers tournois restent consultables, et chaque duel se rejoue à l'identique.</p>
   </footer>

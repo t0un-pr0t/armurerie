@@ -155,6 +155,10 @@ test('journal : événement ajouté par le serveur (tournoi), une seule fois, vi
   assert.deepStrictEqual(vus(), ['tournoi labase', 'tournoi reroll', 'niveau']);
   assert.deepStrictEqual(vus({ instance: 'labase' }), ['tournoi labase', 'niveau']);
   assert.deepStrictEqual(vus({ instance: 'pvp' }), ['niveau']);
+  // Tournoi rejoué (synchronisation manuelle) : ses vainqueurs oubliés, le reste gardé
+  assert.strictEqual(j.oublier((e) => e.type === 'tournoi' && e.semaine === '2026-12-09'), 3);
+  assert.deepStrictEqual(vus(), ['niveau']);
+  assert.strictEqual(fichiers['/d/journal.json'].evenements.length, 1);
 });
 
 test('VH : relevés par jour de Paris, VH du jour, depuis mercredi et de la semaine dernière', () => {
