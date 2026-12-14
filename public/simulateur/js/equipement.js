@@ -315,6 +315,12 @@
   const iconeObjet = (nom) => (!nom ? null : /^https?:/.test(nom) ? nom : `https://render.worldofwarcraft.com/forever-eu/icons/56/${nom}.jpg`);
   const niveauDispo = (o) => (o.niveauRequis != null ? o.niveauRequis : Math.max(1, (o.ilvl || 1) - 4));
   const avantDonjon = (e) => !e.donjon && !e.raid && !(e.rang > 6);
+  // Objet JcJ : rang d'honneur, fournisseur JcJ (intendant, marques des champs, officier des villes), réputation d'un
+  // champ de bataille, ou quête de la vallée d'Alterac. Écartés du pré-BiS et du BiS pour qui ne joue qu'en JcE (jcj : false).
+  const REPS_JCJ = ['warsong-outriders', 'silverwing-sentinels', 'league-of-arathor', 'defilers', 'theramore-expeditionary-force',
+    'darkspear-raiders', 'stormpike-guard', 'frostwolf-clan'];
+  const estJcj = (c) => c.rang > 0 || (!!c.reputation && REPS_JCJ.includes(slugFaction(c.reputation.faction)))
+    || /^PvP |Alterac Valley|^Vendor: (Officer Areyn|Sergeant Ba'sha)\b/.test(c.source || '');
   // Objets proposés en amélioration sur la page d'accueil (palier « accessible ») : ni raid, ni rang JcJ supérieur
   // à 6, ni réputation Révéré ou Exalté que le personnage n'a pas encore (toutes écartées quand ses réputations ne sont
   // pas connues) ; un donjon compte s'il se fait dans la tranche de champ de bataille du personnage, c'est-à-dire si
@@ -622,13 +628,15 @@
     // donjon, les marchands sans réputation, les métiers et l'hôtel des ventes.
     const facile = (c) => accessible(c) && avantDonjon(c) && !(c.rang > 0)
       && (!c.reputation || !!(etatReputation(reputations, c.reputation) || {}).atteinte);
+    // Sans JcJ (p.jcj === false) : objets JcJ écartés, et plus de préférence pour la liste JcJ de la tranche
+    const sansJcj = p.jcj === false;
     const porteOk = portable(r, p, n);
     // Les candidats portables au niveau du personnage, chacun avec sa valeur (calculée une fois), rangés du meilleur au
     // moins bon ; pour le BiS (bonus), l'objet de la liste JcJ de la tranche passe devant à 15 % près
-    const score = (c, bonus) => c.valeur * (bonus && c.conseille ? 1.15 : 1);
+    const score = (c, bonus) => c.valeur * (bonus && c.conseille && !sansJcj ? 1.15 : 1);
     const rangs = { false: {}, true: {} };
     for (const [slot, liste] of Object.entries(r.parSlot)) {
-      const xs = [...liste.values()].filter((c) => porteOk(slot, c.objet))
+      const xs = [...liste.values()].filter((c) => porteOk(slot, c.objet) && !(sansJcj && estJcj(c)))
         .map((c) => ({ ...c, valeur: valeurObjet(c.objet, p, w) }));
       rangs.false[slot] = xs.slice().sort((a, b) => b.valeur - a.valeur);
       rangs.true[slot] = xs.sort((a, b) => score(b, true) - score(a, true));
@@ -1263,7 +1271,7 @@
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
+    choixBis, estJcj, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
     poidsJcj, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,

@@ -69,6 +69,8 @@ button:hover, select:hover { border-color: var(--gold); }
 .filtres label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; min-width: 0; }
 .filtres select, .filtres input { min-width: 0; }
 .filtres input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; width: 5.5em; }
+.filtres label.case { display: flex; align-items: center; gap: 8px; padding-block: 8px; cursor: pointer; color: var(--text); }
+.filtres label.case input { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--gold); }
 .tranches { display: flex; flex-wrap: wrap; gap: 6px; }
 .tranches button { padding: 4px 9px; font-size: 13px; }
 .tranches button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
@@ -122,6 +124,7 @@ td.slot { white-space: nowrap; font-weight: 600; }
       <label>Spécialisation <select id="spec"></select></label>
       <label>Faction <select id="faction"><option value="alliance">Alliance</option><option value="horde">Horde</option></select></label>
       <label>Niveau <input id="niveau" type="number" min="10" max="60" step="1" value="60" inputmode="numeric"></label>
+      <label class="case" title="Décochée : ni rangs d'honneur, ni fournisseurs JcJ, ni réputations de champs de bataille ; donjons, raids, quêtes, réputations et artisanat seulement"><input id="jcj" type="checkbox" checked> Pièces JcJ</label>
       <div class="tranches" id="tranches" role="group" aria-label="Tranches de champ de bataille"></div>
     </form>
     <p class="intro" id="intro">Chargement…</p>
@@ -133,6 +136,7 @@ td.slot { white-space: nowrap; font-weight: 600; }
 
   <footer class="pied">
     <p><b class="q-rare">Pré-BiS</b> : le meilleur objet de l'emplacement obtenable sans donjon, raid ni haut rang JcJ (quêtes, réputations, artisanat, hôtel des ventes, rangs 1 à 6). <b class="q-epique">BiS</b> : le meilleur objet, donjons compris ; à valeur proche, celui de la liste JcJ de la tranche passe en premier.</p>
+    <p><b>Pièces JcJ</b> décochée : pour qui s'équipe en JcE seulement, ni objets de rang d'honneur, ni fournisseurs JcJ (marques des champs de bataille, officiers des capitales), ni réputations de champs de bataille (goulet des Chanteguerres, bassin Arathi, vallée d'Alterac, Sombrelance) ; la liste JcJ de la tranche ne passe plus en premier.</p>
     <p>Les deux sont choisis parmi les listes publiques de la classe (toutes spés) et le catalogue des objets de Forever qu'elle porte (« hors listes »), et comparés avec les statistiques Forever de chaque objet, pondérées pour la spécialisation. Un objet n'est proposé qu'à partir du niveau où il se porte.</p>
     <p id="sources"></p>
   </footer>

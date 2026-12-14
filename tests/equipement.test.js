@@ -94,6 +94,30 @@ test('choixBis : pré-BiS sans donjon ni haut rang, BiS au moins aussi bon, obje
   assert.strictEqual(prot.lignes.find((l) => l.emplacement === 'offHand').bis.objet.sousType, 'Bouclier');
 });
 
+test('choixBis sans JcJ : ni rang d\'honneur, ni fournisseur ni réputation de champ de bataille, en pré-BiS comme en BiS', () => {
+  // Reconnus comme JcJ
+  const r = (faction) => ({ faction, rang: 'HONORED' });
+  assert.ok(E.estJcj({ rang: 3 }));
+  for (const f of ['Warsong Outriders', 'Silverwing Sentinels', 'League of Arathor', 'The Defilers', 'Stormpike Guard', 'Frostwolf Clan',
+    'Theramore Expeditionary Force', 'Darkspear Raiders']) assert.ok(E.estJcj({ reputation: r(f) }), f);
+  for (const src of ['PvP quartermaster, 9,350 Honor and 15 Arathi Basin marks', 'Quest: The Eye of Command, Alterac Valley Classic',
+    'Vendor: Officer Areyn (Stormwind City)', "Vendor: Sergeant Ba'sha (Orgrimmar)"]) assert.ok(E.estJcj({ source: src }), src);
+  // Pas JcJ : réputations de JcE, quêtes au nom trompeur, donjons
+  assert.ok(!E.estJcj({ reputation: r('Timbermaw Hold') }));
+  for (const src of ['Quest: Warsong Supplies (Ashenvale)', 'Quest: No Honor Among Thieves (Desolace)', 'Zul\'Farrak: Sergeant Bly'])
+    assert.ok(!E.estJcj({ source: src }), src);
+
+  for (const [classe, spec, niveau] of [['guerrier', 'armes', 60], ['mage', 'givre', 39], ['druide', 'restauration', 60]]) {
+    const avec = E.choixBis({ classe, spec, niveau, faction: 'Alliance' }, bis(classe));
+    const sans = E.choixBis({ classe, spec, niveau, faction: 'Alliance', jcj: false }, bis(classe));
+    const jcj = (c) => c.lignes.flatMap((l) => [l.pre, l.bis]).filter((x) => x && E.estJcj(x));
+    assert.ok(jcj(avec).length > 0, `${classe} : des objets JcJ par défaut`);
+    assert.deepStrictEqual(jcj(sans), [], `${classe} : objets JcJ sans JcJ`);
+    assert.strictEqual(sans.lignes.filter((l) => l.bis).length, avec.lignes.filter((l) => l.bis).length, `${classe} : emplacements vides`);
+    assert.deepStrictEqual(moinsBien(sans), []);
+  }
+});
+
 test('profilObjets : le druide rééquipé change de stats, le profil d\'origine est intact', () => {
   const avant = JSON.stringify(ohm);
   const c = E.choixBis(ohm, bis('druide'));

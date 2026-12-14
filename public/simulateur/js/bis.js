@@ -52,6 +52,7 @@
   if (/horde/i.test(q.get('faction') || '')) $('faction').value = 'horde';
   const niv = Number(q.get('niveau'));
   if (niv >= 10 && niv <= 60) $('niveau').value = Math.round(niv);
+  if (q.get('jcj') === '0') $('jcj').checked = false;
   $('tranches').innerHTML = E.TRANCHES.map((t) => `<button type="button" data-n="${t}">${t === 60 ? '60' : `${t - 9}-${t}`}</button>`).join('');
 
   const niveau = () => Math.max(10, Math.min(60, Math.round(Number($('niveau').value) || 60)));
@@ -76,7 +77,7 @@
     if (!c) return `<td class="vide" data-l="${quoi}">${quoi === 'Pré-BiS' ? 'aucun objet hors donjon à ce niveau' : '—'}${note}</td>`;
     const o = c.objet;
     const marques = [
-      c.conseille ? '<span class="marque liste" title="Objet de la liste BiS JcJ de la tranche">liste JcJ</span>' : '',
+      c.conseille && $('jcj').checked ? '<span class="marque liste" title="Objet de la liste BiS JcJ de la tranche">liste JcJ</span>' : '',
       c.raid ? '<span class="marque donjon">raid</span>' : c.donjon ? '<span class="marque donjon">donjon</span>' : '',
       c.rang > 6 ? `<span class="marque donjon">rang JcJ ${c.rang}</span>` : '',
       c.classic ? '<span class="marque classic" title="Objet repris de Classic : sa présence dans Forever n\'est pas confirmée">classique</span>' : '',
@@ -93,8 +94,8 @@
   let jeton = 0;
   async function afficher() {
     const j = ++jeton;
-    const classe = $('classe').value, spec = $('spec').value, n = niveau(), faction = $('faction').value;
-    history.replaceState(null, '', `?classe=${classe}&spec=${encodeURIComponent(spec)}&niveau=${n}&faction=${faction}`);
+    const classe = $('classe').value, spec = $('spec').value, n = niveau(), faction = $('faction').value, jcj = $('jcj').checked;
+    history.replaceState(null, '', `?classe=${classe}&spec=${encodeURIComponent(spec)}&niveau=${n}&faction=${faction}${jcj ? '' : '&jcj=0'}`);
     for (const b of $('tranches').children) b.setAttribute('aria-pressed', String(E.TRANCHES.find((t) => t >= n) === Number(b.dataset.n)));
     let d;
     try { d = await charger(classe); } catch (e) {
@@ -102,13 +103,14 @@
       return;
     }
     if (j !== jeton) return;
-    const c = E.choixBis({ classe, spec, niveau: n, faction }, d);
+    const c = E.choixBis({ classe, spec, niveau: n, faction, jcj }, d);
     if (!c) { $('intro').textContent = 'Pas de liste pour cette spécialisation.'; $('liste').innerHTML = ''; return; }
     const nomSpec = SPECS[classe][spec];
     document.title = `BiS ${A.CLASSES[classe].nom} ${nomSpec} ${n} · Armurerie Forever`;
     const tranche = c.tranche === 60 ? 'niveau 60' : `tranche ${c.tranche - 9}-${c.tranche}`;
     $('intro').innerHTML = `<b>${esc(A.CLASSES[classe].nom)} ${esc(nomSpec)}</b>, niveau ${n}, ${faction === 'horde' ? 'Horde' : 'Alliance'} : `
-      + `liste JcJ ${c.tranche === 60 ? 'du niveau 60' : `de la ${esc(tranche)}`}. ${c.lignes.filter((l) => l.pre && l.bis && l.pre.objet.id === l.bis.objet.id).length} emplacements sur ${c.lignes.length} ont déjà leur meilleur objet hors donjon.`;
+      + (jcj ? `liste JcJ ${c.tranche === 60 ? 'du niveau 60' : `de la ${esc(tranche)}`}. ` : 'sans pièces JcJ (donjons, raids, quêtes, réputations, artisanat). ')
+      + `${c.lignes.filter((l) => l.pre && l.bis && l.pre.objet.id === l.bis.objet.id).length} emplacements sur ${c.lignes.length} ont déjà leur meilleur objet hors donjon.`;
     const rows = c.lignes.map((l) => `<tr><td class="slot">${esc(l.emplacementNom)}</td>${cellule(l.pre, 'Pré-BiS')}${l.pre && l.bis && l.pre.objet.id === l.bis.objet.id ? '<td class="vide" data-l="BiS">identique au pré-BiS</td>' : cellule(l.bis, 'BiS', noteQuete(l))}</tr>`).join('');
     $('liste').innerHTML = `<thead><tr><th>Emplacement</th><th class="pre">Pré-BiS</th><th class="bis">BiS</th></tr></thead><tbody>${rows}</tbody>`;
     const s = c.sources || {};
@@ -122,6 +124,7 @@
   $('spec').addEventListener('change', afficher);
   $('faction').addEventListener('change', afficher);
   $('niveau').addEventListener('change', afficher);
+  $('jcj').addEventListener('change', afficher);
   $('tranches').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('niveau').value = b.dataset.n; afficher(); } });
   afficher();
 }());

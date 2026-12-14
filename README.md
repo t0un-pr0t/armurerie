@@ -334,7 +334,9 @@ Fonctionnement :
   bijoux et reliques. Il joue les mêmes duels, avec les mêmes graines, et apparaît comme repère dans le classement.
   Sans liste pour la classe, l'ancienne estimation par niveau d'objet (`profilPalier`) sert de repli.
 - `/simulateur/bis.html` : les listes pré-BiS et BiS de chaque classe et spé, au niveau et dans la faction choisis
-  (même choix que le simulateur, `Equipement.choixBis`).
+  (même choix que le simulateur, `Equipement.choixBis`). La case « Pièces JcJ » décochée (`&jcj=0`) écarte les objets
+  JcJ (`Equipement.estJcj` : rangs d'honneur, fournisseurs JcJ, réputations et quêtes des champs de bataille), pour qui
+  s'équipe seulement en donjon et en raid.
 - `/simulateur/comparateur.html` : comparateur d'objets. Deux objets saisis à la main remplacent tour à tour l'objet porté
   dans un emplacement (même conversion que le pré-BiS et le BiS, `Equipement.profilObjets`) ; la page montre la fiche
   obtenue et les victoires contre chaque spécialisation, avec les mêmes tirages pour les deux objets (`js/comparateur.js`).
