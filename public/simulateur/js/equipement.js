@@ -589,16 +589,17 @@
     const tranche = TRANCHES.find((t) => t >= n) || 60;
     const parSlot = {};
     const typesPropres = {};
+    // (ligne sans objet d'un côté : a ou h nul ; lienQuete : la version de la quête pour la classe, voir outils/bis.js)
     const ajouter = (l, origine, conseille, propre) => {
       const e = horde && l.h ? l.h : l.a;
-      const o = d.objets[e.id];
+      const o = e && d.objets[e.id];
       if (!o) return;
       if (propre) (typesPropres[l.slot] = typesPropres[l.slot] || new Set()).add(o.type);
       const liste = (parSlot[l.slot] = parSlot[l.slot] || new Map());
       const deja = liste.get(o.id);
       if (deja) { deja.conseille = deja.conseille || conseille; return; }
       liste.set(o.id, { objet: { ...o, icone: iconeObjet(o.icone) }, source: e.source, donjon: e.donjon, raid: e.raid, rang: e.rang,
-        reputation: reputationDe(e.source), classic: !!e.classic, origine, conseille });
+        reputation: reputationDe(e.source), classic: !!e.classic, origine, conseille, ...(e.lienQuete ? { lienQuete: e.lienQuete } : {}) });
     };
     // Listes de la spé d'abord, puis celles des autres spés de la classe (mêmes armures et armes portables)
     const cle = Object.keys(d.specs).find((k) => d.specs[k] === spec);
@@ -914,7 +915,7 @@
       const piece = pieceEnsemble(c, retires);
       return {
         id: c.objet.id, nom: c.objet.nom, icone: c.objet.icone, qualite: c.objet.qualite,
-        niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', quete: c.quete ?? null, classic: !!c.classic,
+        niveauRequis: c.objet.niveauRequis ?? null, source: c.source || '', quete: c.quete ?? c.lienQuete ?? null, classic: !!c.classic,
         reputation: etatReputation(reputations, c.reputation), ...(piece ? { pieceEnsemble: piece } : {}),
       };
     };

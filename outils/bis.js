@@ -349,6 +349,49 @@ function catalogueDe(classe, cat) {
   return res;
 }
 
+// Pièces réservées à une classe (ensembles de donjon 2 de « Garder le meilleur pour la fin » et des autres quêtes
+// d'Anthion, sceaux d'Eldre'Thalas…) : chaque classe a sa version de la quête, et les listes citent parfois celle d'une
+// autre (le masque de Brume-funeste du démoniste pour le mage). Un objet réservé à d'autres classes est remplacé par
+// la récompense, au même emplacement, de la version de la quête pour la classe et la faction (versions lues dans la recherche Wowhead), sinon retiré (null).
+const MEME_EMPLACEMENT = (i) => (i === 20 ? 5 : i);
+// Ensembles de donjon 2 (rares et épiques, niveau 58) : leurs pièces classiques n'ont pas de masque de classe dans le catalogue
+const ENSEMBLES_DONJON_2 = [
+  [/ of Heroism$/, 1], [/^Soulforge /, 2], [/^Beastmaster's /, 4], [/^Darkmantle /, 8], [/^Virtuous /, 16],
+  [/ of The Five Thunders$/, 64], [/^Sorcerer's /, 128], [/^Deathmist /, 256], [/^Feralheart /, 1024],
+];
+// Classes qui portent un objet (masque, 0 : toutes) : son masque, sinon celui des objets de même nom, sinon son ensemble
+function classesDe(id, cat, parNom) {
+  const x = cat[id];
+  if (!x) return 0;
+  if (x[10]) return x[10];
+  const m = (parNom.get(x[0]) || []).reduce((r, y) => r | (y[1][10] || 0), 0);
+  if (m || x[1] < 3 || x[6] !== 58) return m;
+  const e = ENSEMBLES_DONJON_2.find(([re]) => re.test(x[0]));
+  return e ? e[1] : 0;
+}
+async function versionDeClasse(e, classe, faction, cat, parNom) {
+  const bit = PORT[classe].bit;
+  const x = cat[e.id];
+  const m = classesDe(e.id, cat, parNom);
+  if (!m || m & bit) return e;
+  const q = /^Quest(?: reward)?: (.+?)(?=\s\(|,\s|$)/.exec(e.source);
+  if (!q || !x) return null;
+  const html = await lire(`https://www.wowhead.com/forever/search?q=${encodeURIComponent(q[1])}`, `wh-quete-${q[1].replace(/\W+/g, '-')}.html`);
+  const choix = [];
+  for (const v of (html || '').matchAll(/"id":(\d+),"itemrewards":(\[\[[\d,[\]]*\]\]),[^{}]*?"name":"((?:[^"\\]|\\.)*)"[^{}]*?"side":(\d)/g)) {
+    if (JSON.parse(`"${v[3]}"`) !== q[1] || !(Number(v[4]) & (faction === 'h' ? 2 : 1))) continue;
+    for (const [id] of JSON.parse(v[2])) {
+      if (cat[id] && MEME_EMPLACEMENT(cat[id][3]) === MEME_EMPLACEMENT(x[3]) && classesDe(id, cat, parNom) & bit) choix.push({ id, quete: Number(v[1]) });
+    }
+  }
+  // La version de Forever (réservée à la classe dans le catalogue) d'abord
+  const c = choix.sort((a, b) => !!(cat[b.id][10] & bit) - !!(cat[a.id][10] & bit) || a.quete - b.quete)[0];
+  if (!c) return null;
+  const r = { ...e, id: c.id, nom: cat[c.id][0], lienQuete: c.quete };
+  delete r.classic;
+  return r;
+}
+
 async function parLots(xs, n, f) {
   const res = [];
   let i = 0;
@@ -363,6 +406,11 @@ async function parLots(xs, n, f) {
   const { objets: cat, butin } = await lireCatalogue();
   console.log(`catalogue Timesaver : ${Object.keys(cat).length} objets, ${butin.size} au butin des donjons`);
   // Présent dans le catalogue avec une source, ou au butin d'un donjon de Forever : l'objet existe dans Forever
+  const parNom = new Map();
+  for (const [id, x] of Object.entries(cat)) {
+    if (!parNom.has(x[0])) parNom.set(x[0], []);
+    parNom.get(x[0]).push([Number(id), x]);
+  }
   const confirme = (id) => !!(cat[id] && cat[id][9].length) || butin.has(id);
   for (const [classeEn, classe] of Object.entries(CLASSES)) {
     const specs = {};
@@ -378,6 +426,19 @@ async function parLots(xs, n, f) {
         montee: ts ? lireTs(ts) : {},
       };
       const s = specs[spec];
+      for (const g of [s.tranches, s.montee]) {
+        for (const [k, lignes] of Object.entries(g)) {
+          for (const l of lignes) {
+            for (const f of ['a', 'h']) {
+              if (!l[f]) continue;
+              const v = await versionDeClasse(l[f], classe, f, cat, parNom);
+              if (v !== l[f]) console.log(`  ${spec} ${k} ${l.slot} : ${l[f].nom} (${l[f].id}) → ${v ? `${v.nom} (${v.id})` : 'retiré'}`);
+              l[f] = v;
+            }
+          }
+          g[k] = lignes.filter((l) => l.a || l.h);
+        }
+      }
       console.log(`${classe}/${spec} : tranches ${Object.keys(s.tranches).join(',')} · montée ${Object.keys(s.montee).join(',')}`);
       for (const l of [...Object.values(s.tranches), ...Object.values(s.montee)].flat()) for (const e of [l.a, l.h]) if (e) {
         noms.set(e.id, e.nom);

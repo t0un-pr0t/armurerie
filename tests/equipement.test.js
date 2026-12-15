@@ -71,7 +71,8 @@ test('listes BiS : toutes les classes, toutes les spés, toutes les tranches, ch
     for (const [k, s] of Object.entries(d.specs)) {
       assert.deepStrictEqual(Object.keys(s.tranches).map(Number), E.TRANCHES, `${c}/${k}`);
       for (const lignes of Object.values(s.tranches)) for (const l of lignes) {
-        assert.ok(d.objets[l.a.id], `${c}/${k} : objet ${l.a.id} sans fiche`);
+        assert.ok(l.a || l.h, `${c}/${k} : ligne vide`);
+        if (l.a) assert.ok(d.objets[l.a.id], `${c}/${k} : objet ${l.a.id} sans fiche`);
         if (l.h) assert.ok(d.objets[l.h.id], `${c}/${k} : objet horde ${l.h.id} sans fiche`);
       }
     }
@@ -806,4 +807,15 @@ test('sac : l\'objet déjà porté qui vaut plus que l\'objet signalé, et seule
   assert.ok(!('rapide' in t12)); // le heaume du sac fait mieux que la quête
   const t20 = tete(20);
   assert.deepStrictEqual([t20.propose, 'enAttendant' in t20], [[], false]);
+});
+
+test("listes BiS : pas de pièce d'ensemble de donjon 2 d'une autre classe (Brume-funeste du démoniste chez le mage)", () => {
+  const d = bis('mage');
+  const ids = new Set();
+  for (const s of Object.values(d.specs)) for (const g of [s.tranches, s.montee]) for (const ls of Object.values(g)) for (const l of ls) for (const e of [l.a, l.h]) if (e) ids.add(e.id);
+  for (const id of [22074, 22075, 22077, 22072, 22073]) assert.ok(!ids.has(id), `objet ${id} du démoniste`);
+  assert.ok(ids.has(226935), 'couronne du mage');
+  const c = E.choixBis({ classe: 'mage', spec: 'givre', niveau: 59, faction: 'Alliance' }, d);
+  assert.strictEqual(c.bis.head.objet.id, 226935);
+  assert.strictEqual(c.bis.head.lienQuete, 84197, 'la version Alliance de la quête');
 });
