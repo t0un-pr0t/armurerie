@@ -474,7 +474,7 @@
     // La régénération de mana compte autant que l'intelligence pour la spé : pleinement pour un lanceur de sorts, peu
     // pour un druide farouche (sinon une pièce « mana toutes les 5 s » de soigneur passerait devant son cuir)
     w.mana = Math.min(1, 1.5 * (w.intelligence || 0));
-    // Les objets Forever disent « coup critique » sans distinguer : pour un lanceur de sorts, c'est son critique des sorts
+    // Lanceur de sorts : le « coup critique » d'un objet qui porte à la fois des stats physiques et de lanceur est le sien
     w.lanceur = Math.max(w.ps || 0, w.soins) >= 0.5 && w.physique < 0.5;
     return w;
   }
@@ -527,9 +527,17 @@
     }
     return t;
   }
-  const critiques = (pct, w) => {
-    const x = { ...(pct || {}) };
-    if (w.lanceur && x.crit) { x.critSort = (x.critSort || 0) + x.crit; x.crit = 0; }
+  // Les objets Forever disent « coup critique » sans distinguer physique et sorts : on tranche selon les
+  // caractéristiques de l'objet (Robe de l'archimage : sorts ; Blackhand's Breadth, sans stat de lanceur :
+  // physique), et selon la spé seulement quand l'objet porte les deux
+  const LANCEUR = /^(INTELLECT|SPIRIT|SPELL_|MANA_REGENERATION$)|_SPELL_DAMAGE$/;
+  const PHYSIQUE = /^(STRENGTH|AGILITY|ATTACK_POWER|RANGED_ATTACK_POWER)$/;
+  const critiques = (o, w) => {
+    const x = { ...(o.pct || {}) };
+    if (!x.crit) return x;
+    const cles = Object.keys(o.stats || {});
+    const sorts = cles.some((k) => LANCEUR.test(k)), physique = cles.some((k) => PHYSIQUE.test(k));
+    if (sorts && (!physique || w.lanceur)) { x.critSort = (x.critSort || 0) + x.crit; x.crit = 0; }
     return x;
   };
   // Valeur d'un objet pour la spé, en points de caractéristique principale
@@ -540,7 +548,7 @@
     let v = 0;
     for (const k of ['force', 'agilite', 'endurance', 'intelligence', 'esprit', 'pa', 'ps']) v += t[k] * COUT[k] * (w[k] || 0);
     v += (t.soins + t.sp) * 0.45 * w.soins + t.mp5 * 2.5 * w.mana * 0.5 + t.defense * w.tank + (o.armure || 0) * (w.armure ?? (w.tank ? 0.05 : 0.01));
-    const pct = critiques(o.pct, w);
+    const pct = critiques(o, w);
     // 1 % de critique ou de toucher ≈ 12 points de stat principale au niveau 60 (moins à bas niveau)
     const critPhys = 12 * (n + 10) / 70 * w.physique;
     v += (pct.crit || 0) * critPhys + (pct.toucher || 0) * critPhys * 0.6;
@@ -754,7 +762,7 @@
         const s = statsObjet(o, p);
         for (const k of Object.keys(s)) t[k] += s[k];
         t.objetsArmure += o.armure || 0;
-        const pct = critiques(o.pct, w);
+        const pct = critiques(o, w);
         t.crit += pct.crit || 0; t.critSort += pct.critSort || 0; t.esquive += pct.esquive || 0;
       }
       return t;

@@ -236,6 +236,16 @@ test('choixBis : le catalogue complète les listes (faction, armes de la spé, m
   const mage = { classe: 'mage', spec: 'givre', niveau: 46 };
   assert.ok(E.valeurObjet({ stats: { SPELL_POWER: 40 } }, mage) >= E.valeurObjet({ stats: { SPELL_DAMAGE_DONE: 40 } }, mage));
 
+  // « Coup critique » sans précision : physique sur un bijou sans stat de lanceur (Blackhand's Breadth), des sorts sur
+  // une pièce de lanceur (Robe de l'archimage) ; au niveau 60 le mage givre préfère Eye of the Beast
+  const m60 = { ...mage, niveau: 60 }, guerrier = { classe: 'guerrier', spec: 'armes', niveau: 60 };
+  const om = bis('mage').objets;
+  assert.strictEqual(E.valeurObjet(om[13965], m60), 0);
+  assert.ok(E.valeurObjet(om[13968], m60) > 0);
+  assert.ok(E.valeurObjet(om[13965], guerrier) > 0);
+  assert.ok(E.valeurObjet({ stats: { INTELLECT: 12 }, pct: { crit: 1 } }, m60) > E.valeurObjet({ stats: { INTELLECT: 12 } }, m60));
+  assert.strictEqual(E.valeurObjet({ stats: { INTELLECT: 12 }, pct: { crit: 1 } }, guerrier), E.valeurObjet({ stats: { INTELLECT: 12 } }, guerrier));
+
   // Listes réelles : le druide restauration de niveau 46 n'a plus le gourdin de niveau 4 (5587) en pré-BiS, et la
   // baguette de Zul'Farrak (9527, quête « Tiara of the Deep ») est candidate
   const dr = E.choixBis({ classe: 'druide', spec: 'restauration', niveau: 46, faction: 'Alliance' }, bis('druide'));
