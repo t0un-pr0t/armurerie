@@ -76,6 +76,10 @@ window.Journal = (() => {
         const n = Number(e.gagnes);
         return `remporte le <a class="tournoi" href="${page}">tournoi des ${esc(e.tranche)}</a> (${n} match${n > 1 ? 's' : ''} sur ${Number(e.matchs)})`;
       }
+      case 'correctif': {
+        const jour = new Date(`${e.date}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+        return `Correctif Blizzard du ${esc(jour)} : <a href="/simulateur/classements.html#correctifs">${esc(e.titre)}</a>, à transposer dans le simulateur`;
+      }
       default:
         return null;
     }
@@ -85,7 +89,7 @@ window.Journal = (() => {
     if (t == null) return '';
     const date = premier(new Date(e.t).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }));
     return `<li><time datetime="${esc(e.t)}" title="${esc(date)}"></time>
-      <span class="quoi"><span class="cls-name cls-${esc(e.classe || '')}">${esc(e.perso)}</span> ${t}</span></li>`;
+      <span class="quoi">${e.perso ? `<span class="cls-name cls-${esc(e.classe || '')}">${esc(e.perso)}</span> ` : ''}${t}</span></li>`;
   };
 
   // Le HTML est comparé sans les heures : on ne remplace la liste (et le focus clavier qu'elle contient) que si

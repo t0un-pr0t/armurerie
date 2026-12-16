@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Classements · Armurerie Forever</title>
+<style>
+/* Mêmes couleurs que l'armurerie (sombre, or) ; une version claire pour les systèmes en mode clair. */
+:root {
+  --bg: #f3f0e8; --panel: #fffdf8; --panel-2: #ece7db; --line: #d9d1c1;
+  --text: #1f1d18; --muted: #686356; --gold: #8f600c; --gold-soft: #f3e4c4;
+  --bon: #2f7d33; --moyen: #8a6a00; --mauvais: #b3392f;
+  --vous: #a86c06; --adv: #2f62b8;
+  --q-mediocre: #7a7a7a; --q-commun: #3d3b36; --q-inhabituel: #1c7a12; --q-rare: #0a5fb8; --q-epique: #8434c4; --q-legendaire: #b85a00;
+  --retard: #fbe9e6;
+  --vie: #2f7d33; --mana: #2c63c4; --rage: #b8352a; --energie: #8a6a00; --sol: #e2dccc;
+  --ciel: #ece7db; --forme-ours: #8a5a34; --forme-felin: #c9a227;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+    --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
+    --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+    --vous: #e8b85a; --adv: #6f9be8;
+    --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
+    --retard: #2d1a18;
+    --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
+    --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+  --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
+  --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+  --vous: #e8b85a; --adv: #6f9be8;
+  --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
+  --retard: #2d1a18;
+  --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
+  --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+a { color: var(--gold); text-underline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: 1.15rem; color: var(--gold); }
+p { margin: 0; }
+.discret { color: var(--muted); }
+.page { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.entete { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: baseline; padding-block: 16px; border-bottom: 1px solid var(--line); }
+.entete h1 { font-size: 22px; color: var(--gold); letter-spacing: .02em; }
+.intro { color: var(--muted); font-size: 14px; max-width: 80ch; }
+.message { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.onglets { display: flex; flex-wrap: wrap; gap: 6px; }
+.onglets button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.onglets button[aria-selected="true"] { border-color: var(--gold); background: var(--gold-soft); color: var(--gold); font-weight: 600; }
+.bloc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.aide { font-size: 13px; color: var(--muted); }
+.defile { overflow-x: auto; position: relative; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; white-space: nowrap; }
+.qui { display: flex; align-items: center; gap: 8px; }
+.pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--cls, var(--muted)); box-shadow: 0 0 0 1px var(--line); flex: none; }
+.qui .sous { font-size: 12px; color: var(--muted); }
+.tier { display: inline-block; min-width: 1.9em; padding: 1px 6px; border-radius: 5px; font-weight: 700; text-align: center; font-size: 13px;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 40%, var(--panel)); }
+.t-S { --c: var(--gold); } .t-A { --c: var(--bon); } .t-B { --c: var(--moyen); } .t-C, .t-D, .t-F { --c: var(--mauvais); }
+.monte { color: var(--bon); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.baisse { color: var(--mauvais); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.absent { color: var(--muted); }
+ul.liste { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+ul.liste li { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+ul.liste li:last-child { border-bottom: 0; padding-bottom: 0; }
+.etat { font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+.etat.fait { color: var(--bon); border: 1px solid var(--bon); }
+.etat.afaire { color: var(--moyen); border: 1px solid var(--moyen); }
+.extrait { font-size: 13px; color: var(--muted); }
+.pied { color: var(--muted); font-size: 13px; max-width: 80ch; border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
+@media (max-width: 520px) {
+  th, td { padding-inline: 4px; }
+  .qui .pastille { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="entete">
+    <a href="/" id="retour">← Armurerie Forever</a>
+    <h1>Classements des spécialisations · niveau 60</h1>
+  </header>
+  <div id="message" class="message" hidden></div>
+  <p class="intro" id="intro">Chargement…</p>
+  <div class="onglets" role="tablist" id="onglets"></div>
+  <section class="bloc" id="classement" role="tabpanel"></section>
+  <section class="bloc" id="mouvements"></section>
+  <section class="bloc" id="correctifs"></section>
+  <footer class="pied" id="pied"></footer>
+</div>
+<script src="js/arene.js"></script>
+<script>
+(function () {
+  'use strict';
+  const A = window.Arene;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pc = (x) => `${Math.round(x * 100)} %`;
+  const couleur = (classe) => (A.CLASSES[classe] ? A.CLASSES[classe].couleur : 'var(--muted)');
+  const ORDRE = { S: 5, A: 4, B: 3, C: 2, D: 1, F: 0 };
+  const jour = (d) => (d ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er ') : '?');
+  const tier = (t) => (t ? `<span class="tier t-${esc(t)}">${esc(t)}</span>` : '<span class="absent">—</span>');
+  // Mouvement d'un rang : ▲ A → S
+  const mouv = (avant, apres) => {
+    if (!avant || avant === apres) return '';
+    const haut = (ORDRE[apres] ?? -1) > (ORDRE[avant] ?? -1);
+    return ` <span class="${haut ? 'monte' : 'baisse'}" title="avant : ${esc(avant)}">${haut ? '▲' : '▼'} ${esc(avant)}</span>`;
+  };
+  const qui = (r) => `<span class="qui"><span class="pastille" style="--cls:${couleur(r.classe)}"></span><span>${esc(r.specNom)} <span class="sous">${esc(r.classeNom)}</span></span></span>`;
+  const params = new URLSearchParams(location.search);
+  let donnees = null, onglet = params.get('onglet') || 'jcj';
+
+  function dessinerClassement() {
+    const cat = donnees.categories.find((c) => c.id === onglet) || donnees.categories[0];
+    const sources = [...new Set(donnees.sources.filter((s) => s.categorie === cat.id).map((s) => s.source))];
+    const noms = Object.fromEntries(donnees.sources.map((s) => [s.source, s.nom]));
+    const sim = cat.id === 'jcj' && donnees.simulation ? new Map(donnees.simulation.rangs.map((r) => [r.cle, r])) : null;
+    const lignes = cat.rangs.map((r, i) => {
+      const s = sim && sim.get(r.cle);
+      let simCase = '';
+      if (sim) {
+        const d = s && s.tauxAvant != null ? Math.round((s.taux - s.tauxAvant) * 100) : 0;
+        simCase = `<td class="n">${s ? `${pc(s.taux)}${d ? ` <span class="${d > 0 ? 'monte' : 'baisse'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</span>` : ''}` : '<span class="absent" title="Spé non jouée par le moteur">—</span>'}</td>`;
+      }
+      const consensus = r.avant != null ? (r.score > r.avant ? ' <span class="monte">▲</span>' : ' <span class="baisse">▼</span>') : '';
+      return `<tr><td class="n">${i + 1}</td><td>${qui(r)}</td><td class="c">${tier(r.tier)}${consensus}</td>
+        ${sources.map((src) => `<td class="c">${tier(r.sources[src]?.tier)}${mouv(r.sources[src]?.avant, r.sources[src]?.tier)}</td>`).join('')}${simCase}</tr>`;
+    }).join('');
+    const dates = donnees.sources.filter((s) => s.categorie === cat.id)
+      .map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a> du ${esc(jour(s.date))}${s.patch ? ` (patch ${esc(s.patch)})` : ''}`).join(' · ');
+    $('classement').innerHTML = `<div class="tete"><h2>${esc(cat.nom)}</h2><span class="aide">${dates}</span></div>
+      ${cat.rangs.length ? `<div class="defile"><table><thead><tr><th class="n">#</th><th>Spécialisation</th><th class="c" title="Moyenne des sources">Consensus</th>
+        ${sources.map((s) => `<th class="c">${esc(noms[s])}</th>`).join('')}${sim ? '<th class="n" title="Part des duels gagnés contre les autres spés types, niveau 60">Simulation</th>' : ''}</tr></thead>
+        <tbody>${lignes}</tbody></table></div>` : '<p class="discret">Pas encore de classement lu pour cette catégorie.</p>'}
+      ${sim ? `<p class="aide">Simulation : chaque spé type du simulateur (équipement de donjon type) affronte toutes les autres en duel, ${donnees.simulation.duels} duels par match ; part des duels gagnés, calculée le ${esc(jour(donnees.simulation.t))}${donnees.simulation.transposes.length ? ` avec ${donnees.simulation.transposes.length} correctif(s) transposé(s)` : ''}. Le 1 contre 1 n'est pas le champ de bataille : c'est un éclairage, pas le classement JcJ. ▲ ▼ : écart en points depuis le calcul précédent.</p>` : ''}`;
+    for (const b of $('onglets').children) b.setAttribute('aria-selected', String(b.dataset.id === cat.id));
+  }
+
+  function dessiner() {
+    const d = donnees;
+    const patch = d.sources.map((s) => s.patch).find(Boolean);
+    $('intro').innerHTML = `Rangs publiés par Timesaver et ForeverSpec pour WoW Forever${patch ? ` (patch ${esc(patch)})` : ''}, relus chaque jour : un changement de rang après un rééquilibrage apparaît avec ▲ ou ▼. Le consensus fait la moyenne des sources (S = 5 … D = 1).`;
+    $('onglets').innerHTML = d.categories.map((c) => `<button type="button" role="tab" data-id="${c.id}">${esc(c.nom)}</button>`).join('');
+    dessinerClassement();
+
+    $('mouvements').innerHTML = `<div class="tete"><h2>Derniers mouvements</h2></div>${d.historique.length
+      ? `<div class="defile"><table><thead><tr><th>Relevé</th><th>Source</th><th>Catégorie</th><th>Spécialisation</th><th class="c">Rang</th></tr></thead><tbody>${
+        d.historique.slice(0, 40).map((h) => `<tr><td>${esc(jour(h.t))}</td><td>${esc(h.nomSource)}</td><td>${esc((d.categories.find((c) => c.id === h.categorie) || {}).nom || h.categorie)}</td>
+          <td>${qui(h)}</td><td class="c">${tier(h.a)}${h.de ? mouv(h.de, h.a) : ' <span class="monte">nouveau</span>'}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="discret">Aucun changement de rang depuis la première lecture des sources. Les prochains rééquilibrages apparaîtront ici.</p>'}`;
+
+    const afaire = d.correctifs.filter((c) => !c.transpose).length;
+    $('correctifs').innerHTML = `<div class="tete"><h2>Correctifs Blizzard</h2><span class="aide">${d.veille ? `veille du ${esc(jour(d.veille))}, ` : ''}${afaire} à transposer dans le simulateur</span></div>
+      ${d.correctifs.length ? `<ul class="liste">${d.correctifs.map((c) => `<li>
+        <div class="tete"><a href="https://timesaver.gg/guides/wow-forever/patch-notes#${encodeURIComponent(c.id)}" target="_blank" rel="noopener">${esc(jour(c.date))} · ${esc(c.titre)}</a>
+        ${c.transpose ? `<span class="etat fait" title="${esc(c.transpose.resume || '')}">transposé</span>` : '<span class="etat afaire">à transposer</span>'}</div>
+        ${c.extrait ? `<span class="extrait">${esc(c.extrait)}…</span>` : ''}</li>`).join('')}</ul>`
+      : '<p class="discret">La veille n’a encore rien relevé.</p>'}`;
+
+    $('pied').innerHTML = `<p>Les classements publiés viennent de <a href="https://timesaver.gg/guides/wow-forever/tier-list/pvp" target="_blank" rel="noopener">Timesaver</a> (JcJ fondé sur les joueurs de niveau 60 observés) et de <a href="https://foreverspec.com/tier-lists/pvp/" target="_blank" rel="noopener">ForeverSpec</a> (analyse théorique) ; ils ne sont pas toujours d’accord. Les notes de correctifs viennent de <a href="https://timesaver.gg/guides/wow-forever/patch-notes" target="_blank" rel="noopener">Timesaver</a>.</p>
+      <p>Un correctif « à transposer » n’est pas encore dans le moteur du simulateur : une fois reporté, la simulation est refaite et ses mouvements s’affichent dans la colonne « Simulation ».</p>`;
+  }
+
+  $('onglets').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-id]');
+    if (!b) return;
+    onglet = b.dataset.id;
+    history.replaceState(null, '', `?onglet=${onglet}`);
+    dessinerClassement();
+  });
+
+  fetch('../api/classements').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((d) => {
+    donnees = d;
+    if (!d.sources.length) {
+      $('message').hidden = false;
+      $('message').textContent = d.enCours ? 'Première lecture des classements en cours, revenez dans une minute.' : 'Les classements n’ont pas encore été lus.';
+    }
+    dessiner();
+  }).catch((e) => { $('intro').textContent = `Classements indisponibles (${e.message}).`; });
+})();
+</script>
+</body>
+</html>

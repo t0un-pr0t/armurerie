@@ -14,6 +14,7 @@ const Sauvegarde = require('./sauvegarde.js');
 const Sac = require('./sac.js');
 const Creneaux = require('./creneaux.js');
 const Tournoi = require('./tournoi.js');
+const Classements = require('./classements.js');
 const Metiers = require('./public/metiers.js');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -125,6 +126,8 @@ const creneaux = Creneaux.creerCreneaux({
 const FICHIER_SPECIALITES = path.join(DATA_DIR, 'specialites.json');
 const specialites = readJson(FICHIER_SPECIALITES, {});
 const tournois = Tournoi.creerTournois({ fichier: path.join(DATA_DIR, 'tournois.json'), readJson, writeJson });
+// Classements des spés (sources publiées, simulation, veille des correctifs Blizzard) ; un correctif nouveau va au journal
+const classements = Classements.creerClassements({ fichier: path.join(DATA_DIR, 'classements.json'), readJson, writeJson, journal });
 // Copie quotidienne des données dans SAUVEGARDE_DIR (sauvegarde.js) ; rien sans ce dossier
 const sauvegarde = Sauvegarde.creerSauvegarde({ source: DATA_DIR, dossier: process.env.SAUVEGARDE_DIR || null });
 
@@ -674,7 +677,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Journal d'activité des personnages de l'instance, sur 7 jours (tournois : ceux de l'instance)
-    if (p === '/api/journal' && req.method === 'GET') return send(res, 200, { evenements: journal.liste(characters.map(keyOf), { instance }) });
+    // Avec les correctifs Blizzard relevés par la veille des classements (communs à toutes les instances)
+    if (p === '/api/journal' && req.method === 'GET') return send(res, 200, { evenements: journal.liste([...characters.map(keyOf), 'classements'], { instance }) });
+
+    // Classements des classes et spés au niveau 60 (JcJ, JcE), avec leurs mouvements
+    if (p === '/api/classements' && req.method === 'GET') return send(res, 200, classements.vue());
 
     // Créneaux de jeu des personnages de l'instance (8 semaines), avec le nom et la classe de chacun
     if (p === '/api/creneaux' && req.method === 'GET') {
@@ -735,7 +742,8 @@ server.listen(PORT, HOST, () => {
   sauvegarde.verifier();
   setInterval(sauvegarde.verifier, 3600 * 1000);
   // Lecture de toutes les fiches, puis le tournoi de la semaine s'il manque
-  const cycle = async () => { await refreshAll(); await tournoiDeLaSemaine(); };
+  // puis les classements (sources relues une fois par jour, simulation refaite quand le moteur change)
+  const cycle = async () => { await refreshAll(); await tournoiDeLaSemaine(); await classements.maj(); };
   cycle();
   setInterval(cycle, REFRESH_MINUTES * 60 * 1000);
   // Prix de l'hôtel des ventes : publications vérifiées toutes les 10 min, chaque objet relu une fois par publication

@@ -376,11 +376,34 @@ dans leur tranche de niveau (10-19, 20-29 … 50-59, 60), chacun contre chacun. 
   (`?instance=`), sans les instantanés ; `GET /api/tournois/AAAA-MM-JJ`, une semaine avec ceux de ses personnages.
 - Styles du duel raconté : `public/simulateur/css/cinematique.css`, communs au simulateur et au tournoi.
 
+## Classements des spécialisations
+
+`/simulateur/classements.html` (lien « Classements » de l'accueil) : les spés au niveau 60, en JcJ et en JcE (dégâts,
+soins, tank), tenues à jour au fil des rééquilibrages.
+
+- **Sources publiées**, relues une fois par jour (après le tournoi, dans le cycle de lecture des fiches) : les tier
+  lists de [Timesaver](https://timesaver.gg/guides/wow-forever/tier-list/pvp) (données de la page) et de
+  [ForeverSpec](https://foreverspec.com/tier-lists/pvp/) (texte de la page). Un instantané n'est remplacé que si les
+  rangs changent : l'ancien reste pour afficher les mouvements (▲ ▼), et chaque changement entre dans l'historique
+  (« Derniers mouvements »). Une source illisible garde son dernier instantané. Le consensus fait la moyenne des
+  rangs (S = 5 … D = 1).
+- **Simulation** (colonne JcJ) : les 17 spés types de l'arène s'affrontent en duel au niveau 60, 40 duels par match,
+  un match à la fois (environ 30 s). Refaite seulement quand `arene.js` change, c.-à-d. quand un correctif y est
+  transposé ; l'écart avec le calcul précédent s'affiche en points.
+- **Veille des correctifs** : les titres « Hotfixes <jour> » et « Verdict for your spec » des
+  [notes de Timesaver](https://timesaver.gg/guides/wow-forever/patch-notes). Un correctif jamais vu entre dans le journal
+  de toutes les instances (« Correctif Blizzard du 15 décembre … à transposer ») ; il reste « à transposer » sur la page
+  tant qu'il n'est pas dans `public/simulateur/data/correctifs.json` (`[{ id, date, resume }]`, tenu à la main quand un
+  correctif est reporté dans le moteur). La toute première veille relève les correctifs existants sans rien noter.
+- `classements.js` ; `data/classements.json` : `{ sources: { 'timesaver:jcj': { lu, date, patch, rangs, depuis,
+  precedent } }, historique, correctifs, veille, simulation: { empreinte, t, rangs, transposes, precedent } }`.
+  `GET /api/classements` : consensus par catégorie, sources, simulation, correctifs et historique.
+
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
-fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire).
+fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés).
 
 ## Déploiement
 
