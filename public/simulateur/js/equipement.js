@@ -330,6 +330,17 @@
       return `${escHtml(m[1])}<a class="quete" href="${url}" target="_blank" rel="noopener" title="La quête sur Wowhead">${escHtml(m[2])}</a>${escHtml(x.slice(m[0].length))}`;
     }).join(' · ');
   }
+  // Source donnée pour les deux factions (« Quest: For The Horde! (…) (Horde) · Quest: General Drakkisath's Demise (…)
+  // (Alliance) ») : on garde les parties du côté du personnage, sans leur marque de faction
+  function sourceDeFaction(source, horde) {
+    const parts = String(source).split(' · ');
+    const autre = horde ? /\s*\(Alliance\)\s*$/ : /\s*\(Horde\)\s*$/;
+    const sienne = horde ? /\s*\(Horde\)\s*$/ : /\s*\(Alliance\)\s*$/;
+    const gardees = parts.filter((x) => !autre.test(x));
+    if (!gardees.length || gardees.length === parts.length && !parts.some((x) => sienne.test(x))) return source;
+    // Même quête sans marque et avec la marque du personnage (« Khan Hratha (Desolace) · … (Alliance) ») : une seule
+    return [...new Set(gardees.map((x) => x.replace(sienne, '')))].join(' · ');
+  }
   const avantDonjon = (e) => !e.donjon && !e.raid && !(e.rang > 6);
   // Objet JcJ : rang d'honneur, fournisseur JcJ (intendant, marques des champs, officier des villes), réputation d'un
   // champ de bataille, ou quête de la vallée d'Alterac. Écartés du pré-BiS et du BiS pour qui ne joue qu'en JcE (jcj : false).
@@ -599,7 +610,8 @@
     const typesPropres = {};
     // (ligne sans objet d'un côté : a ou h nul ; lienQuete : la version de la quête pour la classe, voir outils/bis.js)
     const ajouter = (l, origine, conseille, propre) => {
-      const e = horde && l.h ? l.h : l.a;
+      const e0 = horde && l.h ? l.h : l.a;
+      const e = e0 && e0.source ? { ...e0, source: sourceDeFaction(e0.source, horde) } : e0;
       const o = e && d.objets[e.id];
       if (!o) return;
       if (propre) (typesPropres[l.slot] = typesPropres[l.slot] || new Set()).add(o.type);
@@ -1296,7 +1308,7 @@
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, estJcj, sourceHtml, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
+    choixBis, estJcj, sourceHtml, sourceDeFaction, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
     poidsJcj, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,

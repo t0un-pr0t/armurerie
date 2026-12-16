@@ -829,3 +829,16 @@ test("listes BiS : pas de pièce d'ensemble de donjon 2 d'une autre classe (Brum
   assert.strictEqual(c.bis.head.objet.id, 226935);
   assert.strictEqual(c.bis.head.lienQuete, 84197, 'la version Alliance de la quête');
 });
+
+test('source donnée pour les deux factions : seule la quête du côté du personnage reste', () => {
+  const E = require('../public/simulateur/js/equipement.js');
+  const s = "Quest: For The Horde! (Blackrock Spire) (Horde) · Quest: General Drakkisath's Demise (Blackrock Spire) (Alliance)";
+  assert.strictEqual(E.sourceDeFaction(s, false), "Quest: General Drakkisath's Demise (Blackrock Spire)");
+  assert.strictEqual(E.sourceDeFaction(s, true), 'Quest: For The Horde! (Blackrock Spire)');
+  assert.strictEqual(E.sourceDeFaction('Quest: Khan Hratha (Desolace) · Quest: Khan Hratha (Desolace) (Alliance)', false), 'Quest: Khan Hratha (Desolace)');
+  assert.strictEqual(E.sourceDeFaction('Vendor: X · Quest: Y (Zone)', true), 'Vendor: X · Quest: Y (Zone)');
+  // Druide restauration Alliance : l'Œil de la bête vient de la quête de l'Alliance, avec son lien
+  const d = require('../public/simulateur/data/bis/druide.json');
+  const c = E.choixBis({ classe: 'druide', spec: 'restauration', niveau: 60, faction: 'Alliance', jcj: true }, d);
+  for (const l of c.lignes) for (const x of [l.pre, l.bis]) if (x) assert.doesNotMatch(x.source || '', /\(Horde\)/);
+});
