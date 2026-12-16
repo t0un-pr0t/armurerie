@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Forge Armurier</title>
+<title>Paladin Goliathe</title>
 <style>
 :root { --bg: #0f1115; --panel: #181b22; --line: #2a2f3a; --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --argent: #c9ced6;
   --oui: #3ec43e; --egal: #e8b85a; --non: #e0645a; --q-rare: #2f8ff0; --q-epic: #b45cf5; }
@@ -16,7 +16,7 @@ h2 { color: var(--gold); font-size: 18px; margin: 36px 0 8px; border-bottom: 1px
 p, li { max-width: 78ch; }
 .muet, small { color: var(--muted); }
 small { display: block; font-size: 12px; }
-a { text-decoration: none; } a:hover { text-decoration: underline; }
+a { color: #8cc4ff; text-decoration: none; } a:hover { text-decoration: underline; }
 .q-rare { color: var(--q-rare); } .q-epic { color: var(--q-epic); }
 .defile { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: 12px 0; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
@@ -30,18 +30,484 @@ td.oui { color: var(--oui); } td.egal { color: var(--egal); } td.non { color: va
 .carte b { display: block; margin-bottom: 4px; }
 a.q-patron { color: var(--q-uncommon, #1eff00); }
 tr.druide td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
-.legende span { margin-right: 14px; white-space: nowrap; }
+.legende span { margin-right: 14px; white-space: nowrap; display: inline-block; }
+.builds { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 16px 0; }
+.build h3 { margin: 0 0 2px; font-size: 16px; color: var(--argent); }
+.build h3 span { color: var(--gold); font-weight: 600; margin-left: 6px; }
+.build .role { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.build ul { margin: 6px 0; padding-left: 18px; }
+.build li { margin: 3px 0; }
+.build .plus li::marker { content: '+  '; color: var(--oui); font-weight: 700; }
+.build .moins li::marker { content: '−  '; color: var(--non); font-weight: 700; }
+.build code { font-size: 12px; color: var(--muted); word-break: break-all; }
+.build details { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.build summary { cursor: pointer; }
+.etape { border-left: 3px solid var(--gold); padding-left: 12px; margin: 18px 0; }
+.etape h3 { margin: 0 0 4px; font-size: 16px; color: var(--argent); }
+.plan { margin: 12px 0; max-width: 560px; }
+.plan svg { width: 100%; height: auto; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.plan .fond { fill: #3a3022; }
+.plan .zone { fill: rgba(150,30,20,.18); stroke: #8a1f14; }
+.plan .nomzone { fill: #fff; text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: #5a140c; }
+.plan .route { fill: none; stroke: #1b1b1b; opacity: .85; }
+.plan circle { stroke: #1b1b1b; }
+.plan .prise circle { fill: var(--gold); }
+.plan .objectif circle { fill: #e8e4d8; }
+.plan .donjon-pt circle { fill: var(--q-rare); }
+.plan g text { font-weight: 700; text-anchor: middle; fill: #111; }
+.plan .donjon-pt text { fill: #fff; }
+.plan .etiq { fill: #fff; font-weight: 600; paint-order: stroke; stroke: #1b1b1b; }
+.plan .etiq.g { text-anchor: end; }
+.plan figcaption { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.plan .l-prise { color: var(--gold); font-weight: 700; } .plan .l-donjon { color: var(--q-rare); } .plan .l-obj { color: #e8e4d8; }
+.pole { border-left: 3px solid var(--q-rare); padding-left: 12px; margin: 22px 0; }
+.pole h3 { margin: 0 0 4px; font-size: 16px; color: var(--argent); }
+.pole h3 span { color: var(--q-rare); font-weight: 600; margin-left: 6px; font-size: 14px; }
+td.lettre { font-weight: 700; color: var(--gold); white-space: nowrap; }
+.parcours { padding-left: 22px; }
+.parcours li { margin: 6px 0; }
+.etape h3 span { color: var(--gold); font-weight: 600; margin-left: 6px; font-size: 14px; }
+.elite { color: var(--q-epic); font-weight: 600; font-size: 12px; margin-left: 4px; }
+.donjon { color: var(--q-rare); font-weight: 600; font-size: 12px; margin-left: 4px; }
+td.xp { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <main>
-<h1>Forge Armurier : les plans</h1>
+<h1>Paladin Vindicte : stuff JcJ, talents et montée</h1>
+<p class="muet">Pour Goliathe Latasse, paladin Alliance niveau 49 · 16 décembre 2026 · <a href="#montee">Montée 49 → 55 : quêtes à gros XP</a> · <a href="#poles">Pôles de quêtes de donjon</a> · <a href="#forge">Forge : plans d'Armurier</a></p>
+
+<p>« De qualité » est la traduction française de <i>Premier</i>, les ensembles JcJ de Forever. Pour le paladin Vindicte, c'est
+<b>Justification</b>, « de chevalerie » (force, endurance, intelligence, un peu de puissance des sorts). Chaque pièce existe en
+<b class="q-rare">bleu</b> (niveau 55, honneur et marques, sans grade) et en <b class="q-epic">épique</b> (niveau 60 : la
+pièce bleue plus un Sceau enhardi, qui demande un grade de 8 à 13).</p>
+
+<div class="resume">
+  <div class="carte"><b class="q-rare">Justification bleue</b>En JcJ, à égalité avec le donjon sur 3 emplacements sur 8 (épaules, poignets, pieds), un peu en dessous ailleurs (−3 à −10 %). En JcE, nettement en dessous, sauf les pieds.</div>
+  <div class="carte"><b class="q-epic">Justification épique</b>Mieux que tout donjon partout : +23 à +38 % en JcJ, +9 à +36 % en JcE. C'est du BiS hors raid.</div>
+  <div class="carte"><b>Bonus d'ensemble</b>Bleu : +23 aux sorts (2 pièces), Marteau de la justice 10 s plus tôt (4), +20 endurance (6). Non comptés dans les tableaux.</div>
+</div>
+
+<p class="legende">Chaque case compare la pièce JcJ à la meilleure pièce de donjon du même emplacement, toutes armures confondues :
+<span class="oui">● +x % : mieux</span><span class="egal">● ≈ égal (à 3 % près)</span><span class="non">● −x % : moins bien</span>
+<span class="muet">(survol : valeurs et rang)</span></p>
+
+<h2>Justification bleue · Vindicte</h2>
+<div class="defile"><table><thead><tr><th>Emplacement</th><th>Pièce</th><th>JcE Vindicte</th><th>JcJ</th><th>Meilleur donjon (JcE Vindicte)</th></tr></thead><tbody><tr><td>Tête</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=272743" target="_blank" rel="noopener">Protège-front de qualité de chevalerie</a><small>11 For · 25 End · 7 Int · 7 Puiss. sorts · 0,5 % crit · 509 armure</small></td><td class="non" title="38.6 contre 46.5 (Eye of Rend) · rang 5">-17 %</td><td class="non" title="53.8 contre 55.7 (Helm of the Executioner) · rang 3">-3 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=12587" target="_blank" rel="noopener">Eye of Rend</a><small>Cuir · Blackrock Spire: Warchief Rend Blackhand</small></td></tr><tr><td>Épaules</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=272745" target="_blank" rel="noopener">Épaulières de qualité de chevalerie</a><small>11 For · 19 End · 5 Int · 7 Puiss. sorts · 470 armure</small></td><td class="non" title="28.5 contre 33.9 (Spallières de Sancteforge) · rang 6">-16 %</td><td class="egal" title="41.8 contre 43 (Spallières de Sancteforge) · rang 3">≈ égal</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=16729" target="_blank" rel="noopener">Spallières de Sancteforge</a><small>Plaques · Blackrock Spire: The Beast</small></td></tr><tr><td>Torse</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=272742" target="_blank" rel="noopener">Cuirasse de qualité de chevalerie</a><small>11 For · 25 End · 11 Int · 0,5 % crit · 627 armure</small></td><td class="non" title="39.6 contre 54.4 (Savage Gladiator Chain) · rang 4">-27 %</td><td class="non" title="56.3 contre 58.5 (Savage Gladiator Chain) · rang 2">-4 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=11726" target="_blank" rel="noopener">Savage Gladiator Chain</a><small>Mailles · Blackrock Depths: Gorosh the Dervish</small></td></tr><tr><td>Poignets</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=272721" target="_blank" rel="noopener">Brachiales de qualité de chevalerie</a><small>9 For · 14 End · 5 Int · 274 armure</small></td><td class="non" title="20.5 contre 25.7 (Vambraces of the Sadist) · rang 6">-20 %</td><td class="egal" title="28.9 contre 29.2 (Gargantuan Wristguards) · rang 3">≈ égal</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=13400" target="_blank" rel="noopener">Vambraces of the Sadist</a><small>Plaques · Timmy the Cruel, Stratholme Classic</small></td></tr><tr><td>Mains</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=272719" target="_blank" rel="noopener">Gantelets de qualité de chevalerie</a><small>11 For · 19 End · 5 Int · 7 Puiss. sorts · 392 armure</small></td><td class="non" title="27.7 contre 34.5 (Reiver Claws) · rang 7">-20 %</td><td class="non" title="39.9 contre 42.2 (Reiver Claws) · rang 2">-5 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=13162" target="_blank" rel="noopener">Reiver Claws</a><small>Plaques · Blackrock Spire: Overlord Wyrmthalak</small></td></tr><tr><td>Taille</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=272720" target="_blank" rel="noopener">Cordelière de qualité de chevalerie</a><small>12 For · 19 End · 7 Int · 353 armure</small></td><td class="non" title="27.5 contre 33.9 (Brigam Girdle) · rang 3">-19 %</td><td class="non" title="38.7 contre 43.1 (Brigam Girdle) · rang 2">-10 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=13142" target="_blank" rel="noopener">Brigam Girdle</a><small>Plaques · Blackrock Spire: General Drakkisath</small></td></tr><tr><td>Jambes</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=272744" target="_blank" rel="noopener">Jambières de qualité de chevalerie</a><small>13 For · 25 End · 7 Puiss. sorts · 0,5 % crit · 548 armure</small></td><td class="non" title="38.5 contre 47.2 (Cloudkeeper Legplates) · rang 6">-18 %</td><td class="non" title="54.5 contre 58.9 (Legplates of Reinforced Crystal) · rang 4">-7 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=14554" target="_blank" rel="noopener">Cloudkeeper Legplates</a><small>Plaques · Drops in Scholomance Classic</small></td></tr><tr><td>Pieds</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=272718" target="_blank" rel="noopener">Solerets de qualité de chevalerie</a><small>10 For · 19 End · 7 Int · 7 Puiss. sorts · 431 armure</small></td><td class="egal" title="27.8 contre 27 (Death Knight Sabatons) · rang 1">≈ égal</td><td class="egal" title="40.6 contre 39.5 (Master Cannoneer Boots) · rang 1">≈ égal</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=18692" target="_blank" rel="noopener">Death Knight Sabatons</a><small>Plaques · Scholomance: Marduk Blackpool</small></td></tr></tbody></table></div>
+<p class="muet">Force et endurance correctes, mais peu de puissance d'attaque et d'agilité : en JcE, Eye of Rend, Savage Gladiator Chain
+et le butin de Scholomance restent devant. En JcJ, l'endurance et l'armure de plaques ramènent presque à égalité, et le bonus
+de 6 pièces (+20 endurance, non compté) réduit encore l'écart.</p>
+
+<h2>Justification épique · Vindicte</h2>
+<div class="defile"><table><thead><tr><th>Emplacement</th><th>Pièce</th><th>JcE Vindicte</th><th>JcJ</th><th>Meilleur donjon (JcE Vindicte)</th></tr></thead><tbody><tr><td>Tête</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=272783" target="_blank" rel="noopener">Ventaille de qualité de grand maréchal de chevalerie</a><small>12 For · 35 End · 8 Int · 14 Puiss. sorts · 1 % crit · 626 armure</small></td><td class="oui" title="53.6 contre 46.5 (Eye of Rend) · rang 1">+15 %</td><td class="oui" title="73.8 contre 55.7 (Helm of the Executioner) · rang 1">+32 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=12587" target="_blank" rel="noopener">Eye of Rend</a><small>Cuir · Blackrock Spire: Warchief Rend Blackhand</small></td></tr><tr><td>Épaules</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=272785" target="_blank" rel="noopener">Espauliers de qualité de maréchal de chevalerie</a><small>12 For · 27 End · 8 Int · 14 Puiss. sorts · 578 armure</small></td><td class="oui" title="37.1 contre 33.9 (Spallières de Sancteforge) · rang 1">+9 %</td><td class="oui" title="55.6 contre 43 (Spallières de Sancteforge) · rang 1">+29 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=16729" target="_blank" rel="noopener">Spallières de Sancteforge</a><small>Plaques · Blackrock Spire: The Beast</small></td></tr><tr><td>Torse</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=272782" target="_blank" rel="noopener">Pansière de qualité de grand maréchal de chevalerie</a><small>16 For · 35 End · 13 Int · 1,1 % crit · 792 armure</small></td><td class="oui" title="59.2 contre 54.4 (Savage Gladiator Chain) · rang 1">+9 %</td><td class="oui" title="80.1 contre 58.5 (Savage Gladiator Chain) · rang 1">+37 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=11726" target="_blank" rel="noopener">Savage Gladiator Chain</a><small>Mailles · Blackrock Depths: Gorosh the Dervish</small></td></tr><tr><td>Poignets</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=272778" target="_blank" rel="noopener">Garde-bras de qualité de chevalier-capitaine de chevalerie</a><small>12 For · 21 End · 7 Int · 337 armure</small></td><td class="oui" title="28.3 contre 25.7 (Vambraces of the Sadist) · rang 1">+10 %</td><td class="oui" title="40.3 contre 29.2 (Gargantuan Wristguards) · rang 1">+38 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=13400" target="_blank" rel="noopener">Vambraces of the Sadist</a><small>Plaques · Timmy the Cruel, Stratholme Classic</small></td></tr><tr><td>Mains</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=272780" target="_blank" rel="noopener">Gants de qualité de lieutenant-commandant de chevalerie</a><small>13 For · 27 End · 7 Int · 7 Puiss. sorts · 0,5 % crit · 482 armure</small></td><td class="oui" title="41.3 contre 34.5 (Reiver Claws) · rang 1">+20 %</td><td class="oui" title="56.7 contre 42.2 (Reiver Claws) · rang 1">+34 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=13162" target="_blank" rel="noopener">Reiver Claws</a><small>Plaques · Blackrock Spire: Overlord Wyrmthalak</small></td></tr><tr><td>Taille</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=272779" target="_blank" rel="noopener">Ceinture de qualité de chevalier-capitaine de chevalerie</a><small>17 For · 27 End · 10 Int · 433 armure</small></td><td class="oui" title="38.3 contre 33.9 (Brigam Girdle) · rang 1">+13 %</td><td class="oui" title="53.2 contre 43.1 (Brigam Girdle) · rang 1">+23 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=13142" target="_blank" rel="noopener">Brigam Girdle</a><small>Plaques · Blackrock Spire: General Drakkisath</small></td></tr><tr><td>Jambes</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=272784" target="_blank" rel="noopener">Cuissards de qualité de maréchal de chevalerie</a><small>16 For · 35 End · 15 Puiss. sorts · 1,1 % crit · 693 armure</small></td><td class="oui" title="56.9 contre 47.2 (Cloudkeeper Legplates) · rang 1">+21 %</td><td class="oui" title="77.5 contre 58.9 (Legplates of Reinforced Crystal) · rang 1">+32 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=14554" target="_blank" rel="noopener">Cloudkeeper Legplates</a><small>Plaques · Drops in Scholomance Classic</small></td></tr><tr><td>Pieds</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=272781" target="_blank" rel="noopener">Bottes de qualité de chevalier-champion de chevalerie</a><small>12 For · 27 End · 8 Int · 14 Puiss. sorts · 530 armure</small></td><td class="oui" title="36.6 contre 27 (Death Knight Sabatons) · rang 1">+36 %</td><td class="oui" title="54.4 contre 39.5 (Master Cannoneer Boots) · rang 1">+38 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=18692" target="_blank" rel="noopener">Death Knight Sabatons</a><small>Plaques · Scholomance: Marduk Blackpool</small></td></tr></tbody></table></div>
+
+<h2>Épiques JcJ contre BiS de donjon (hors raid)</h2>
+<p>Le donjon donne peu d'épiques pour ces emplacements (colonne de droite). La comparaison se fait donc contre le meilleur
+objet de donjon toutes qualités confondues, le vrai BiS de donjon, souvent bleu (survol : nom et valeurs). Les colonnes Sacré
+utilisent l'ensemble <b>Égide</b> (« lumineux »), celui des paladins soigneurs.</p>
+<div class="defile"><table><thead><tr><th>Emplacement</th><th>Vindicte JcE</th><th>Vindicte JcJ</th><th>Sacré JcE</th><th>Sacré JcJ</th><th>Épique de donjon</th></tr></thead><tbody><tr><td>Tête</td><td class="oui" title="53.6 contre 46.5 (Eye of Rend) · rang 1">+15 %</td><td class="oui" title="73.8 contre 55.7 (Helm of the Executioner) · rang 1">+32 %</td><td class="oui" title="56.7 contre 45.6 (Insightful Hood) · rang 1">+24 %</td><td class="oui" title="76.7 contre 46.6 (Casque de Sancteforge) · rang 1">+65 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=11808" target="_blank" rel="noopener">Circle of Flame</a><small>Tissu · Blackrock Depths: Ambassador Flamelash</small></td></tr><tr><td>Épaules</td><td class="oui" title="37.1 contre 33.9 (Spallières de Sancteforge) · rang 1">+9 %</td><td class="oui" title="55.6 contre 43 (Spallières de Sancteforge) · rang 1">+29 %</td><td class="oui" title="46.1 contre 34.3 (Spallières du Coeur-sauvage) · rang 1">+34 %</td><td class="oui" title="62.6 contre 36.6 (Stockade Pauldrons) · rang 1">+71 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=14552" target="_blank" rel="noopener">Stockade Pauldrons</a><small>Plaques · Drops in Blackrock Depths Classic</small></td></tr><tr><td>Torse</td><td class="oui" title="59.2 contre 54.4 (Savage Gladiator Chain) · rang 1">+9 %</td><td class="oui" title="80.1 contre 58.5 (Savage Gladiator Chain) · rang 1">+37 %</td><td class="oui" title="64.1 contre 43.5 (Robe de dévot) · rang 1">+47 %</td><td class="oui" title="84.4 contre 54.2 (Cuirasse de Sancteforge) · rang 1">+56 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=11726" target="_blank" rel="noopener">Savage Gladiator Chain</a><small>Mailles · Blackrock Depths: Gorosh the Dervish</small><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=13314" target="_blank" rel="noopener">Alanna's Embrace</a><small>Tissu · Scholomance: Ras Frostwhisper</small></td></tr><tr><td>Poignets</td><td class="oui" title="28.3 contre 25.7 (Vambraces of the Sadist) · rang 1">+10 %</td><td class="oui" title="40.3 contre 29.2 (Gargantuan Wristguards) · rang 1">+38 %</td><td class="oui" title="33.3 contre 28.1 (Loomguard Armbraces) · rang 1">+19 %</td><td class="oui" title="44.8 contre 27.8 (Loomguard Armbraces) · rang 1">+61 %</td><td><span class="muet">aucun</span></td></tr><tr><td>Mains</td><td class="oui" title="41.3 contre 34.5 (Reiver Claws) · rang 1">+20 %</td><td class="oui" title="56.7 contre 42.2 (Reiver Claws) · rang 1">+34 %</td><td class="oui" title="41.8 contre 34.1 (Harmonious Gauntlets) · rang 1">+23 %</td><td class="oui" title="59 contre 38.1 (Gilded Gauntlets) · rang 1">+55 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=17007" target="_blank" rel="noopener">Stonerender Gauntlets</a><small>Mailles · Drops in Blackrock Depths Classic</small></td></tr><tr><td>Taille</td><td class="oui" title="38.3 contre 33.9 (Brigam Girdle) · rang 1">+13 %</td><td class="oui" title="53.2 contre 43.1 (Brigam Girdle) · rang 1">+23 %</td><td class="oui" title="43.6 contre 36.9 (Eyestalk Cord) · rang 1">+18 %</td><td class="oui" title="58.2 contre 35.6 (Sash of Mercy) · rang 1">+63 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=14553" target="_blank" rel="noopener">Sash of Mercy</a><small>Cuir · Drops in Scholomance Classic</small></td></tr><tr><td>Jambes</td><td class="oui" title="56.9 contre 47.2 (Cloudkeeper Legplates) · rang 1">+21 %</td><td class="oui" title="77.5 contre 58.9 (Legplates of Reinforced Crystal) · rang 1">+32 %</td><td class="oui" title="62.3 contre 46 (Padre's Trousers) · rang 1">+35 %</td><td class="oui" title="82 contre 54.3 (Chitinous Plate Legguards) · rang 1">+51 %</td><td><a class="q-epic" href="https://www.wowhead.com/forever/fr/item=14554" target="_blank" rel="noopener">Cloudkeeper Legplates</a><small>Plaques · Drops in Scholomance Classic</small></td></tr><tr><td>Pieds</td><td class="oui" title="36.6 contre 27 (Death Knight Sabatons) · rang 1">+36 %</td><td class="oui" title="54.4 contre 39.5 (Master Cannoneer Boots) · rang 1">+38 %</td><td class="oui" title="45.4 contre 32.4 (Boots of the Full Moon) · rang 1">+40 %</td><td class="oui" title="61.2 contre 37.3 (Merciful Greaves) · rang 1">+64 %</td><td><span class="muet">aucun</span></td></tr></tbody></table></div>
+<div class="resume">
+  <div class="carte"><b>Vindicte</b>L'épique est le BiS hors raid partout : +9 à +36 % en JcE, +23 à +38 % en JcJ. Les pieds et les jambes ont la plus grosse avance.</div>
+  <div class="carte"><b>Sacré</b>Encore plus net : +18 à +47 % en JcE, +51 à +71 % en JcJ.</div>
+  <div class="carte"><b>Par où commencer</b>Grades 8 à 10 : poignets, taille, pieds, mains. Les pièces de grade 12 et 13 (tête, torse, épaules, jambes) viennent en dernier.</div>
+</div>
+
+<h2>Égide bleue · Sacré (pour info)</h2>
+<p>Seules quatre pièces bleues de l'Égide existent sur Wowhead. En JcJ, elles battent déjà le donjon (+12 à +20 %).</p>
+<div class="defile"><table><thead><tr><th>Emplacement</th><th>Pièce</th><th>JcE Sacré</th><th>JcJ</th><th>Meilleur donjon (JcE Sacré)</th></tr></thead><tbody><tr><td>Tête</td><td colspan="4" class="muet">pas de pièce bleue sur Wowhead</td></tr><tr><td>Épaules</td><td colspan="4" class="muet">pas de pièce bleue sur Wowhead</td></tr><tr><td>Torse</td><td colspan="4" class="muet">pas de pièce bleue sur Wowhead</td></tr><tr><td>Poignets</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=273364" target="_blank" rel="noopener">Brachiales de qualité lumineuses</a><small>14 End · 9 Int · 11 Soins · 4 Dég. sorts · 274 armure</small></td><td class="non" title="23 contre 28.1 (Loomguard Armbraces) · rang 4">-18 %</td><td class="oui" title="31.3 contre 27.8 (Loomguard Armbraces) · rang 1">+13 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=13969" target="_blank" rel="noopener">Loomguard Armbraces</a><small>Mailles · Scholomance: Kirtonos the Herald</small></td></tr><tr><td>Mains</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=273363" target="_blank" rel="noopener">Gantelets de qualité lumineux</a><small>20 End · 9 Int · 18 Soins · 6 Dég. sorts · 392 armure</small></td><td class="non" title="30 contre 34.1 (Harmonious Gauntlets) · rang 7">-12 %</td><td class="oui" title="42.6 contre 38.1 (Gilded Gauntlets) · rang 1">+12 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=18527" target="_blank" rel="noopener">Harmonious Gauntlets</a><small>Mailles · Dire Maul: King Gordok</small></td></tr><tr><td>Taille</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=273366" target="_blank" rel="noopener">Cordelière de qualité lumineuse</a><small>19 End · 7 Int · 4 Mana/5 s · 13 Soins · 4 Dég. sorts · 353 armure</small></td><td class="non" title="29.9 contre 36.9 (Eyestalk Cord) · rang 5">-19 %</td><td class="oui" title="41.2 contre 35.6 (Sash of Mercy) · rang 1">+16 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=18391" target="_blank" rel="noopener">Eyestalk Cord</a><small>Cuir · Dire Maul: Immol'thar</small></td></tr><tr><td>Jambes</td><td colspan="4" class="muet">pas de pièce bleue sur Wowhead</td></tr><tr><td>Pieds</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=273365" target="_blank" rel="noopener">Solerets de qualité lumineux</a><small>19 End · 10 Int · 22 Soins · 7 Dég. sorts · 431 armure</small></td><td class="egal" title="32.7 contre 32.4 (Boots of the Full Moon) · rang 1">≈ égal</td><td class="oui" title="44.6 contre 37.3 (Merciful Greaves) · rang 1">+20 %</td><td><a class="q-rare" href="https://www.wowhead.com/forever/fr/item=18507" target="_blank" rel="noopener">Boots of the Full Moon</a><small>Tissu · Dire Maul: Captain Kromcrush</small></td></tr></tbody></table></div>
+
+<h2>Prix et grades</h2>
+<div class="defile"><table><thead><tr><th>Emplacement</th><th>Pièce bleue (niveau 55)</th><th>Marques de</th><th>Sceau épique (niveau 60)</th></tr></thead><tbody><tr><td>Tête</td><td>9 000 honneur + 15 marques</td><td>Alterac</td><td>grade 13</td></tr><tr><td>Épaules</td><td>6 350 honneur + 10 marques</td><td>Arathi</td><td>grade 12</td></tr><tr><td>Torse</td><td>9 350 honneur + 15 marques</td><td>Arathi</td><td>grade 13</td></tr><tr><td>Poignets</td><td>4 500 honneur + 10 marques</td><td>Goulet</td><td>grade 8</td></tr><tr><td>Mains</td><td>7 500 honneur + 10 marques</td><td>Goulet</td><td>grade 10</td></tr><tr><td>Taille</td><td>6 000 honneur + 10 marques</td><td>Arathi</td><td>grade 8</td></tr><tr><td>Jambes</td><td>9 000 honneur + 15 marques</td><td>Goulet</td><td>grade 12</td></tr><tr><td>Pieds</td><td>7 500 honneur + 10 marques</td><td>Sombrelances</td><td>grade 9</td></tr></tbody></table></div>
+<p class="muet">Prix des intendants JcJ (foreverbattlegrounds.com), les mêmes pour toutes les classes. Les huit pièces bleues : 59 200 honneur en tout,
+plus les marques des quatre champs de bataille.</p>
+
+<h2>Talents JcJ Vindicte</h2>
+<p>Quatre répartitions de niveau 60 (51 points), en Sacré / Protection / Vindicte. Aucun build JcJ n'est publié pour le
+paladin de Forever : elles sont construites sur l'arbre du
+<a href="https://www.wowhead.com/forever/fr/talent-calc/paladin" target="_blank" rel="noopener">calculateur Wowhead Forever</a>
+(talents, rangs, prérequis et 5 points par palier vérifiés), et sur les conseils JcE de Method.gg.</p>
+<div class="resume">
+  <div class="carte"><b>Goliathe aujourd'hui</b>12 / 1 / 32 au niveau 49 (45 points). Toute la Vindicte jusqu'à Courroux descellé,
+  Force divine 5/5 en Sacré. Il reste 6 points à placer d'ici le 60.</div>
+  <div class="carte"><b>Le plus simple</b>Le build 2 : la Vindicte est déjà là, à part un point de Justification. Les 6 points
+  vont en Sacré jusqu'à Précision divine.</div>
+  <div class="carte"><b>Pour tenir</b>Le build 3 : Rempart de templier et Stoïcisme, au prix de Champion de la lumière et de Courroux descellé.</div>
+</div>
+<div class="builds">
+  <div class="carte build"><h3>1. Vindicte 2M classique<span>0 / 14 / 37</span></h3><p class="role">Arme à deux mains, tout en Vindicte, Protection pour le toucher et les bénédictions</p>
+    <ul class="plus"><li>Tout le bas de Vindicte : Vengeance, Champion de la lumière 5/5 et Courroux descellé.</li><li>Justification 3/3 : la mêlée adverse perd de la puissance d'attaque. Œil pour œil renvoie une part des critiques reçus.</li><li>Précision 3/3 : le toucher qui manque toujours au corps à corps.</li><li>Faveur du Gardien : Bénédiction de protection plus souvent, Bénédiction de liberté plus longue. Marteau de la justice amélioré : l'étourdissement revient plus vite.</li><li>Intelligence divine : plus de mana, et plus de dégâts des sorts avec Champion de la lumière.</li></ul><ul class="moins"><li>Ni Précision divine ni Sceaux améliorés : les sorts du sacré ratent plus souvent.</li><li>Aucun talent contre l'étourdissement (Stoïcisme est trop bas en Protection).</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Duel et champ de bataille au contact, le style de Method.gg pour la Vindicte de Forever.</p>
+    <details><summary>Talents</summary><code>Vindicte : Bénédiction 5, Jugement amélioré 2, Conviction 3, Jugement sanctifié 3, Justification 3, Foi inflexible 2, Sceau d'autorité 1, Poursuite de la justice 2, Œil pour œil 2, Sentence sacrée 1, Spécialisation Arme 2M 3, Repentir 1, Vengeance 3, Champion de la lumière 5, Courroux descellé 1 · Protection : Intelligence divine 5, Précision 3, Faveur du Gardien 2, Marteau de la justice amélioré 3, Résistance 1</code></details></div>
+  <div class="carte build"><h3>2. Marteau et Lumière<span>18 / 0 / 33</span></h3><p class="role">Vindicte profonde, Sacré pour la force et le toucher des sorts · le plus proche de Goliathe</p>
+    <ul class="plus"><li>Garde tout le bas de Vindicte : Vengeance, Champion de la lumière, Courroux descellé.</li><li>Force divine 5/5 : plus de force, donc plus de puissance d'attaque.</li><li>Sceaux améliorés 5/5 : sceaux et jugements plus forts.</li><li>Précision divine : les sorts du sacré (Exorcisme, Marteau de courroux, jugements) touchent bien plus souvent, et les silences durent moins.</li><li>Puissance purifiante et Conduit sacré : Exorcisme et Colère divine reviennent deux fois plus vite et coûtent moins.</li></ul><ul class="moins"><li>Pas de Précision (Protection) : moins de toucher en mêlée.</li><li>Justification 1/3 seulement, ni Œil pour œil.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Tout terrain, surtout contre les lanceurs et les démons ou morts-vivants (Exorcisme). C'est le prolongement direct des talents actuels de Goliathe.</p>
+    <details><summary>Talents</summary><code>Sacré : Force divine 5, Sceaux améliorés 5, Révérence 2, Conduit sacré 2, Puissance purifiante 2, Précision divine 2 · Vindicte : Bénédiction 5, Jugement amélioré 2, Conviction 3, Jugement sanctifié 3, Justification 1, Foi inflexible 2, Sceau d'autorité 1, Poursuite de la justice 2, Sentence sacrée 1, Spécialisation Arme 2M 3, Repentir 1, Vengeance 3, Champion de la lumière 5, Courroux descellé 1</code></details></div>
+  <div class="carte build"><h3>3. Vindicte tenace<span>0 / 22 / 29</span></h3><p class="role">Mêlée difficile à tuer</p>
+    <ul class="plus"><li>Rempart de templier : un bouclier qui absorbe autant que vos points de vie, 8 secondes. Devoir sacré le rend plus fréquent, avec Bouclier divin.</li><li>Stoïcisme : étourdissements plus courts. Foi inflexible : peurs plus courtes.</li><li>Jugement rapide : un jugement de plus, sans consommer le sceau.</li><li>Faveur du Gardien et Marteau de la justice amélioré, comme le build 1. Précision 3/3.</li><li>Garde Vengeance, Repentir, Justification 3/3 et Spécialisation Arme 2M.</li></ul><ul class="moins"><li>Ni Champion de la lumière ni Courroux descellé : nettement moins de dégâts.</li><li>Anticipation (défense) sert surtout contre la mêlée.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Porteur de drapeau, défense de base, duel contre voleur ou guerrier.</p>
+    <details><summary>Talents</summary><code>Protection : Intelligence divine 5, Précision 3, Faveur du Gardien 2, Devoir sacré 2, Rempart de templier 1, Marteau de la justice amélioré 3, Jugement rapide 1, Anticipation 3, Stoïcisme 2 · Vindicte : Bénédiction 5, Jugement amélioré 2, Conviction 3, Jugement sanctifié 3, Justification 3, Foi inflexible 2, Sceau d'autorité 1, Poursuite de la justice 2, Sentence sacrée 1, Spécialisation Arme 2M 3, Repentir 1, Vengeance 3</code></details></div>
+  <div class="carte build"><h3>4. Horion hybride<span>21 / 0 / 30</span></h3><p class="role">Mêlée qui soigne : Horion sacré, Faveur divine</p>
+    <ul class="plus"><li>Horion sacré : un soin ou des dégâts instantanés, à distance. Faveur divine : le prochain soin est critique à coup sûr.</li><li>Imprégnation de lumière : un Horion critique accélère la Lumière sacrée suivante. Focalisation spirituelle : moins d'interruptions en soignant.</li><li>Lumière guérisseuse 3/3 et Précision divine.</li><li>Garde Vengeance, Repentir et deux points de Champion de la lumière.</li></ul><ul class="moins"><li>Ni Courroux descellé ni Champion de la lumière 5/5 : moins de dégâts que les builds 1 et 2.</li><li>Sceaux améliorés 2/5 seulement.</li></ul>
+    <p class="role"><b style="display:inline;color:var(--text)">Pour :</b> Petit groupe sans soigneur, roaming, duel long.</p>
+    <details><summary>Talents</summary><code>Sacré : Force divine 5, Focalisation spirituelle 1, Lumière guérisseuse 3, Puissance purifiante 2, Sceaux améliorés 2, Faveur divine 1, Conduit sacré 2, Précision divine 2, Imprégnation de lumière 2, Horion sacré 1 · Vindicte : Bénédiction 5, Jugement amélioré 2, Conviction 3, Jugement sanctifié 3, Justification 2, Foi inflexible 2, Sceau d'autorité 1, Poursuite de la justice 2, Sentence sacrée 1, Spécialisation Arme 2M 3, Repentir 1, Vengeance 3, Champion de la lumière 2</code></details></div>
+</div>
+<p class="muet">Le point en Protection et une partie des 12 points en Sacré ne sont pas détaillés par l'armurerie : passer
+par un maître des talents si la répartition ne colle pas. Les infobulles Wowhead des talents à plusieurs rangs n'affichent
+pas toujours la valeur finale : les effets sont décrits sans chiffres quand ils sont incertains.</p>
+
+<h2>Méthode et limites</h2>
+<ul>
+<li>Stats Forever de chaque pièce lues sur Wowhead (critique compris) ; butin de donjon : catalogue des listes de l'armurerie (Timesaver),
+toutes armures, niveau 60 au plus, raids exclus.</li>
+<li>Valeur : la formule du « ! » de l'armurerie (<code>valeurObjet</code>). JcE : poids de la spé ; JcJ : poids du verso
+JcJ des cartes (endurance d'abord, armure qui compte davantage).</li>
+<li>Heuristique, pas une simulation. Bonus d'ensemble non comptés. Le meilleur objet de donjon peut être en mailles ou en cuir :
+un paladin le porte, mais perd de l'armure.</li>
+<li>Talents : aucun build JcJ Forever publié pour le paladin ; les quatre répartitions sont construites à partir de l'arbre Wowhead
+Forever et ne sont pas testées en jeu.</li>
+</ul>
+
+<h2 id="montee">Montée 49 → 55 : quêtes à gros XP</h2>
+<p class="muet">Pour Goliathe Latasse, niveau 49 · 16 décembre 2026 · parcours Alliance, avec les quêtes de paladin.
+XP de la base WoW Forever d'outof.games (version 1.60.1), noms français de Wowhead.</p>
+<p>Une quête donne tous ses XP tant qu'on a au plus 5 niveaux de plus qu'elle, puis 80, 60, 40, 20 et 10 %. Toutes les quêtes
+ci-dessous sont de niveau 52 ou plus : elles rapportent tout jusqu'au 57.</p>
+
+<div class="resume">
+  <div class="carte"><b>Le plan</b>Tout le 49-50 se fait au sud de Kalimdor (Un'Goro, Féralas, Tanaris), avec les vols de Gadgetzan et de Pennelune. Un seul passage en Royaumes de l'Est ensuite.</div>
+  <div class="carte"><b class="q-epic">Le filon élite</b>Les 15 missions du Rêve d'émeraude de Féralas : environ 85 000 XP, toutes élites, prises et rendues au même PNJ. Les Hinterlands en ont autant.</div>
+  <div class="carte"><b class="q-rare">Le donjon</b>Le Temple d'Atal'Hakkar regroupe environ 77 000 XP de quêtes, dont la fin de la quête de paladin (Forger la pierre de pouvoir).</div>
+</div>
+
+<div class="etape"><h3>1 · Un'Goro nord et est, maintenant<span>niveau 49 · ≈ 49 000 XP</span></h3>
+<p>Un'Goro a deux moitiés. Le <b>nord et l'est</b> (Refuge de Marshal, pétales de sang, gorilles, Torwa) ont des monstres de
+niveau 48 à 51 : c'est pour maintenant. L'<b>ouest et le sud</b> (Krakle, pterreurdactyles, Crête de la Fournaise, la ruche gorishi)
+montent à 52-56 : on y revient au 50-51, à l'étape 3, avec les quêtes qui demandent le niveau 50.
+Seulement les quêtes de plus de 5 100 XP, ou les chaînes de plus de 10 000.</p>
+<ol class="parcours">
+<li><b>Refuge de Marshal (43,8)</b> : prendre <a href="https://www.wowhead.com/forever/fr/quest=4141" target="_blank" rel="noopener">Muigin et Larion</a> (Muigin 42,9), <a href="https://www.wowhead.com/forever/fr/quest=4284" target="_blank" rel="noopener">Cristaux de puissance</a>
+(J.D. Collie 41,2), <a href="https://www.wowhead.com/forever/fr/quest=4243" target="_blank" rel="noopener">À la poursuite d'A-mi 01</a> (Karna 46,13), <a href="https://www.wowhead.com/forever/fr/quest=3881" target="_blank" rel="noopener">Le sauvetage de l'expédition</a> (Williden 44,7)
+et l'affiche <a href="https://www.wowhead.com/forever/fr/quest=4501" target="_blank" rel="noopener">Attention aux pterreurdactyles</a> (pour l'étape 3). Les cristaux tombent des monstres et des
+amas de cristaux partout : les ramasser en chemin.</li>
+<li><b>Est (68,34)</b> : les pétales de sang de Larion (fleurs de niveau 48-50) et le colis de l'expédition à 68,36.</li>
+<li><b>Pylône est (77,50)</b> pour Collie, puis on descend chez <b>Torwa (71,76)</b> : prendre
+<a href="https://www.wowhead.com/forever/fr/quest=4290" target="_blank" rel="noopener">La nourriture de Lar'korwi</a> et <a href="https://www.wowhead.com/forever/fr/quest=4289" target="_blank" rel="noopener">Les gorilles d'Un'Goro</a>. Rendre
+<a href="https://www.wowhead.com/forever/fr/quest=87494" target="_blank" rel="noopener">Contamination microcristalline</a> si l'Écaille infusée de cristal est tombée (5 650).</li>
+<li><b>Chaîne de Lar'korwi, autour de Torwa</b> : nourriture à 69,57 → <a href="https://www.wowhead.com/forever/fr/quest=4291" target="_blank" rel="noopener">Un parfum</a> sur la femelle à 66,64 →
+<a href="https://www.wowhead.com/forever/fr/quest=4292" target="_blank" rel="noopener">Un appât pour Lar'korwi</a> : Lar'korwi lui-même à 78,50, niveau 56, costaud. <b class="xp">17 800</b> rendus à Torwa.</li>
+<li><b>Nord-est (67,16)</b>, chez les gorilles (50-53) : les objets des gorilles pour Torwa, et A-mi 01 :
+rendre la 1<sup>re</sup> partie, faire <a href="https://www.wowhead.com/forever/fr/quest=4244" target="_blank" rel="noopener">la 2<sup>e</sup></a>. Passer au <b>pylône nord (56,12)</b>, puis
+<a href="https://www.wowhead.com/forever/fr/quest=4245" target="_blank" rel="noopener">l'escorte</a> d'A-mi 01 jusqu'au Refuge. A-mi : <b class="xp">13 150</b>.</li>
+<li><b>Refuge de Marshal</b> : rendre Muigin (5 100), qui donne <a href="https://www.wowhead.com/forever/fr/quest=4142" target="_blank" rel="noopener">Visite à Gregan</a> pour Féralas, et les
+pylônes chez Collie (5 250 + 2 × 3 950).</li>
+</ol>
+<figure class="plan"><svg viewBox="22.0 0 112.0 100" role="img" aria-label="Un&#x27;Goro, étape 1 : nord et est">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/490.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<ellipse cx="97.5" cy="16" rx="7.5" ry="4" class="zone" stroke-width="0.5" stroke-dasharray="1.5 1.0"><title>gorilles 50-53</title></ellipse>
+<text x="97.5" y="23.0" class="nomzone" font-size="2.6" stroke-width="0.9">gorilles 50-53</text>
+<polyline class="route" stroke-width="0.8" stroke-dasharray="2.0 1.2" points="64.5,8 102.0,35 117.0,50 107.4,76 103.5,57 99.0,64 117.0,50 107.4,76 101.55,16.8 84.0,12 64.5,8"/>
+<g class="prise"><title>1·6 Refuge : Muigin, Collie, Karna, Williden, affiche</title><circle cx="64.5" cy="8" r="2.6" stroke-width="0.5"/><text x="64.5" y="9.1" font-size="3.0">!</text></g>
+<text x="67.9" y="9.0" class="etiq" font-size="2.8" stroke-width="0.9">1·6 Refuge</text>
+<g class="objectif"><title>2 Pétales et colis : pétales de sang de Larion, colis de l&#x27;expédition 68,36</title><circle cx="102.0" cy="35" r="1.6" stroke-width="0.5"/></g>
+<text x="98.6" y="36.0" class="etiq g" font-size="2.8" stroke-width="0.9">2 Pétales et colis</text>
+<g class="objectif"><title>3·4c Pylône est et Lar&#x27;korwi : pylône 77,50, Lar&#x27;korwi niveau 56 à 78,50</title><circle cx="117.0" cy="50" r="1.6" stroke-width="0.5"/></g>
+<text x="113.6" y="51.0" class="etiq g" font-size="2.8" stroke-width="0.9">3·4c Pylône est et Lar&#x27;korwi</text>
+<g class="prise"><title>3·4 Torwa : Lar&#x27;korwi, gorilles</title><circle cx="107.4" cy="76" r="2.6" stroke-width="0.5"/><text x="107.4" y="77.1" font-size="3.0">!</text></g>
+<text x="104.0" y="77.0" class="etiq g" font-size="2.8" stroke-width="0.9">3·4 Torwa</text>
+<g class="objectif"><title>4a Nourriture : carcasse 69,57</title><circle cx="103.5" cy="57" r="1.6" stroke-width="0.5"/></g>
+<text x="100.1" y="58.0" class="etiq g" font-size="2.8" stroke-width="0.9">4a Nourriture</text>
+<g class="objectif"><title>4b Femelle : parfum 66,64</title><circle cx="99.0" cy="64" r="1.6" stroke-width="0.5"/></g>
+<text x="95.6" y="65.0" class="etiq g" font-size="2.8" stroke-width="0.9">4b Femelle</text>
+<g class="prise"><title>5 A-mi 01 : 67,16, escorte jusqu&#x27;au Refuge</title><circle cx="101.55" cy="16.8" r="2.6" stroke-width="0.5"/><text x="101.55" y="17.900000000000002" font-size="3.0">!</text></g>
+<text x="98.14999999999999" y="17.8" class="etiq g" font-size="2.8" stroke-width="0.9">5 A-mi 01</text>
+<g class="objectif"><title>5 Pylône nord : 56,12</title><circle cx="84.0" cy="12" r="1.6" stroke-width="0.5"/></g>
+<text x="87.4" y="13.0" class="etiq" font-size="2.8" stroke-width="0.9">5 Pylône nord</text>
+</svg>
+<figcaption><span class="l-prise">!</span> donneur <span class="l-donjon">◆</span> entrée de donjon <span class="l-obj">●</span> objectif · survol : détail · fond de carte Wowhead</figcaption>
+</figure>
+<p class="muet">Restent pour l'étape 3 : le rendu des gorilles, le colis sud-ouest de l'expédition et le pylône ouest. Écartées :
+Faites rouler les os et La machine volante de Shizzle (4 900), Écologie étrangère (5 100) ; Activité volcanique (5 650) se prend
+à Cabestan.</p></div>
+
+<div class="etape"><h3>2 · Féralas, les missions élites<span>49 → 50 · ≈ 99 000 XP</span></h3>
+<p>Par Mille pointes, ou en vol de Gadgetzan à Pennelune. Le Capitaine Arunnel (48,12) envoie par le portail du Rêve
+d'émeraude de la Branche du Rêve, au nord-ouest de la zone. Ce sont des élites : de préférence en groupe.
+<span class="muet">Missions sans nom français sur Wowhead : contenu récent de Forever. Non répétables d'après la base.</span></p><div class="defile"><table><thead><tr><th>XP</th><th>Quête</th><th>Où</th><th>Remarque</th></tr></thead><tbody><tr><td class="xp">10 200</td><td><a href="https://www.wowhead.com/forever/fr/quest=81868" target="_blank" rel="noopener">Mission XIII : vaincre Tyrannikus</a><span class="elite">élite</span></td><td>Capitaine Arunnel 48,12</td><td>La plus grosse.</td></tr><tr><td class="xp">5 100 ×8</td><td><a href="https://www.wowhead.com/forever/fr/quest=81855" target="_blank" rel="noopener">I</a>, <a href="https://www.wowhead.com/forever/fr/quest=81856" target="_blank" rel="noopener">II</a>, <a href="https://www.wowhead.com/forever/fr/quest=81857" target="_blank" rel="noopener">III</a>, <a href="https://www.wowhead.com/forever/fr/quest=81865" target="_blank" rel="noopener">X</a>, <a href="https://www.wowhead.com/forever/fr/quest=81866" target="_blank" rel="noopener">XI</a>, <a href="https://www.wowhead.com/forever/fr/quest=81867" target="_blank" rel="noopener">XII</a>, <a href="https://www.wowhead.com/forever/fr/quest=81870" target="_blank" rel="noopener">XIV</a>, <a href="https://www.wowhead.com/forever/fr/quest=81871" target="_blank" rel="noopener">XV</a><span class="elite">élite</span></td><td>Capitaine Arunnel 48,12</td><td>Tuer des groupes, ramasser des composants.</td></tr><tr><td class="xp">3 800 ×9</td><td><a href="https://www.wowhead.com/forever/fr/quest=81858" target="_blank" rel="noopener">IV</a> à <a href="https://www.wowhead.com/forever/fr/quest=81864" target="_blank" rel="noopener">IX</a>, <a href="https://www.wowhead.com/forever/fr/quest=81872" target="_blank" rel="noopener">XVI</a> à <a href="https://www.wowhead.com/forever/fr/quest=81874" target="_blank" rel="noopener">XVIII</a><span class="elite">élite</span></td><td>Capitaine Arunnel 48,12</td><td>Rapports, objets et druides endormis à libérer.</td></tr><tr><td class="xp">9 950</td><td><a href="https://www.wowhead.com/forever/fr/quest=4143" target="_blank" rel="noopener">Brouillard maléfique</a></td><td>Gregan Brewspewer 45,25</td><td>Suite de Visite à Gregan ; se rend à Muigin, à Un'Goro (étape 3).</td></tr><tr><td class="xp">3 650</td><td><a href="https://www.wowhead.com/forever/fr/quest=3445" target="_blank" rel="noopener">Le Temple englouti</a></td><td>Angelas Moonbreeze 31,45 (Pennelune)</td><td>Ouvre la chaîne du Temple chez Marvon, à Tanaris.</td></tr></tbody></table></div></div>
+
+<div class="etape"><h3>3 · Retour Tanaris et Un'Goro<span>50 → 51 · ≈ 100 000 XP</span></h3>
+<p>Vol de Pennelune à Gadgetzan, puis Un'Goro par la route du sud de Tanaris.</p><div class="defile"><table><thead><tr><th>XP</th><th>Quête</th><th>Où</th><th>Remarque</th></tr></thead><tbody><tr><td class="xp">4 900</td><td><a href="https://www.wowhead.com/forever/fr/quest=3444" target="_blank" rel="noopener">Le Cercle de pierres</a></td><td>Marvon Rivetseeker, Tanaris 52,45</td><td>Débloque Le secret du cercle (11 900) et Dans les profondeurs (9 550), à faire au Temple.</td></tr><tr><td class="xp">15 400</td><td><a href="https://www.wowhead.com/forever/fr/quest=3528" target="_blank" rel="noopener">Le dieu Hakkar</a><span class="donjon">donjon</span></td><td>Yeh'kinya, Tanaris 67,22</td><td>Après La prophétie de Mosh'aru (Zul'Farrak) puis L'œuf antique, dont l'œuf est à Jintha'Alor (Hinterlands) : à rendre au retour des Royaumes de l'Est si l'œuf n'est pas encore pris.</td></tr><tr><td class="xp">10 700</td><td><a href="https://www.wowhead.com/forever/fr/quest=4496" target="_blank" rel="noopener">Fiasco dans la jungle</a> 5 250 → <a href="https://www.wowhead.com/forever/fr/quest=4507" target="_blank" rel="noopener">Le pion prend la reine</a> 5 450</td><td>Alchimiste Pestlezugg, Gadgetzan 50,27</td><td>Chaîne, requis 50, se fait à Un'Goro.</td></tr></tbody></table></div>
+<p><b>Un'Goro ouest et sud</b>, monstres 51 à 56. Vol de Gadgetzan au Refuge de Marshal, puis dans cet ordre :</p>
+<ol class="parcours">
+<li><b>Refuge de Marshal</b> : rendre <a href="https://www.wowhead.com/forever/fr/quest=4143" target="_blank" rel="noopener">Brouillard maléfique</a> (<b class="xp">9 950</b>), prendre
+<a href="https://www.wowhead.com/forever/fr/quest=4144" target="_blank" rel="noopener">Les pousses de Pétales-de-sang</a> (les pousses sont un peu partout, en chemin) et <a href="https://www.wowhead.com/forever/fr/quest=4492" target="_blank" rel="noopener">Perdu !</a> (Spraggle 43,8).</li>
+<li><b>Centre (51,49)</b> : rendre Perdu ! à Ringo, puis <a href="https://www.wowhead.com/forever/fr/quest=4491" target="_blank" rel="noopener">Un peu d'aide de mes amis</a> : l'escorter jusqu'au Refuge.
+<b class="xp">8 450</b></li>
+<li><b>Ouest</b> : prendre <a href="https://www.wowhead.com/forever/fr/quest=974" target="_blank" rel="noopener">À la recherche de la source</a> chez Krakle (30,50, requis 51) ; pterreurdactyles autour de
+32,45 pour l'affiche ; <a href="https://www.wowhead.com/forever/fr/quest=4288" target="_blank" rel="noopener">pylône ouest</a> (23,58).</li>
+<li><b>Crête de la Fournaise (Fire Plume, 50,48)</b> pour l'échantillon de Krakle, retour à Krakle, puis le colis de l'expédition au sud-ouest (38,66).</li>
+<li><b>Ruche gorishi, sud (47,84)</b> : la reine gorishi (44,81, niveau 56) pour <a href="https://www.wowhead.com/forever/fr/quest=4507" target="_blank" rel="noopener">Le pion prend la reine</a>, après les œufs de
+<a href="https://www.wowhead.com/forever/fr/quest=4496" target="_blank" rel="noopener">Fiasco dans la jungle</a>.</li>
+<li><b>Torwa (71,76)</b> : rendre les gorilles (5 650), <a href="https://www.wowhead.com/forever/fr/quest=87492" target="_blank" rel="noopener">Cristal insolite</a> (5 650) ; prendre
+<a href="https://www.wowhead.com/forever/fr/quest=4301" target="_blank" rel="noopener">Le puissant U'cha</a>.</li>
+<li><b>U'cha (68,13, nord-est, niveau 55)</b>, puis le Refuge : rendre pterreurdactyles (5 650), expédition (5 250), pousses
+(3 950), pylône ouest (3 950). U'cha (<b class="xp">5 650</b>) se rend à Torwa : un dernier aller-retour par l'est, à sauter si on est pressé.</li>
+</ol>
+<figure class="plan"><svg viewBox="22.0 0 112.0 100" role="img" aria-label="Un&#x27;Goro, étape 3 : ouest et sud">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/490.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<ellipse cx="48.0" cy="45" rx="9.0" ry="8" class="zone" stroke-width="0.5" stroke-dasharray="1.5 1.0"><title>pterreurdactyles</title></ellipse>
+<text x="48.0" y="36.0" class="nomzone" font-size="2.6" stroke-width="0.9">pterreurdactyles</text>
+<ellipse cx="72.0" cy="80" rx="9.0" ry="6" class="zone" stroke-width="0.5" stroke-dasharray="1.5 1.0"><title>ruche gorishi</title></ellipse>
+<text x="72.0" y="73.0" class="nomzone" font-size="2.6" stroke-width="0.9">ruche gorishi</text>
+<polyline class="route" stroke-width="0.8" stroke-dasharray="2.0 1.2" points="64.5,8 78.0,50 64.5,8 46.5,50 48.0,45 34.5,58 79.5,43 46.5,50 57.0,66 66.0,81 107.4,76 102.0,13 64.5,8"/>
+<g class="prise"><title>1·7 Refuge : Brouillard, Pousses, Perdu !, rendus finaux</title><circle cx="64.5" cy="8" r="2.6" stroke-width="0.5"/><text x="64.5" y="9.1" font-size="3.0">!</text></g>
+<text x="67.9" y="9.0" class="etiq" font-size="2.8" stroke-width="0.9">1·7 Refuge</text>
+<g class="prise"><title>2 Ringo : escorte jusqu&#x27;au Refuge</title><circle cx="78.0" cy="50" r="2.6" stroke-width="0.5"/><text x="78.0" y="51.1" font-size="3.0">!</text></g>
+<text x="81.4" y="51.0" class="etiq" font-size="2.8" stroke-width="0.9">2 Ringo</text>
+<g class="prise"><title>3 Krakle : 30,50, requis 51</title><circle cx="46.5" cy="50" r="2.6" stroke-width="0.5"/><text x="46.5" y="51.1" font-size="3.0">!</text></g>
+<text x="49.9" y="51.0" class="etiq" font-size="2.8" stroke-width="0.9">3 Krakle</text>
+<g class="objectif"><title>3 Pylône ouest : 23,58</title><circle cx="34.5" cy="58" r="1.6" stroke-width="0.5"/></g>
+<text x="37.9" y="59.0" class="etiq" font-size="2.8" stroke-width="0.9">3 Pylône ouest</text>
+<g class="objectif"><title>4 Crête de la Fournaise : échantillon de Krakle (Fire Plume)</title><circle cx="79.5" cy="43" r="1.6" stroke-width="0.5"/></g>
+<text x="82.9" y="44.0" class="etiq" font-size="2.8" stroke-width="0.9">4 Crête de la Fournaise</text>
+<g class="objectif"><title>4 Colis : colis de l&#x27;expédition 38,66</title><circle cx="57.0" cy="66" r="1.6" stroke-width="0.5"/></g>
+<text x="60.4" y="67.0" class="etiq" font-size="2.8" stroke-width="0.9">4 Colis</text>
+<g class="objectif"><title>5 Reine gorishi : 44,81, niveau 56</title><circle cx="66.0" cy="81" r="1.6" stroke-width="0.5"/></g>
+<text x="69.4" y="82.0" class="etiq" font-size="2.8" stroke-width="0.9">5 Reine gorishi</text>
+<g class="prise"><title>6 Torwa : gorilles, Cristal insolite, U&#x27;cha</title><circle cx="107.4" cy="76" r="2.6" stroke-width="0.5"/><text x="107.4" y="77.1" font-size="3.0">!</text></g>
+<text x="104.0" y="77.0" class="etiq g" font-size="2.8" stroke-width="0.9">6 Torwa</text>
+<g class="objectif"><title>7 U&#x27;cha : niveau 55, 68,13</title><circle cx="102.0" cy="13" r="1.6" stroke-width="0.5"/></g>
+<text x="98.6" y="14.0" class="etiq g" font-size="2.8" stroke-width="0.9">7 U&#x27;cha</text>
+</svg>
+<figcaption><span class="l-prise">!</span> donneur <span class="l-donjon">◆</span> entrée de donjon <span class="l-obj">●</span> objectif · survol : détail · fond de carte Wowhead</figcaption>
+</figure></div>
+
+<div class="etape"><h3>4 · Royaumes de l'Est<span>50 → 52</span></h3>
+<p>De Theramore ou de Rut'theran par bateau. Un tour en ville prend toutes les quêtes de donjon d'un coup, puis le
+Temple (Marais des Chagrins) et les Hinterlands.</p><div class="defile"><table><thead><tr><th>XP</th><th>Quête</th><th>Où</th><th>Remarque</th></tr></thead><tbody><tr><td class="xp">13 850</td><td><a href="https://www.wowhead.com/forever/fr/quest=1475" target="_blank" rel="noopener">Dans le temple d'Atal'Hakkar</a><span class="donjon">donjon</span></td><td>Brohann Caskbelly, Hurlevent 69,40</td><td>Avec Le dieu Hakkar, Le secret du cercle, Dans les profondeurs et Forger la pierre de pouvoir : un seul passage au Temple, environ 77 000 XP.</td></tr><tr><td class="xp">20 550</td><td><a href="https://www.wowhead.com/forever/fr/quest=8415" target="_blank" rel="noopener">La pointe du Noroît</a> → <a href="https://www.wowhead.com/forever/fr/quest=8414" target="_blank" rel="noopener">La dissipation du mal</a> → <a href="https://www.wowhead.com/forever/fr/quest=8416" target="_blank" rel="noopener">Pierres du Fléau inertes</a> → <a href="https://www.wowhead.com/forever/fr/quest=8418" target="_blank" rel="noopener">Forger la pierre de pouvoir</a><span class="donjon">donjon</span></td><td>Seigneur Grayson Shadowbreaker, Hurlevent 48,50 (ou Brandur Ironhammer, Forgefer 23,6)</td><td>Quête de paladin, requis 50. Valorfist et le Grand prêtre Thel'danis au Camp du Noroît (Maleterres de l'Ouest 42,84), à faire depuis les Hinterlands. La dernière demande trois plumes vaudou des trolls du Temple (12 400).</td></tr><tr><td class="xp">—</td><td><a href="https://www.wowhead.com/forever/fr/quest=95194" target="_blank" rel="noopener">Notre homme se trouve à Theramore</a></td><td>Maître Mathias Shaw, Hurlevent 78,70</td><td>Ouvre la Prison d'Alcaz (Theramore) : 14 400 + 11 550 ×2.</td></tr><tr><td class="xp">16 900 + 20 250…</td><td><a href="https://www.wowhead.com/forever/fr/quest=4362" target="_blank" rel="noopener">Le destin du Royaume</a><span class="donjon">donjon</span></td><td>Roi Magni, Forgefer 39,56</td><td>À prendre en passant, pour les Profondeurs de Rochenoire (niveau 50).</td></tr><tr><td class="xp">14 800</td><td><a href="https://www.wowhead.com/forever/fr/quest=4126" target="_blank" rel="noopener">Hurley Blackbreath</a><span class="donjon">donjon</span></td><td>Ragnar Thunderbrew, Dun Morogh 46,52</td><td>Idem.</td></tr><tr><td class="xp">12 750</td><td><a href="https://www.wowhead.com/forever/fr/quest=1446" target="_blank" rel="noopener">Jammal'an le Prophète</a><span class="donjon">donjon</span></td><td>Exilé atal'ai, Hinterlands 33,75</td><td>À prendre avant le Temple.</td></tr><tr><td class="xp">≈ 85 000</td><td><a href="https://www.wowhead.com/forever/fr/quest=81837" target="_blank" rel="noopener">Missions des Hinterlands I à XVIII</a><span class="elite">élite</span></td><td>Capitaine Korlian, Hinterlands 61,34</td><td>Le même lot qu'à Féralas : 10 200 + 5 100 ×8 + 3 800 ×9.</td></tr></tbody></table></div></div>
+
+<div class="etape"><h3>5 · Ensuite<span>52 → 55</span></h3>
+<ul>
+<li><b>Profondeurs de Rochenoire</b> <span class="donjon">donjon</span> : plus de 150 000 XP (La surprise de la Princesse 20 250, Évasion ! 13 950,
+Kharan Mighthammer 11 500, Le philtre d'amour 10 900…), donneurs à Forgefer et aux Steppes ardentes.</li>
+<li><b>Prison d'Alcaz</b> <span class="donjon">donjon</span> : La prison secrète 14 400, Une tâche un peu salissante et Plus précieux que l'or 11 550 chacune.</li>
+<li><b>Bastion Noiregueule</b> <span class="donjon">donjon</span> : Magie noiregueule 12 800 (requis 52), Les griffes qui pourfendent 12 400, trois à 11 300.</li>
+<li><b>À 54</b> : Hache-Tripes, Pusillin 20 750 et Le filet de Lethtendris 20 200 (Féralas) ; élites L'heure est à la vengeance (Hyjal) et Poigne-de-mort (Silithus), 8 050 chacune.</li>
+<li><b>Paladin, Gangrebois</b> : <a href="https://www.wowhead.com/forever/fr/quest=81790" target="_blank" rel="noopener">Des matériaux d'importance</a> <span class="donjon">donjon</span>, 12 750 XP (Gregory 44,52, requis 45, quête de niveau 53) : un Noyau d'infernal ardent (Gangrebois), de la Poussière tombale scintillante et de la Bière en fusion triple brassage, pour un rituel qui détruit un Orbe en écho.</li>
+<li><b>À 54, chaîne d'Orthas</b> (Maleterres de l'Est 53,58, ajout de Forever) : <a href="https://www.wowhead.com/forever/fr/quest=84318" target="_blank" rel="noopener">Ohé !</a> 6 000, <a href="https://www.wowhead.com/forever/fr/quest=84319" target="_blank" rel="noopener">Oh non, que nenni !</a> 6 200, <a href="https://www.wowhead.com/forever/fr/quest=84330" target="_blank" rel="noopener">Un zeste de nécromancie</a> 16 900 (Maleki le Blafard, Stratholme), puis deux suites (3 200 et 12 100) : environ 44 400 XP.</li>
+<li><b>À 55</b> : Pic de Rochenoire inférieur, Les dernières tablettes 15 100 et quatre quêtes à 12 500.</li>
+</ul></div>
+
+<h2 id="poles">Pôles de quêtes de donjon</h2>
+<p>Les donneurs de quêtes de donjon regroupés par petits secteurs, dans l'ordre du parcours : à chaque pôle, tout prendre d'un
+coup, même ce qui se fera plus tard. Les lettres de chaque carte renvoient au tableau ; au survol, le détail du point.</p>
+<div class="defile"><table><thead><tr><th>Donjon</th><th>XP des quêtes</th><th>Où les prendre</th><th>Niveau</th></tr></thead><tbody>
+<tr><td><span class="donjon">Temple d'Atal'Hakkar</span></td><td class="xp">≈ 76 000</td><td>Tanaris (1), Hurlevent (3) ou Forgefer (4), Hinterlands (5), Camp du Noroît (6, paladin)</td><td>50-52</td></tr>
+<tr><td><span class="donjon">Profondeurs de Rochenoire</span></td><td class="xp">≈ 127 000</td><td>Forgefer (4), Steppes ardentes (8), plus les quêtes prises dans le donjon</td><td>50-54</td></tr>
+<tr><td><span class="donjon">Bastion Noiregueule</span></td><td class="xp">≈ 59 000</td><td>Azshara (10), Darnassus, Alterac (7)</td><td>53-55</td></tr>
+<tr><td><span class="donjon">Prison d'Alcaz</span></td><td class="xp">≈ 52 000</td><td>Hurlevent (3) pour ouvrir, Theramore (9), Alterac (7)</td><td>52-54</td></tr>
+<tr><td><span class="donjon">Pic de Rochenoire inférieur</span></td><td class="xp">≈ 53 000</td><td>Tanaris (1), Steppes ardentes (8)</td><td>55</td></tr>
+<tr><td><span class="donjon">Hache-Tripes</span></td><td class="xp">≈ 41 000</td><td>Féralas (2), crieur de Darnassus, Hurlevent ou Forgefer</td><td>54</td></tr>
+</tbody></table></div>
+<div class="pole"><h3>1 · Tanaris<span>étape 3, niveau 50</span></h3>
+<p>Les deux PNJ du port sont côte à côte. Marvon est au sud de Gadgetzan, sur la route d'Un'Goro.</p>
+<figure class="plan"><svg viewBox="53.85 11.199999999999996 70.05 46.7" role="img" aria-label="Tanaris">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/440.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Port de Steamwheedle : Yeh&#x27;kinya 67,22 et le prospecteur Ironboot 66,24</title><circle cx="100.5" cy="23.2" r="1.21" stroke-width="0.23"/><text x="100.5" y="23.71" font-size="1.4">!</text></g>
+<text x="98.91" y="23.669999999999998" class="etiq g" font-size="1.31" stroke-width="0.42">A Port de Steamwheedle</text>
+<g class="prise"><title>B Marvon : Marvon Rivetseeker 52,45</title><circle cx="79.05" cy="45.9" r="1.21" stroke-width="0.23"/><text x="79.05" y="46.41" font-size="1.4">!</text></g>
+<text x="80.64" y="46.37" class="etiq" font-size="1.31" stroke-width="0.42">B Marvon</text>
+<g class="objectif"><title>Gadgetzan : vol</title><circle cx="77.25" cy="28.5" r="0.75" stroke-width="0.23"/></g>
+<text x="78.84" y="28.97" class="etiq" font-size="1.31" stroke-width="0.42">Gadgetzan</text>
+</svg>
+<figcaption><span class="l-prise">!</span> donneur <span class="l-donjon">◆</span> entrée de donjon <span class="l-obj">●</span> objectif · survol : détail · fond de carte Wowhead</figcaption>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=4787" target="_blank" rel="noopener">L’œuf antique</a> → <a href="https://www.wowhead.com/forever/fr/quest=3528" target="_blank" rel="noopener">Le dieu Hakkar</a></td><td class="xp">15 400</td><td><span class="donjon">Temple d'Atal'Hakkar</span></td><td>40</td><td>Après La prophétie de Mosh'aru. L'œuf est à Jintha'Alor (Hinterlands 57,87) : pôle des Hinterlands.</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=4788" target="_blank" rel="noopener">Les dernières tablettes</a></td><td class="xp">15 100</td><td><span class="donjon">Pic de Rochenoire inf.</span></td><td>40</td><td>Après Les tablettes perdues de Mosh'aru. Le donjon est pour le 55 : prendre maintenant, faire plus tard.</td></tr>
+<tr><td class="lettre">B</td><td><a href="https://www.wowhead.com/forever/fr/quest=3444" target="_blank" rel="noopener">Le Cercle de pierres</a> 4 900 → <a href="https://www.wowhead.com/forever/fr/quest=3447" target="_blank" rel="noopener">Le secret du cercle</a> 11 900 + <a href="https://www.wowhead.com/forever/fr/quest=3446" target="_blank" rel="noopener">Dans les profondeurs</a> 9 550</td><td class="xp">26 350</td><td><span class="donjon">Temple d'Atal'Hakkar</span></td><td>46</td><td>Ouverte par Le Temple englouti (Angelas, Pennelune).</td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>2 · Féralas<span>étape 2 maintenant, retour au 54</span></h3>
+<p>Hache-Tripes demande le 54 : on revient à Pennelune et chez Azj'Tordin à ce moment-là.</p>
+<figure class="plan"><svg viewBox="28.8 0 104.55 69.7" role="img" aria-label="Féralas">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/357.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Pennelune : Angelas Moonbreeze 31,45 et Latronicus Moonspear 30,46</title><circle cx="46.8" cy="45.9" r="1.81" stroke-width="0.35"/><text x="46.8" y="46.67" font-size="2.09">!</text></g>
+<text x="49.169999999999995" y="46.6" class="etiq" font-size="1.95" stroke-width="0.63">A Pennelune</text>
+<g class="prise"><title>B Azj&#x27;Tordin : 76,37</title><circle cx="115.35" cy="37.4" r="1.81" stroke-width="0.35"/><text x="115.35" y="38.17" font-size="2.09">!</text></g>
+<text x="112.97999999999999" y="38.1" class="etiq g" font-size="1.95" stroke-width="0.63">B Azj&#x27;Tordin</text>
+<g class="prise"><title>C Gregan : Gregan Brewspewer 45,25</title><circle cx="67.65" cy="25.6" r="1.81" stroke-width="0.35"/><text x="67.65" y="26.37" font-size="2.09">!</text></g>
+<text x="70.02000000000001" y="26.3" class="etiq" font-size="1.95" stroke-width="0.63">C Gregan</text>
+<g class="prise"><title>D Arunnel : Capitaine Arunnel 48,12, missions élites</title><circle cx="72.6" cy="12.4" r="1.81" stroke-width="0.35"/><text x="72.6" y="13.17" font-size="2.09">!</text></g>
+<text x="74.97" y="13.1" class="etiq" font-size="1.95" stroke-width="0.63">D Arunnel</text>
+<g class="donjon-pt"><title>Hache-Tripes : entrée, position approximative</title><circle cx="88.5" cy="44" r="1.81" stroke-width="0.35"/><text x="88.5" y="44.77" font-size="2.09">◆</text></g>
+<text x="90.87" y="44.7" class="etiq" font-size="1.95" stroke-width="0.63">Hache-Tripes</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=3445" target="_blank" rel="noopener">Le Temple englouti</a></td><td class="xp">3 650</td><td><span class="donjon">Temple d'Atal'Hakkar</span></td><td>46</td><td>À prendre maintenant : ouvre la chaîne de Marvon (Tanaris).</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=7494" target="_blank" rel="noopener">Le bastion de Pennelune</a> → <a href="https://www.wowhead.com/forever/fr/quest=7488" target="_blank" rel="noopener">Le filet de Lethtendris</a></td><td class="xp">20 200</td><td><span class="donjon">Hache-Tripes</span></td><td>54</td><td>La 1<sup>re</sup> se prend chez un crieur : Darnassus 47,82, Hurlevent ou Forgefer.</td></tr>
+<tr><td class="lettre">B</td><td><a href="https://www.wowhead.com/forever/fr/quest=7441" target="_blank" rel="noopener">Pusillin et l'Ancien Azj'Tordin</a></td><td class="xp">20 750</td><td><span class="donjon">Hache-Tripes</span></td><td>54</td><td>Au 54, avec la précédente.</td></tr>
+<tr><td class="lettre">C</td><td><a href="https://www.wowhead.com/forever/fr/quest=4143" target="_blank" rel="noopener">Brouillard maléfique</a></td><td class="xp">9 950</td><td>—</td><td>47</td><td>Chaîne de Muigin (Un'Goro).</td></tr>
+<tr><td class="lettre">D</td><td>Missions du Rêve d'émeraude <span class="elite">élite</span></td><td class="xp">≈ 85 000</td><td>—</td><td>47</td><td>Élites, même PNJ pour tout.</td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>3 · Hurlevent<span>étape 4</span></h3>
+<figure class="plan"><svg viewBox="53.1 28.099999999999998 82.35 54.9" role="img" aria-label="Hurlevent">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/1519.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Brohann : Brohann Caskbelly 69,40</title><circle cx="104.25" cy="40.4" r="1.43" stroke-width="0.27"/><text x="104.25" y="41.0" font-size="1.65">!</text></g>
+<text x="102.38" y="40.949999999999996" class="etiq g" font-size="1.54" stroke-width="0.49">A Brohann</text>
+<g class="prise"><title>B Shaw : Maître Mathias Shaw 78,70, SI:7</title><circle cx="117.45" cy="70.7" r="1.43" stroke-width="0.27"/><text x="117.45" y="71.3" font-size="1.65">!</text></g>
+<text x="115.58" y="71.25" class="etiq g" font-size="1.54" stroke-width="0.49">B Shaw</text>
+<g class="prise"><title>C Crieur : Le bastion de Pennelune</title><circle cx="71.1" cy="64.2" r="1.43" stroke-width="0.27"/><text x="71.1" y="64.8" font-size="1.65">!</text></g>
+<text x="72.97" y="64.75" class="etiq" font-size="1.54" stroke-width="0.49">C Crieur</text>
+<g class="prise"><title>D Shadowbreaker : Seigneur Grayson Shadowbreaker, cathédrale de la Lumière, maître paladin</title><circle cx="72.6" cy="50.2" r="1.43" stroke-width="0.27"/><text x="72.6" y="50.800000000000004" font-size="1.65">!</text></g>
+<text x="74.47" y="50.75" class="etiq" font-size="1.54" stroke-width="0.49">D Shadowbreaker</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=1475" target="_blank" rel="noopener">Dans le temple d'Atal'Hakkar</a></td><td class="xp">13 850</td><td><span class="donjon">Temple d'Atal'Hakkar</span></td><td>41</td><td></td></tr>
+<tr><td class="lettre">B</td><td><a href="https://www.wowhead.com/forever/fr/quest=95194" target="_blank" rel="noopener">Notre homme se trouve à Theramore</a> → chaîne d'Alcaz</td><td class="xp">14 400 + 11 550 ×2</td><td><span class="donjon">Prison d'Alcaz</span></td><td>48</td><td>Ouvre le pôle de Theramore.</td></tr>
+<tr><td class="lettre">B</td><td><a href="https://www.wowhead.com/forever/fr/quest=96676" target="_blank" rel="noopener">Desceller le Pacte noirépine</a> <span class="elite">élite</span></td><td class="xp">8 050</td><td><span class="donjon">Hyjal</span></td><td>54</td><td></td></tr>
+<tr><td class="lettre">C</td><td><a href="https://www.wowhead.com/forever/fr/quest=7494" target="_blank" rel="noopener">Le bastion de Pennelune</a></td><td class="xp">—</td><td><span class="donjon">Hache-Tripes</span></td><td>54</td><td>Ouvre Le filet de Lethtendris (Féralas).</td></tr>
+<tr><td class="lettre">D</td><td><a href="https://www.wowhead.com/forever/fr/quest=8415" target="_blank" rel="noopener">La pointe du Noroît</a></td><td class="xp">500</td><td>—</td><td>50</td><td>Quête de paladin : envoie au Camp du Noroît (pôle 6). Aussi chez Brandur Ironhammer, à Forgefer.</td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>4 · Forgefer<span>étape 4</span></h3>
+<figure class="plan"><svg viewBox="0.0 0 148.95 99.30000000000001" role="img" aria-label="Forgefer">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/1537.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Salle du trône : le roi Magni 39,56 et l&#x27;historien royal Archesonus 38,55</title><circle cx="58.2" cy="55.8" r="2.58" stroke-width="0.5"/><text x="58.2" y="56.89" font-size="2.98">!</text></g>
+<text x="61.580000000000005" y="56.79" class="etiq" font-size="2.78" stroke-width="0.89">A Salle du trône</text>
+<g class="prise"><title>B Crieur : Le bastion de Pennelune</title><circle cx="83.85" cy="81.4" r="2.58" stroke-width="0.5"/><text x="83.85" y="82.49000000000001" font-size="2.98">!</text></g>
+<text x="87.22999999999999" y="82.39" class="etiq" font-size="2.78" stroke-width="0.89">B Crieur</text>
+<g class="prise"><title>C Brandur : Brandur Ironhammer, salle mystique, maître paladin</title><circle cx="34.65" cy="6.1" r="2.58" stroke-width="0.5"/><text x="34.65" y="7.1899999999999995" font-size="2.98">!</text></g>
+<text x="38.03" y="7.09" class="etiq" font-size="2.78" stroke-width="0.89">C Brandur</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=3702" target="_blank" rel="noopener">Les ruines fumantes de Thaurissan</a> (Archesonus) → <a href="https://www.wowhead.com/forever/fr/quest=4341" target="_blank" rel="noopener">Kharan Mighthammer</a></td><td class="xp">11 500</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>50</td><td>Les ruines sont aux Steppes ardentes.</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=4342" target="_blank" rel="noopener">Légende de Kharan</a> → <a href="https://www.wowhead.com/forever/fr/quest=4361" target="_blank" rel="noopener">Le porteur des mauvaises nouvelles</a> → <a href="https://www.wowhead.com/forever/fr/quest=4362" target="_blank" rel="noopener">Le destin du Royaume</a> → <a href="https://www.wowhead.com/forever/fr/quest=4363" target="_blank" rel="noopener">La surprise de la Princesse</a></td><td class="xp">16 900 + 20 250</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>50</td><td>La suite de Kharan : Kharan est dans le donjon, retour à Magni entre deux.</td></tr>
+<tr><td class="lettre">—</td><td><a href="https://www.wowhead.com/forever/fr/quest=4128" target="_blank" rel="noopener">Ragnar Thunderbrew</a> → <a href="https://www.wowhead.com/forever/fr/quest=4126" target="_blank" rel="noopener">Hurley Blackbreath</a></td><td class="xp">14 800</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>50</td><td>Hors carte : Enohar Thunderbrew à Nethergarde (Terres foudroyées 63,20), puis Ragnar à Kharanos (Dun Morogh 46,52).</td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>5 · Hinterlands<span>étape 4</span></h3>
+<figure class="plan"><svg viewBox="0.0 22.39999999999999 114.6 76.4" role="img" aria-label="Hinterlands">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/47.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Exilé atal&#x27;ai : 33,75</title><circle cx="50.7" cy="75.2" r="1.99" stroke-width="0.38"/><text x="50.7" y="76.04" font-size="2.29">!</text></g>
+<text x="53.300000000000004" y="75.96000000000001" class="etiq" font-size="2.14" stroke-width="0.69">A Exilé atal&#x27;ai</text>
+<g class="objectif"><title>B Œuf antique : Jintha&#x27;Alor 57,87</title><circle cx="86.4" cy="86.8" r="1.22" stroke-width="0.38"/></g>
+<text x="83.80000000000001" y="87.56" class="etiq g" font-size="2.14" stroke-width="0.69">B Œuf antique</text>
+<g class="prise"><title>C Korlian : Capitaine Korlian 61,34, missions élites</title><circle cx="92.1" cy="34.4" r="1.99" stroke-width="0.38"/><text x="92.1" y="35.24" font-size="2.29">!</text></g>
+<text x="89.5" y="35.16" class="etiq g" font-size="2.14" stroke-width="0.69">C Korlian</text>
+<g class="objectif"><title>Nid-de-l&#x27;Aigle : vol</title><circle cx="16.65" cy="46.2" r="1.22" stroke-width="0.38"/></g>
+<text x="19.25" y="46.96" class="etiq" font-size="2.14" stroke-width="0.69">Nid-de-l&#x27;Aigle</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=1446" target="_blank" rel="noopener">Jammal'an le Prophète</a></td><td class="xp">12 750</td><td><span class="donjon">Temple d'Atal'Hakkar</span></td><td>38</td><td></td></tr>
+<tr><td class="lettre">B</td><td><a href="https://www.wowhead.com/forever/fr/quest=4787" target="_blank" rel="noopener">L’œuf antique</a></td><td class="xp">—</td><td><span class="donjon">Temple d'Atal'Hakkar</span></td><td>40</td><td>L'objet pour Le dieu Hakkar (15 400), à rendre à Tanaris.</td></tr>
+<tr><td class="lettre">C</td><td>Missions des Hinterlands <span class="elite">élite</span></td><td class="xp">≈ 85 000</td><td>—</td><td>47</td><td></td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>6 · Camp du Noroît<span>étape 4, paladin</span></h3>
+<p>La chaîne de paladin du niveau 52 : 20 550 XP, finie au Temple d'Atal'Hakkar. Le camp est sûr ; les Maleterres autour sont de niveau 51 à 58.</p>
+<figure class="plan"><svg viewBox="41.1 60 60.0 40" role="img" aria-label="Camp du Noroît">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/28.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Valorfist : Commandant Ashlam Valorfist, Camp du Noroît 42,84</title><circle cx="64.05" cy="84" r="1.04" stroke-width="0.2"/><text x="64.05" y="84.44" font-size="1.2">!</text></g>
+<text x="65.41" y="84.4" class="etiq" font-size="1.12" stroke-width="0.36">A Valorfist</text>
+<g class="prise"><title>B Thel&#x27;danis : Grand prêtre Thel&#x27;danis 52,83, tombe d&#x27;Uther</title><circle cx="78.15" cy="83.3" r="1.04" stroke-width="0.2"/><text x="78.15" y="83.74" font-size="1.2">!</text></g>
+<text x="79.51" y="83.7" class="etiq" font-size="1.12" stroke-width="0.36">B Thel&#x27;danis</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=8415" target="_blank" rel="noopener">La pointe du Noroît</a></td><td class="xp">500</td><td>—</td><td>50</td><td>Se rend ici ; vient de Shadowbreaker (Hurlevent) ou Brandur (Forgefer).</td></tr>
+<tr><td class="lettre">A→B</td><td><a href="https://www.wowhead.com/forever/fr/quest=8414" target="_blank" rel="noopener">La dissipation du mal</a></td><td class="xp">5 100</td><td>—</td><td>50</td><td>Valorfist envoie chez Thel'danis.</td></tr>
+<tr><td class="lettre">B→A</td><td><a href="https://www.wowhead.com/forever/fr/quest=8416" target="_blank" rel="noopener">Pierres du Fléau inertes</a></td><td class="xp">2 550</td><td>—</td><td>50</td><td>Pierres sur les morts-vivants des Maleterres de l'Ouest, rendues à Valorfist.</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=8418" target="_blank" rel="noopener">Forger la pierre de pouvoir</a></td><td class="xp">12 400</td><td><span class="donjon">Temple d'Atal'Hakkar</span></td><td>50</td><td>Plumes vaudou des trolls du Temple (Gasher, Mijan, Zolo, Hukku, Zul'lor, Loro) : rendre ici au retour.</td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>7 · Montagnes d&#x27;Alterac<span>étape 4, depuis Austrivage</span></h3>
+<p>Deux quêtes de donjon, 27 200 XP, au même endroit. Au nord-ouest d'Austrivage (Contreforts de Hautebrande).</p>
+<figure class="plan"><svg viewBox="0.0 54.0 60.0 40" role="img" aria-label="Montagnes d&#x27;Alterac">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/36.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Lan&#x27;dalock et Timear : 15,74</title><circle cx="23.02" cy="74" r="1.04" stroke-width="0.2"/><text x="23.02" y="74.44" font-size="1.2">!</text></g>
+<text x="24.38" y="74.4" class="etiq" font-size="1.12" stroke-width="0.36">A Lan&#x27;dalock et Timear</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=96772" target="_blank" rel="noopener">Le journal du dragon</a></td><td class="xp">14 400</td><td><span class="donjon">Prison d'Alcaz</span></td><td>46</td><td>Archimage Lan'dalock.</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=97173" target="_blank" rel="noopener">Magie noiregueule</a></td><td class="xp">12 800</td><td><span class="donjon">Bastion Noiregueule</span></td><td>52</td><td>Archimage Timear, au même endroit.</td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>8 · Steppes ardentes<span>étape 5</span></h3>
+<p>La Veille de Morgan regroupe quatre donneurs en quelques mètres : environ 45 000 XP de donjon.</p>
+<figure class="plan"><svg viewBox="14.85 1.0500000000000043 135.15 90.1" role="img" aria-label="Steppes ardentes">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/46.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Veille de Morgan : Maxwell, Jalinda, Oralius, Helendis</title><circle cx="127.8" cy="69.2" r="2.34" stroke-width="0.45"/><text x="127.8" y="70.19" font-size="2.7">!</text></g>
+<text x="124.74" y="70.10000000000001" class="etiq g" font-size="2.52" stroke-width="0.81">A Veille de Morgan</text>
+<g class="prise"><title>B Crête des flammes : Kibler 65,21 et Maxwort 65,23</title><circle cx="98.25" cy="23" r="2.34" stroke-width="0.45"/><text x="98.25" y="23.99" font-size="2.7">!</text></g>
+<text x="101.31" y="23.9" class="etiq" font-size="2.52" stroke-width="0.81">B Crête des flammes</text>
+<g class="prise"><title>C Cyrus : Cyrus Therepentous 95,31</title><circle cx="142.65" cy="31.6" r="2.34" stroke-width="0.45"/><text x="142.65" y="32.59" font-size="2.7">!</text></g>
+<text x="139.59" y="32.5" class="etiq g" font-size="2.52" stroke-width="0.81">C Cyrus</text>
+<g class="donjon-pt"><title>D Mont Rochenoire : Franclorn Forgewright (fantôme) et les entrées des Profondeurs et du Pic</title><circle cx="43.5" cy="28.9" r="2.34" stroke-width="0.45"/><text x="43.5" y="29.889999999999997" font-size="2.7">◆</text></g>
+<text x="46.56" y="29.799999999999997" class="etiq" font-size="2.52" stroke-width="0.81">D Mont Rochenoire</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=4241" target="_blank" rel="noopener">Maréchal Windsor</a></td><td class="xp">11 450</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>48</td><td>Après Les véritables maîtres, qui commence chez le magistrat Solomon à Lakeshire (Carmines 30,44).</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=4262" target="_blank" rel="noopener">Grand seigneur Pyron</a> → <a href="https://www.wowhead.com/forever/fr/quest=4263" target="_blank" rel="noopener">Incendius !</a></td><td class="xp">10 450</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>48</td><td>Jalinda Sprig.</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=4286" target="_blank" rel="noopener">Du beau matériel</a></td><td class="xp">10 450</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>50</td><td>Oralius.</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=4701" target="_blank" rel="noopener">Abattez-la</a></td><td class="xp">12 500</td><td><span class="donjon">Pic de Rochenoire inf.</span></td><td>55</td><td>Helendis Riverhorn.</td></tr>
+<tr><td class="lettre">B</td><td><a href="https://www.wowhead.com/forever/fr/quest=4862" target="_blank" rel="noopener">Mauvais</a> + <a href="https://www.wowhead.com/forever/fr/quest=4729" target="_blank" rel="noopener">Les animaux exotiques de Kibler</a></td><td class="xp">12 500 ×2</td><td><span class="donjon">Pic de Rochenoire inf.</span></td><td>55</td><td>Kibler.</td></tr>
+<tr><td class="lettre">B</td><td><a href="https://www.wowhead.com/forever/fr/quest=4123" target="_blank" rel="noopener">Le Cœur de la montagne</a></td><td class="xp">10 450</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>50</td><td>Maxwort Uberglint.</td></tr>
+<tr><td class="lettre">C</td><td><a href="https://www.wowhead.com/forever/fr/quest=4022" target="_blank" rel="noopener">Un goût de flammes</a> → <a href="https://www.wowhead.com/forever/fr/quest=4024" target="_blank" rel="noopener">Un goût de flammes</a></td><td class="xp">11 450</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>52</td><td></td></tr>
+<tr><td class="lettre">D</td><td><a href="https://www.wowhead.com/forever/fr/quest=3801" target="_blank" rel="noopener">Héritage Sombrefer</a> → <a href="https://www.wowhead.com/forever/fr/quest=3802" target="_blank" rel="noopener">Héritage Sombrefer</a></td><td class="xp">9 450</td><td><span class="donjon">Profondeurs de Rochenoire</span></td><td>48</td><td>Le fantôme, devant le donjon.</td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>9 · Theramore<span>étape 5, après Shaw</span></h3>
+<p>Avec Le journal du dragon (Alterac) : 51 900 XP pour Alcaz.</p>
+<figure class="plan"><svg viewBox="66.9 5.0 73.95 49.3" role="img" aria-label="Theramore">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/15.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Sully McCleary : Theramore 63,42</title><circle cx="95.25" cy="42.3" r="1.28" stroke-width="0.25"/><text x="95.25" y="42.839999999999996" font-size="1.48">!</text></g>
+<text x="96.93" y="42.79" class="etiq" font-size="1.38" stroke-width="0.44">A Sully McCleary</text>
+<g class="donjon-pt"><title>Île d&#x27;Alcaz : position approximative</title><circle cx="112.5" cy="17" r="1.28" stroke-width="0.25"/><text x="112.5" y="17.54" font-size="1.48">◆</text></g>
+<text x="114.18" y="17.49" class="etiq" font-size="1.38" stroke-width="0.44">Île d&#x27;Alcaz</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td>Notre homme se trouve à Theramore → … → <a href="https://www.wowhead.com/forever/fr/quest=95262" target="_blank" rel="noopener">La prison secrète</a></td><td class="xp">14 400</td><td><span class="donjon">Prison d'Alcaz</span></td><td>48</td><td>La chaîne commence chez Shaw (Hurlevent).</td></tr>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=96381" target="_blank" rel="noopener">Une tâche un peu salissante</a></td><td class="xp">11 550</td><td><span class="donjon">Prison d'Alcaz</span></td><td>48</td><td></td></tr>
+<tr><td class="lettre">◆</td><td><a href="https://www.wowhead.com/forever/fr/quest=96337" target="_blank" rel="noopener">Plus précieux que l'or</a></td><td class="xp">11 550</td><td><span class="donjon">Prison d'Alcaz</span></td><td>48</td><td>Se prend dans la prison.</td></tr>
+</tbody></table></div></div>
+<div class="pole"><h3>10 · Azshara<span>étape 5, vers 53-55</span></h3>
+<p>Avec Magie noiregueule (Alterac, 12 800) : environ 59 000 XP. Quêtes de niveau 55 à 59 : pas avant 53.</p>
+<figure class="plan"><svg viewBox="24.9 6.100000000000001 72.75 48.5" role="img" aria-label="Azshara">
+<rect x="0" y="0" width="150" height="100" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/16.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
+<g class="prise"><title>A Ogtinc : 42,42</title><circle cx="63.6" cy="42.6" r="1.26" stroke-width="0.24"/><text x="63.6" y="43.13" font-size="1.46">!</text></g>
+<text x="65.25" y="43.08" class="etiq" font-size="1.36" stroke-width="0.44">A Ogtinc</text>
+<g class="prise"><title>B Nok : gardien du savoir Nok 41,20</title><circle cx="61.95" cy="20.1" r="1.26" stroke-width="0.24"/><text x="61.95" y="20.630000000000003" font-size="1.46">!</text></g>
+<text x="63.6" y="20.580000000000002" class="etiq" font-size="1.36" stroke-width="0.44">B Nok</text>
+<g class="donjon-pt"><title>Noiregueule : tunnel ≈ 38,33 ; portail ≈ 35,23 selon les guides</title><circle cx="57.75" cy="33.3" r="1.26" stroke-width="0.24"/><text x="57.75" y="33.83" font-size="1.46">◆</text></g>
+<text x="59.4" y="33.779999999999994" class="etiq" font-size="1.36" stroke-width="0.44">Noiregueule</text>
+<g class="objectif"><title>C Unele : rend Un souvenir perdu</title><circle cx="64.8" cy="18.1" r="0.78" stroke-width="0.24"/></g>
+<text x="66.45" y="18.580000000000002" class="etiq" font-size="1.36" stroke-width="0.44">C Unele</text>
+</svg>
+</figure>
+<div class="defile"><table><thead><tr><th></th><th>Quête</th><th>XP</th><th>Donjon</th><th>Requis</th><th>Remarque</th></tr></thead><tbody>
+<tr><td class="lettre">A</td><td><a href="https://www.wowhead.com/forever/fr/quest=92069" target="_blank" rel="noopener">Les griffes qui pourfendent, les défenses qui étripent</a></td><td class="xp">12 400</td><td><span class="donjon">Bastion Noiregueule</span></td><td>45</td><td>Quête de niveau 58.</td></tr>
+<tr><td class="lettre">B</td><td><a href="https://www.wowhead.com/forever/fr/quest=92066" target="_blank" rel="noopener">Les ours jumeaux</a></td><td class="xp">11 300</td><td><span class="donjon">Bastion Noiregueule</span></td><td>47</td><td>Quête de niveau 55.</td></tr>
+<tr><td class="lettre">C</td><td><a href="https://www.wowhead.com/forever/fr/quest=92070" target="_blank" rel="noopener">Un souvenir perdu</a></td><td class="xp">11 300</td><td><span class="donjon">Bastion Noiregueule</span></td><td>47</td><td>Commence par un collier ramassé sur le chemin du bastion.</td></tr>
+<tr><td class="lettre">—</td><td><a href="https://www.wowhead.com/forever/fr/quest=92344" target="_blank" rel="noopener">Remonter jusqu’aux racines</a></td><td class="xp">11 300</td><td><span class="donjon">Bastion Noiregueule</span></td><td>45</td><td>Hors carte : Mathrengyl Bearwalker, Darnassus 35,8, chez les druides (Enclave cénarienne).</td></tr>
+</tbody></table></div></div>
+<h2 id="forge">Forge : les plans d'Armurier</h2>
 <p class="muet">Pour Goliathe Latasse, paladin, Forge 200, spécialisation Armurier · 12 décembre 2026</p>
 
 <p>Les 18 plans qui demandent la spécialisation Armurier (base Wowhead de Forever, mention « Requires
 Armorsmith »), de 260 à 300 en Forge. Liseré doré et colonne « Goliathe » : ceux qui servent à un paladin.</p>
 
-<h2>Plans d'Armurier</h2>
 <div class="defile"><table><thead><tr><th>Compétence</th><th>Plan</th><th>Emplacement</th><th>Apport</th><th>Où l'obtenir</th><th>Goliathe</th></tr></thead><tbody><tr><td>260</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=11612" target="_blank" rel="noopener">Harnois en sombrefer</a></td><td>Torse, plaques</td><td>Armure, résistance au feu (stats absentes de l'infobulle)</td><td>Butin de Ribbly Fêlevis (21,7 %)</td><td><span class="muet">—</span></td></tr><tr><td>260</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12696" target="_blank" rel="noopener">Cuirasse démoniaque</a></td><td>Torse, plaques</td><td>Endurance</td><td>Récompense de quête</td><td><span class="muet">—</span></td></tr><tr class="druide"><td>265</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12698" target="_blank" rel="noopener">Épaulières du point du jour</a></td><td>Épaules, plaques</td><td>Esprit</td><td>Aube d'argent, Révéré</td><td><b>Sacré</b></td></tr><tr><td>265</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12699" target="_blank" rel="noopener">Gantelets en plaques de feu</a></td><td>Mains, plaques</td><td>Résistance au feu</td><td>Récompense de quête</td><td><span class="muet">—</span></td></tr><tr><td>270</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=17049" target="_blank" rel="noopener">Ceinturon en anneaux de feu</a></td><td>Taille, mailles</td><td>Intelligence, esprit, 24 résistance au feu</td><td>Confrérie du thorium, Honoré</td><td><span class="muet">—</span></td></tr><tr class="druide"><td>270</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=17051" target="_blank" rel="noopener">Brassards en sombrefer</a></td><td>Poignets, plaques</td><td>+100 armure, 18 résistance au feu</td><td>Confrérie du thorium, Amical</td><td><b>Protection</b></td></tr><tr class="druide"><td>290</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12711" target="_blank" rel="noopener">Heaume d'âme blanche</a></td><td>Tête, plaques</td><td>Intelligence, esprit, +120 armure</td><td>Butin</td><td><b>Sacré</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12717" target="_blank" rel="noopener">Heaume Cœur-de-lion</a></td><td>Tête, plaques</td><td>18 force, 2 % de critique</td><td>Butin</td><td><b>Vindicte</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12720" target="_blank" rel="noopener">Gantelets de la forteresse</a></td><td>Mains, plaques</td><td>18 endurance, 1 % de critique, insensible au désarmement</td><td>Butin</td><td><b>Vindicte</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12725" target="_blank" rel="noopener">Heaume en thorium enchanté</a></td><td>Tête, plaques</td><td>12 force, 25 endurance</td><td>Récompense de quête</td><td><b>Protection</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12726" target="_blank" rel="noopener">Jambières en thorium enchanté</a></td><td>Jambes, plaques</td><td>20 force, 21 endurance</td><td>Récompense de quête</td><td><b>Protection</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=12727" target="_blank" rel="noopener">Cuirasse en thorium enchanté</a></td><td>Torse, plaques</td><td>12 force, 26 endurance</td><td>Récompense de quête</td><td><b>Protection</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=17052" target="_blank" rel="noopener">Jambières en sombrefer</a></td><td>Jambes, plaques</td><td>+180 armure, 30 résistance au feu</td><td>Confrérie du thorium, Révéré</td><td><b>Protection</b></td></tr><tr><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=17053" target="_blank" rel="noopener">Épaulières en anneaux de feu</a></td><td>Épaules, mailles</td><td>Intelligence, 25 résistance au feu</td><td>Confrérie du thorium, Révéré</td><td><span class="muet">—</span></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=19206" target="_blank" rel="noopener">Heaume en sombrefer</a></td><td>Tête, plaques</td><td>+150 armure, 35 résistance au feu</td><td>Confrérie du thorium, Honoré</td><td><b>Protection</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=19207" target="_blank" rel="noopener">Gantelets en sombrefer</a></td><td>Mains, plaques</td><td>Agilité, endurance, 28 résistance au feu</td><td>Confrérie du thorium, Révéré</td><td><b>Protection</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=20040" target="_blank" rel="noopener">Bottes en sombrefer</a></td><td>Pieds, plaques</td><td>Enchantement aléatoire, 28 résistance au feu</td><td>Confrérie du thorium, Exalté</td><td><b>Protection</b></td></tr><tr class="druide"><td>300</td><td><a class="q-patron" href="https://www.wowhead.com/forever/fr/item=22388" target="_blank" rel="noopener">Jambières titanesques</a></td><td>Jambes, plaques</td><td>30 force, 1 % de critique</td><td>Source non précisée par Wowhead</td><td><b>Vindicte</b></td></tr></tbody></table></div>
 
 <div class="resume">
@@ -50,13 +516,13 @@ Armorsmith »), de 260 à 300 en Forge. Liseré doré et colonne « Goliathe » 
   <div class="carte"><b>Sacré</b>Heaume d'âme blanche et Épaulières du point du jour, plus de premier plan au niveau 60.</div>
 </div>
 
-<h2>Avant de commencer</h2>
+<h3 style="color:var(--argent);font-size:16px">Avant de commencer</h3>
 <ul>
 <li>Les plans d'Armurier commencent à 260 : il faut d'abord apprendre Artisan pour dépasser 225.</li>
 <li>Sept plans viennent de la Confrérie du thorium (Lokhtos Darkbargainer, Profondeurs de Rochenoire), d'Amical à Exalté.</li>
 </ul>
 
-<h2>Méthode et limites</h2>
+<h3 style="color:var(--argent);font-size:16px">Méthode et limites (forge)</h3>
 <ul>
 <li>Infobulles Wowhead de tous les plans de forge connus, Classic et ajouts de Forever : aucun ajout de Forever ne demande Armurier.</li>
 <li>Versions améliorées écartées (« Tempered Dark Iron Plate », « Stronger-hold Gauntlets »…) : Saison de la découverte, absentes de Forever.</li>
