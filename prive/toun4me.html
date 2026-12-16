@@ -47,15 +47,15 @@ tr.druide td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
 .plan { margin: 12px 0; max-width: 560px; }
 .plan svg { width: 100%; height: auto; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .plan .fond { fill: #1d2a1f; stroke: #3b5240; stroke-width: .6; }
-.plan .zone { fill: rgba(224,100,90,.14); stroke: rgba(224,100,90,.5); stroke-width: .4; stroke-dasharray: 1.5 1; }
-.plan .nomzone { fill: var(--non); font-size: 2.6px; text-anchor: middle; }
-.plan .route { fill: none; stroke: var(--argent); stroke-width: .5; stroke-dasharray: 1.6 1.2; opacity: .7; }
-.plan circle { stroke: var(--bg); stroke-width: .5; }
+.plan .zone { fill: rgba(150,30,20,.18); stroke: #8a1f14; stroke-width: .5; stroke-dasharray: 1.5 1; }
+.plan .nomzone { fill: #fff; font-size: 2.6px; text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: #5a140c; stroke-width: .9px; }
+.plan .route { fill: none; stroke: #1b1b1b; stroke-width: .8; stroke-dasharray: 2 1.2; opacity: .85; }
+.plan circle { stroke: #1b1b1b; stroke-width: .5; }
 .plan .prise circle { fill: var(--gold); }
 .plan .objectif circle { fill: var(--q-rare); }
 .plan g text { font-size: 3px; font-weight: 700; text-anchor: middle; fill: #111; }
 .plan .etiq.g { text-anchor: end; }
-.plan .etiq { fill: var(--text); font-size: 2.8px; paint-order: stroke; stroke: var(--panel); stroke-width: .8px; }
+.plan .etiq { fill: #fff; font-size: 2.8px; font-weight: 600; paint-order: stroke; stroke: #1b1b1b; stroke-width: .9px; }
 .plan figcaption { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .plan .l-prise, .plan .l-remise { color: var(--gold); font-weight: 700; } .plan .l-obj { color: var(--q-rare); }
 .parcours { padding-left: 22px; }
@@ -231,7 +231,7 @@ ci-dessous sont de niveau 52 ou plus : elles rapportent tout jusqu'au 57.</p>
 
 <div class="etape"><h3>1 · Un'Goro nord et est, maintenant<span>niveau 49 · ≈ 49 000 XP</span></h3>
 <p>Un'Goro a deux moitiés. Le <b>nord et l'est</b> (Refuge de Marshal, pétales de sang, gorilles, Torwa) ont des monstres de
-niveau 48 à 51 : c'est pour maintenant. L'<b>ouest et le sud</b> (Krakle, pterreurdactyles, Fire Plume, la ruche gorishi)
+niveau 48 à 51 : c'est pour maintenant. L'<b>ouest et le sud</b> (Krakle, pterreurdactyles, Crête de la Fournaise, la ruche gorishi)
 montent à 52-56 : on y revient au 50-51, à l'étape 3, avec les quêtes qui demandent le niveau 50.
 Seulement les quêtes de plus de 5 100 XP, ou les chaînes de plus de 10 000.</p>
 <ol class="parcours">
@@ -253,11 +253,12 @@ pylônes chez Collie (5 250 + 2 × 3 950).</li>
 </ol>
 <figure class="plan"><svg viewBox="22 0 112 100" role="img" aria-label="Un&#x27;Goro, étape 1 : nord et est">
 <ellipse cx="77" cy="49" rx="54" ry="47" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/490.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
 <ellipse cx="97.5" cy="16" rx="7.5" ry="4" class="zone"><title>gorilles 50-53</title></ellipse>
 <text x="97.5" y="23" class="nomzone">gorilles 50-53</text>
 <polyline class="route" points="64.5,8 102.0,35 115.5,50 106.5,76 103.5,57 99.0,64 117.0,50 106.5,76 100.5,16 84.0,12 64.5,8"/>
-<g class="prise"><title>1·6 Refuge de Marshal : Muigin, Collie, Karna, Williden, affiche</title><circle cx="64.5" cy="8" r="2.6"/><text x="64.5" y="9.1">!?</text></g>
-<text x="67.7" y="9" class="etiq">1·6 Refuge de Marshal</text>
+<g class="prise"><title>1·6 Refuge : Muigin, Collie, Karna, Williden, affiche</title><circle cx="64.5" cy="8" r="2.6"/><text x="64.5" y="9.1">!?</text></g>
+<text x="67.7" y="9" class="etiq">1·6 Refuge</text>
 <g class="objectif"><title>2 Pétales et colis : pétales de sang de Larion, colis de l&#x27;expédition 68,36</title><circle cx="102.0" cy="35" r="1.6"/></g>
 <text x="98.8" y="36" class="etiq g">2 Pétales et colis</text>
 <g class="prise"><title>3·4 Torwa : Lar&#x27;korwi, gorilles</title><circle cx="106.5" cy="76" r="2.6"/><text x="106.5" y="77.1">!?</text></g>
@@ -272,7 +273,7 @@ pylônes chez Collie (5 250 + 2 × 3 950).</li>
 <text x="98.39999999999999" y="17.8" class="etiq g">5 A-mi 01</text>
 <g class="objectif"><title>5 Pylône nord</title><circle cx="84.0" cy="12" r="1.6"/></g>
 <text x="87.2" y="13" class="etiq">5 Pylône nord</text>
-</svg><figcaption><span class="l-prise">!</span> prise <span class="l-remise">?</span> remise <span class="l-obj">●</span> objectif · tirets : l'ordre du parcours · survol : détail</figcaption></figure>
+</svg><figcaption><span class="l-prise">!</span> prise <span class="l-remise">?</span> remise <span class="l-obj">●</span> objectif · tirets : l'ordre du parcours · survol : détail · fond de carte Wowhead</figcaption></figure>
 <p class="muet">Restent pour l'étape 3 : le rendu des gorilles, le colis sud-ouest de l'expédition et le pylône ouest. Écartées :
 Faites rouler les os et La machine volante de Shizzle (4 900), Écologie étrangère (5 100) ; Activité volcanique (5 650) se prend
 à Cabestan.</p></div>
@@ -292,7 +293,7 @@ d'émeraude de la Branche du Rêve, au nord-ouest de la zone. Ce sont des élite
 <b class="xp">8 450</b></li>
 <li><b>Ouest</b> : prendre <a href="https://www.wowhead.com/forever/fr/quest=974" target="_blank" rel="noopener">À la recherche de la source</a> chez Krakle (30,50, requis 51) ; pterreurdactyles autour de
 32,45 pour l'affiche ; <a href="https://www.wowhead.com/forever/fr/quest=4288" target="_blank" rel="noopener">pylône ouest</a> (23,58).</li>
-<li><b>Fire Plume (50,48)</b> pour l'échantillon de Krakle, retour à Krakle, puis le colis de l'expédition au sud-ouest (38,66).</li>
+<li><b>Crête de la Fournaise (Fire Plume, 50,48)</b> pour l'échantillon de Krakle, retour à Krakle, puis le colis de l'expédition au sud-ouest (38,66).</li>
 <li><b>Ruche gorishi, sud (47,84)</b> : les pétales du <a href="https://www.wowhead.com/forever/fr/quest=9052" target="_blank" rel="noopener">poison de Pétale-de-sang</a> (quête de druide de Torwa, dans le tableau ci-dessus) et la reine gorishi (44,81, niveau 56) pour <a href="https://www.wowhead.com/forever/fr/quest=4507" target="_blank" rel="noopener">Le pion prend la reine</a>, après les œufs de
 <a href="https://www.wowhead.com/forever/fr/quest=4496" target="_blank" rel="noopener">Fiasco dans la jungle</a>.</li>
 <li><b>Torwa (71,76)</b> : rendre les gorilles (5 650), les quêtes de druide, <a href="https://www.wowhead.com/forever/fr/quest=87492" target="_blank" rel="noopener">Cristal insolite</a> (5 650) ; prendre
@@ -302,21 +303,22 @@ d'émeraude de la Branche du Rêve, au nord-ouest de la zone. Ce sont des élite
 </ol>
 <figure class="plan"><svg viewBox="22 0 112 100" role="img" aria-label="Un&#x27;Goro, étape 3 : ouest et sud">
 <ellipse cx="77" cy="49" rx="54" ry="47" class="fond"/>
+<image href="https://wow.zamimg.com/images/wow/classic/maps/frfr/original/490.jpg" x="0" y="0" width="150" height="100" preserveAspectRatio="none"/>
 <ellipse cx="48.0" cy="45" rx="9.0" ry="8" class="zone"><title>pterreurdactyles</title></ellipse>
 <text x="48.0" y="36" class="nomzone">pterreurdactyles</text>
 <ellipse cx="72.0" cy="80" rx="9.0" ry="6" class="zone"><title>ruche gorishi</title></ellipse>
 <text x="72.0" y="73" class="nomzone">ruche gorishi</text>
 <polyline class="route" points="64.5,8 78.0,50 64.5,8 46.5,50 48.0,45 34.5,58 75.0,48 46.5,50 57.0,66 70.5,84 106.5,76 102.0,13 64.5,8"/>
-<g class="prise"><title>1·7 Refuge de Marshal : Brouillard, Pousses, Perdu !, rendus finaux</title><circle cx="64.5" cy="8" r="2.6"/><text x="64.5" y="9.1">!?</text></g>
-<text x="67.7" y="9" class="etiq">1·7 Refuge de Marshal</text>
+<g class="prise"><title>1·7 Refuge : Brouillard, Pousses, Perdu !, rendus finaux</title><circle cx="64.5" cy="8" r="2.6"/><text x="64.5" y="9.1">!?</text></g>
+<text x="67.7" y="9" class="etiq">1·7 Refuge</text>
 <g class="prise"><title>2 Ringo : escorte jusqu&#x27;au Refuge</title><circle cx="78.0" cy="50" r="2.6"/><text x="78.0" y="51.1">!?</text></g>
 <text x="81.2" y="51" class="etiq">2 Ringo</text>
 <g class="prise"><title>3 Krakle : 30,50, requis 51</title><circle cx="46.5" cy="50" r="2.6"/><text x="46.5" y="51.1">!?</text></g>
 <text x="49.7" y="51" class="etiq">3 Krakle</text>
 <g class="objectif"><title>3 Pylône ouest</title><circle cx="34.5" cy="58" r="1.6"/></g>
 <text x="37.7" y="59" class="etiq">3 Pylône ouest</text>
-<g class="objectif"><title>4 Fire Plume : échantillon de Krakle</title><circle cx="75.0" cy="46" r="1.6"/></g>
-<text x="78.2" y="47" class="etiq">4 Fire Plume</text>
+<g class="objectif"><title>4 Crête de la Fournaise : échantillon de Krakle (Fire Plume)</title><circle cx="79.5" cy="43" r="1.6"/></g>
+<text x="82.7" y="44" class="etiq">4 Crête de la Fournaise</text>
 <g class="objectif"><title>4 Colis : colis de l&#x27;expédition 38,66</title><circle cx="57.0" cy="66" r="1.6"/></g>
 <text x="60.2" y="67" class="etiq">4 Colis</text>
 <g class="objectif"><title>5 Reine gorishi : 44,81, niveau 56</title><circle cx="66.0" cy="81" r="1.6"/></g>
@@ -325,7 +327,7 @@ d'émeraude de la Branche du Rêve, au nord-ouest de la zone. Ce sont des élite
 <text x="103.3" y="77" class="etiq g">6 Torwa</text>
 <g class="objectif"><title>7 U&#x27;cha : niveau 55, 68,13</title><circle cx="102.0" cy="13" r="1.6"/></g>
 <text x="98.8" y="14" class="etiq g">7 U&#x27;cha</text>
-</svg><figcaption><span class="l-prise">!</span> prise <span class="l-remise">?</span> remise <span class="l-obj">●</span> objectif · tirets : l'ordre du parcours · survol : détail</figcaption></figure></div>
+</svg><figcaption><span class="l-prise">!</span> prise <span class="l-remise">?</span> remise <span class="l-obj">●</span> objectif · tirets : l'ordre du parcours · survol : détail · fond de carte Wowhead</figcaption></figure></div>
 
 <div class="etape"><h3>4 · Royaumes de l'Est<span>50 → 52</span></h3>
 <p>De Theramore ou de Rut'theran par bateau. Un tour en ville prend toutes les quêtes de donjon d'un coup, puis le
