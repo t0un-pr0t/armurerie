@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twink 19 · Armurerie Forever</title>
+<style>
+/* Mêmes couleurs que l'armurerie (sombre, or) ; une version claire pour les systèmes en mode clair. */
+:root {
+  --bg: #f3f0e8; --panel: #fffdf8; --panel-2: #ece7db; --line: #d9d1c1;
+  --text: #1f1d18; --muted: #686356; --gold: #8f600c; --gold-soft: #f3e4c4;
+  --bon: #2f7d33; --moyen: #8a6a00; --mauvais: #b3392f;
+  --vous: #a86c06; --adv: #2f62b8;
+  --q-mediocre: #7a7a7a; --q-commun: #3d3b36; --q-inhabituel: #1c7a12; --q-rare: #0a5fb8; --q-epique: #8434c4; --q-legendaire: #b85a00;
+  --retard: #fbe9e6;
+  --vie: #2f7d33; --mana: #2c63c4; --rage: #b8352a; --energie: #8a6a00; --sol: #e2dccc;
+  --ciel: #ece7db; --forme-ours: #8a5a34; --forme-felin: #c9a227;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+    --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
+    --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+    --vous: #e8b85a; --adv: #6f9be8;
+    --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
+    --retard: #2d1a18;
+    --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
+    --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+  --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
+  --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+  --vous: #e8b85a; --adv: #6f9be8;
+  --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
+  --retard: #2d1a18;
+  --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
+  --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+img { max-width: 100%; }
+a { color: var(--gold); text-underline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: 1.15rem; }
+p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+.page { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+button, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--gold); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+
+.entete { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; padding-block: 16px; border-bottom: 1px solid var(--line); }
+.entete h1 { font-size: 22px; color: var(--gold); letter-spacing: .02em; }
+.bloc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.titre-bloc { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+
+.discret { color: var(--muted); }
+.chapo { font-size: 15px; max-width: 85ch; color: var(--muted); }
+.chapo b { color: var(--text); }
+
+/* Le top 5 */
+.top { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.choix { border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 10px; padding: 14px; display: grid; gap: 8px; align-content: start; background: var(--panel); }
+.choix .tete { display: grid; grid-template-columns: auto 40px minmax(0, 1fr); gap: 10px; align-items: center; }
+.choix .rang { font-size: 26px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; min-width: 1ch; }
+.choix img { border-radius: 8px; border: 2px solid var(--c); }
+.choix h3 { font-size: 16px; }
+.choix small { color: var(--muted); font-size: 12.5px; }
+.choix p { font-size: 14px; }
+.choix .talents { font-size: 13px; }
+.choix button { justify-self: start; }
+
+.petit { font-size: 12px; }
+
+/* L'équipement */
+.onglets, .bascule { display: flex; flex-wrap: wrap; gap: 6px; }
+.onglets button[aria-pressed="true"], .bascule button[aria-pressed="true"] { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); font-weight: 600; }
+.barre { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
+#titre-equipement { color: var(--gold); }
+.liste { display: grid; }
+.ligne { display: grid; grid-template-columns: 8em minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ligne:first-child { border-top: 0; }
+.ligne.entetes { padding-block: 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; color: var(--muted); }
+.slot { font-weight: 600; }
+.case { min-width: 0; }
+.case.alt { opacity: .8; }
+.identique { font-size: 12px; color: var(--muted); }
+.objet { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 1px 10px; }
+.objet img { width: 36px; height: 36px; border-radius: 6px; grid-row: span 3; background: var(--panel-2); }
+.objet a { font-weight: 600; text-decoration: none; } .objet a:hover { text-decoration: underline; }
+.objet .stats { font-size: 13px; }
+.objet .source { font-size: 12.5px; color: var(--muted); }
+.vide { color: var(--muted); font-size: 14px; }
+.marque { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-right: 4px; white-space: nowrap; }
+.marque.donjon { color: var(--q-epique); }
+.q-mediocre { color: var(--q-mediocre); } .q-commun { color: var(--q-commun); } .q-inhabituel { color: var(--q-inhabituel); }
+.q-rare { color: var(--q-rare); } .q-epique { color: var(--q-epique); } .q-legendaire { color: var(--q-legendaire); }
+.source a.quete { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.colonnes h3 { font-size: 15px; margin-bottom: 8px; }
+.colonnes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+td:first-child { color: var(--muted); white-space: nowrap; width: 7em; }
+.regles { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 14px; max-width: 90ch; }
+.pied { font-size: 13px; color: var(--muted); max-width: 90ch; display: grid; gap: 6px; }
+@media (max-width: 720px) {
+  .ligne { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ligne.entetes { display: none; }
+  .slot { color: var(--gold); }
+  .case.alt::before { content: "Sans donjon : "; font-size: 12px; color: var(--muted); }
+  .case.alt .objet { margin-top: 4px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="entete">
+    <a href="/">← Armurerie Forever</a>
+    <h1>Twink 19</h1>
+  </header>
+
+  <p class="chapo">Un personnage gardé au <b>niveau 19</b>, au sommet de la tranche 10-19 des champs de bataille, avec le meilleur équipement de son niveau. D'abord les cinq meilleures combinaisons race, classe et spécialisation, puis l'équipement, les enchantements et les talents de chacune. Pour les deux factions, l'Alliance d'abord.</p>
+
+  <section class="bloc">
+    <h2>Les 5 meilleures combinaisons</h2>
+    <div class="top" id="top"></div>
+    <p class="discret petit">Aussi bons, juste derrière : le <b>voleur</b> (Finesse ou combat aux épées, nain ou humain ; note DamageMeters 78,9), et le <b>druide Restauration</b>, meilleur porteur de drapeau en équipement d'Endurance (forme de voyage, ours), mais faible en dégâts (69,7).</p>
+  </section>
+
+  <section class="bloc" id="equipement">
+    <div class="barre">
+      <h2 id="titre-equipement">Équipement</h2>
+      <div class="bascule" id="faction"><button type="button" data-v="alliance">Alliance</button><button type="button" data-v="horde">Horde</button></div>
+    </div>
+    <div class="onglets" id="onglets"></div>
+    <div class="liste" id="liste"><p class="vide">Chargement…</p></div>
+    <p class="discret petit" id="sources-liste"></p>
+    <div class="colonnes">
+      <div>
+        <h3>Enchantements</h3>
+        <table><tbody id="enchants"></tbody></table>
+      </div>
+      <div>
+        <h3>Hors listes, pour toutes les classes</h3>
+        <ul id="complements"></ul>
+        <h3 style="margin-top:14px">Talents</h3>
+        <p id="talents" style="font-size:14px"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <h2>Rester au 19 dans Forever</h2>
+    <ul class="regles">
+      <li><b>Pas d'arrêt de l'XP</b> : Forever n'a pas l'option. Une fois les quêtes d'équipement rendues, plus aucune XP : surveiller la barre (quêtes, monstres, découverte de zones).</li>
+      <li><b>Les champs de bataille ne donnent pas d'XP</b>, mais les quêtes de marques si : ne pas les rendre.</li>
+      <li><b>Les donjons</b> : un accompagnateur 13 niveaux ou plus au-dessus du monstre le plus fort supprime l'XP des monstres. Les quêtes et l'exploration en donnent toujours.</li>
+      <li><b>Prévoir</b> : faire les quêtes d'équipement au niveau minimum, garder de la place pour celles du niveau 19, et explorer avant le 19 les zones utiles plus tard (Strangleronce pour la pêche).</li>
+      <li><b>Une seule récompense par quête</b> : la Marche de l'Ouest donne la tunique, les chausses <i>ou</i> le bâton ; à Brassenoire, Garde-bras de la secte, Bouclier arctique et Jambières du sombre rituel s'excluent. Choisir selon la classe.</li>
+      <li><b>Talents</b> : 10 points, 15 avec l'Héritage d'aventure (Well Rested 5/5 et Talented 5/5).</li>
+      <li><b>Métiers</b> : couture, travail du cuir ou forge pour les pièces fabriquées de la classe ; ingénierie pour le recombobulateur ; secourisme 225 pour les bandages en tissu runique épais ; pêche pour le concours de Strangleronce. Un seul renforcement temporaire par arme (pierre, poison, huile ou arme du chaman).</li>
+      <li><b>Réputation du goulet des Chanteguerres</b> : honoré pour la Cape de conservateur, le Médaillon de Sentinelle et la Bague de gardien du savoir, révéré pour l'Arc d'estafette et le Bâton de gardien du savoir (Horde : Cape de soigneur de bataille, Médaillon d'éclaireur, Bague de conseiller, Arc de voltigeur). L'Insigne supérieur demande le rang JcJ 2.</li>
+    </ul>
+  </section>
+
+  <div class="pied">
+    <p><b>Comment c'est classé.</b> Les notes sont celles de <a href="https://damagemeters.com/forever/twinks" target="_blank" rel="noopener">DamageMeters</a> (version 1.60.1, sur 100 : adéquation au meilleur équipement du 19, pas un calcul de dégâts). L'ordre tient aussi compte des guides twink : <a href="https://forevertwinking.com/guides/best-class-level-19-twink" target="_blank" rel="noopener">Forever Twinking</a> (meilleur soigneur : prêtre ; meilleurs dégâts : chasseur Précision) et <a href="https://wow-twinks.com/forever" target="_blank" rel="noopener">WoW-Twinks</a> (chasseurs, voleurs et mages pour les dégâts, prêtres et paladins pour tenir l'équipe). Un twink bien équipé de n'importe quelle classe bat un twink mal équipé de la « meilleure ».</p>
+    <p><b>Races, talents, enchantements et compléments</b> : le <a href="https://us.forums.blizzard.com/en/wow/t/mochas-all-classes-level-19-forever-twink-master-guide/2437331" target="_blank" rel="noopener">guide de Mocha</a> (forums Blizzard, décembre 2026, patch 1.60.1), avec les capacités raciales de Forever. Le paladin n'a pas de race Horde proposée.</p>
+  </div>
+</div>
+
+<script src="js/arene.js"></script>
+<script src="js/equipement.js"></script>
+<script src="js/twink.js"></script>
+</body>
+</html>
