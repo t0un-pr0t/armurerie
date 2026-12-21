@@ -824,10 +824,10 @@ test("listes BiS : pas de pièce d'ensemble de donjon 2 d'une autre classe (Brum
   const ids = new Set();
   for (const s of Object.values(d.specs)) for (const g of [s.tranches, s.montee]) for (const ls of Object.values(g)) for (const l of ls) for (const e of [l.a, l.h]) if (e) ids.add(e.id);
   for (const id of [22074, 22075, 22077, 22072, 22073]) assert.ok(!ids.has(id), `objet ${id} du démoniste`);
-  assert.ok(ids.has(226935), 'couronne du mage');
+  assert.ok(ids.has(226933), 'jambières du mage');
   const c = E.choixBis({ classe: 'mage', spec: 'givre', niveau: 59, faction: 'Alliance' }, d);
-  assert.strictEqual(c.bis.head.objet.id, 226935);
-  assert.strictEqual(c.bis.head.lienQuete, 84197, 'la version Alliance de la quête');
+  assert.strictEqual(c.bis.leg.objet.id, 226933);
+  assert.strictEqual(c.bis.leg.lienQuete, 84181, 'la version Alliance de la quête');
 });
 
 test('source donnée pour les deux factions : seule la quête du côté du personnage reste', () => {
@@ -841,4 +841,66 @@ test('source donnée pour les deux factions : seule la quête du côté du perso
   const d = require('../public/simulateur/data/bis/druide.json');
   const c = E.choixBis({ classe: 'druide', spec: 'restauration', niveau: 60, faction: 'Alliance', jcj: true }, d);
   for (const l of c.lignes) for (const x of [l.pre, l.bis]) if (x) assert.doesNotMatch(x.source || '', /\(Horde\)/);
+});
+
+test('duRole : ni pièce de lanceur chez un combattant, ni pièce de force chez un lanceur, l\'arme jugée sur ses dégâts', () => {
+  const ok = (classe, spec, o, propre) => { const p = { classe, spec, niveau: 60 }; return E.duRole(o, p, E.poids(p), propre); };
+  const caster = { type: 'SHOULDER', stats: { STAMINA: 20, INTELLECT: 10 } }, force = { type: 'WRIST', stats: { STRENGTH: 4, AGILITY: 4, STAMINA: 6 } };
+  for (const [c, s] of [['voleur', 'combat'], ['guerrier', 'protection'], ['druide', 'farouche-tank'], ['chasseur', 'survie'], ['paladin', 'vindicte'], ['chaman', 'amelioration']]) {
+    assert.ok(!ok(c, s, caster, true), `${c} ${s} : intelligence`);
+    assert.ok(ok(c, s, force), `${c} ${s} : force et agilité`);
+  }
+  for (const [c, s] of [['mage', 'givre'], ['druide', 'equilibre'], ['chaman', 'elementaire'], ['paladin', 'sacre'], ['pretre', 'ombre']]) {
+    assert.ok(ok(c, s, caster), `${c} ${s} : intelligence`);
+    assert.ok(!ok(c, s, force, true), `${c} ${s} : force et agilité`);
+  }
+  // Pièce neutre (endurance, armure) : pour tous ; mélange : selon la part de chaque rôle, plus souple dans ses listes
+  assert.ok(ok('mage', 'feu', { type: 'CLOAK', stats: { STAMINA: 9 } }) && ok('voleur', 'combat', { type: 'CLOAK', stats: { STAMINA: 9 } }));
+  const melange = { type: 'SHOULDER', stats: { AGILITY: 3, SPIRIT: 9 } };
+  assert.ok(!ok('voleur', 'combat', melange) && ok('voleur', 'combat', melange, true));
+  // Dégâts des sorts : utiles à la menace du paladin Protection, pas au guerrier
+  const sorts = { type: 'NECK', stats: { STAMINA: 10, SPELL_POWER: 12 } };
+  assert.ok(ok('paladin', 'protection', sorts) && !ok('guerrier', 'protection', sorts));
+  // Arme : le guerrier la garde pour ses dégâts, pas l'ours, qui n'en profite pas
+  const baton = { type: 'TWOHWEAPON', stats: { STAMINA: 12, SPELL_HEALING_DONE: 67 }, arme: { dps: 30 } };
+  assert.ok(ok('guerrier', 'armes', baton) && !ok('druide', 'farouche-tank', baton));
+});
+
+test('listes BiS : chaque objet proposé est pour la classe, pour le rôle de la spé et lui sert', () => {
+  for (const classe of ['guerrier', 'paladin', 'chasseur', 'voleur', 'pretre', 'chaman', 'mage', 'demoniste', 'druide']) {
+    const d = bis(classe);
+    for (const o of Object.values(d.objets)) assert.ok(!o.classes || o.classes.includes(classe), `${classe} : ${o.nom} (${o.id}) réservé à ${o.classes}`);
+    for (const spec of Object.keys(d.specs)) for (const niveau of [15, 29, 45, 60]) {
+      const p = { classe, spec, niveau, faction: niveau % 2 ? 'Horde' : 'Alliance' }, w = E.poids(p);
+      for (const l of E.choixBis(p, d).lignes) for (const x of [l.pre, l.bis]) if (x) {
+        assert.ok(E.duRole(x.objet, p, w, x.propre), `${classe} ${spec} ${niveau} ${l.emplacement} : ${x.objet.nom}`);
+        assert.ok(x.valeur >= 0.1 || (x.propre && x.objet.type === 'TRINKET'), `${classe} ${spec} ${niveau} : ${x.objet.nom} sans valeur`);
+      }
+    }
+  }
+});
+
+test('choixBis : objet réservé à une autre classe refusé, et armure de la classe seulement sur demande', () => {
+  const objets = {
+    1: { id: 1, nom: 'Casque de plaques', type: 'HEAD', sousType: 'Plaques', niveauRequis: 50, stats: { STRENGTH: 10 } },
+    2: { id: 2, nom: 'Casque de cuir', type: 'HEAD', sousType: 'Cuir', niveauRequis: 50, stats: { STRENGTH: 20 } },
+    3: { id: 3, nom: 'Casque du paladin', type: 'HEAD', sousType: 'Plaques', niveauRequis: 50, stats: { STRENGTH: 30 }, classes: ['paladin'] },
+  };
+  const lignes = [1, 2, 3].map((id) => ({ slot: 'head', a: { id, source: 'Quest: X' } }));
+  const d = { specs: { armes: { tranches: { 60: lignes }, montee: {} } }, objets };
+  const tete = (plus) => E.choixBis({ classe: 'guerrier', spec: 'armes', niveau: 60, ...plus }, d).bis.head.objet.id;
+  assert.strictEqual(tete(), 2);
+  assert.strictEqual(tete({ armureClasse: true }), 1);
+  assert.deepStrictEqual([E.armureDe('guerrier', 39), E.armureDe('guerrier', 40), E.armureDe('chaman', 39), E.armureDe('druide', 60), E.armureDe('mage', 60)],
+    ['Mailles', 'Plaques', 'Cuir', 'Cuir', 'Tissu']);
+});
+
+test('listes BiS : un objet qui ne vient que des donjons n\'est pas du pré-BiS, même si la source ne nomme que le boss', () => {
+  for (const classe of ['guerrier', 'paladin', 'chasseur', 'voleur', 'pretre', 'chaman', 'mage', 'demoniste', 'druide']) {
+    const d = bis(classe), donjon = new Set(d.catalogue.filter((c) => (c.s ? c.s.donjon : [c.a, c.h].filter(Boolean).every((x) => x.donjon))).map((c) => c.id));
+    for (const s of Object.values(d.specs)) for (const g of [s.tranches, s.montee]) for (const l of Object.values(g).flat()) for (const e of [l.a, l.h]) {
+      if (e && donjon.has(e.id)) assert.ok(e.donjon || e.raid || e.rang, `${classe} : ${e.nom} (${e.id}), ${e.source}`);
+      if (e && /dungeon bosses/.test(e.source)) assert.ok(e.donjon, `${classe} : ${e.nom} se paie en butin de donjon`);
+    }
+  }
 });

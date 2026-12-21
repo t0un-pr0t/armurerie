@@ -336,6 +336,13 @@ Fonctionnement :
   - Le script garde les pages téléchargées dans un dossier de cache (`node outils/bis.js <dossier>`, par défaut
     `armurerie-bis` dans le dossier temporaire) et les réutilise : pour rafraîchir, partir d'un dossier vide.
 
+  - Classe et rôle : un objet que son infobulle réserve à d'autres classes (`classes`) est retiré par le script et refusé
+    par le moteur. `Equipement.duRole` écarte les pièces de l'autre rôle (intelligence, esprit ou soins chez un
+    combattant ou un tank, force et agilité chez un lanceur de sorts) ; l'arme d'un combattant est jugée sur ses dégâts.
+    Un objet sans valeur pour la spé n'est pas proposé, sauf un bijou de ses propres listes.
+  - Un objet que le catalogue ne connaît qu'en donjon n'est pas du pré-BiS, même si la liste ne nomme que le boss.
+  - Le script s'arrête sans écrire la classe si une tranche manque dans une page (format du site changé).
+
   La valeur d'un objet additionne ses statistiques pondérées pour la spé (répartition de `REPARTITION`,
   PA, soins, mana, défense et armure des tanks, critique, DPS d'arme). Un bonus « dégâts et soins » des sorts compte
   pour les soins comme pour les dégâts. Seules les phrases générales « augmente vos chances … » comptent comme critique
@@ -349,7 +356,8 @@ Fonctionnement :
   (même choix que le simulateur, `Equipement.choixBis`). En haut, les personnages de l'armurerie (`GET /api/combattants`)
   remplissent classe, spé, niveau et faction d'un clic. « Pièces JcJ : sans » (`&jcj=0`) écarte les objets
   JcJ (`Equipement.estJcj` : rangs d'honneur, fournisseurs JcJ, réputations et quêtes des champs de bataille), pour qui
-  s'équipe seulement en donjon et en raid ; « Seulement les emplacements à améliorer » (`&diff=1`) cache ceux dont
+  s'équipe seulement en donjon et en raid ; « Armure : … seulement » (`&armure=1`) ne garde que le type d'armure de la
+  classe, sinon les pièces plus légères portent une étiquette ; « Seulement les emplacements à améliorer » (`&diff=1`) cache ceux dont
   le pré-BiS est déjà le BiS.
 - `/simulateur/comparateur.html` : comparateur d'objets. Deux objets saisis à la main remplacent tour à tour l'objet porté
   dans un emplacement (même conversion que le pré-BiS et le BiS, `Equipement.profilObjets`) ; la page montre la fiche

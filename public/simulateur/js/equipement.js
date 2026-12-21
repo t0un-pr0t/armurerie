@@ -582,6 +582,36 @@
     WEAPON: ['weapon', 'offHand'], WEAPONMAINHAND: ['weapon'], WEAPONOFFHAND: ['offHand'], SHIELD: ['offHand'], HOLDABLE: ['offHand'],
     RANGED: ['ranged'], RANGEDRIGHT: ['ranged'], THROWN: ['ranged'], RELIC: ['ranged'],
   };
+  // Objet réservé à certaines classes (« Classes : Voleur » de l'infobulle, champ classes) : jamais pour une autre
+  const deLaClasse = (o, classe) => !o || !o.classes || o.classes.includes(classe);
+  // Objet fait pour le rôle de la spé. Un combattant (tank compris) n'a que faire d'une pièce d'intelligence, d'esprit ou
+  // de soins, un lanceur de sorts d'une pièce de force et d'agilité : avant ce tri, l'endurance ou l'armure suffisaient à
+  // les faire passer devant (épaulières d'intelligence du voleur, bâton de soins de l'ours). Refusé : ce qui n'a que des
+  // stats de l'autre rôle, et, hors des listes de la spé (propre), ce qui en a plus du double. L'arme d'un combattant est
+  // gardée : elle vaut par ses dégâts. Les dégâts des sorts servent au paladin Protection (menace).
+  function duRole(o, p, w, propre = false) {
+    const lanceur = !!w.lanceur || w.physique < 0.5;
+    const distance = ['RANGED', 'RANGEDRIGHT', 'THROWN'].includes(o.type);
+    if (o.arme && !lanceur && p.classe !== 'druide' && (p.classe === 'chasseur' ? distance : !distance)) return true;
+    const t = statsObjet(o, p), pct = critiques(o, w);
+    const degats = t.ps * COUT.ps;
+    const sorts = t.intelligence + t.esprit + t.mp5 * 2.5 + t.soins * 0.45;
+    const physique = t.force + t.agilite + t.pa * COUT.pa + ((pct.crit || 0) + (pct.toucher || 0)) * 8;
+    const defense = t.defense + ((pct.esquive || 0) + (pct.parade || 0) + (pct.blocage || 0)) * 8;
+    const degatsUtiles = !lanceur && w.tank && (w.ps || 0) >= 0.3;
+    const utile = lanceur ? sorts + degats + ((pct.critSort || 0) + (pct.touchSort || 0)) * 8
+      : physique + (w.tank ? defense : 0) + (degatsUtiles ? degats : 0);
+    const autre = lanceur ? physique + defense : sorts + (degatsUtiles ? 0 : degats) + ((pct.critSort || 0) + (pct.touchSort || 0)) * 8;
+    return autre <= 0 || (utile > 0 && (propre || autre <= 2 * utile));
+  }
+  // Type d'armure de la classe au niveau n (le plus lourd qu'elle sache porter)
+  const armureDe = (classe, n) => (['pretre', 'mage', 'demoniste'].includes(classe) ? 'Tissu' : ['voleur', 'druide'].includes(classe) ? 'Cuir'
+    : n >= 40 ? ARMURE_40[classe] : ['guerrier', 'paladin'].includes(classe) ? 'Mailles' : 'Cuir');
+  const TYPES_ARMURE = ['Tissu', 'Cuir', 'Mailles', 'Plaques'];
+  // Pièce d'un type d'armure plus léger que celui de la classe (les capes, en tissu pour tous, ne comptent pas)
+  const armureLegere = (o, classe, n) => o.type !== 'CLOAK' && TYPES_ARMURE.includes(o.sousType)
+    && TYPES_ARMURE.indexOf(o.sousType) < TYPES_ARMURE.indexOf(armureDe(classe, n));
+
   // Mailles des chasseurs et chamans, plaques des guerriers et paladins : à partir du niveau 40, comme dans Classic
   // (les listes n'en donnent pas avant)
   const ARMURE_40 = { chasseur: 'Mailles', chaman: 'Mailles', guerrier: 'Plaques', paladin: 'Plaques' };
@@ -590,6 +620,7 @@
   // deux mains du vindicte…)
   const famille = (t) => (['WEAPON', 'WEAPONMAINHAND', 'WEAPONOFFHAND'].includes(t) ? 'UNE_MAIN' : t);
   const portable = (r, p, n) => (slot, o) => {
+    if (!deLaClasse(o, p.classe)) return false;
     if (niveauDispo(o) > n || (n < 40 && ARMURE_40[p.classe] && o.sousType === ARMURE_40[p.classe])) return false;
     const propres = r.typesPropres[slot];
     if (!['weapon', 'offHand', 'ranged'].includes(slot) || !propres) return true;
@@ -619,14 +650,14 @@
       const deja = liste.get(o.id);
       if (deja) { deja.conseille = deja.conseille || conseille; return; }
       liste.set(o.id, { objet: { ...o, icone: iconeObjet(o.icone) }, source: e.source, donjon: e.donjon, raid: e.raid, rang: e.rang,
-        reputation: reputationDe(e.source), classic: !!e.classic, origine, conseille, ...(e.lienQuete ? { lienQuete: e.lienQuete } : {}) });
+        reputation: reputationDe(e.source), classic: !!e.classic, origine, conseille, propre, ...(e.lienQuete ? { lienQuete: e.lienQuete } : {}) });
     };
     // Listes de la spé d'abord, puis celles des autres spés de la classe (mêmes armures et armes portables)
     const cle = Object.keys(d.specs).find((k) => d.specs[k] === spec);
     for (const k of [cle, ...Object.keys(d.specs).filter((x) => x !== cle)]) {
       const sp = d.specs[k], autre = k === cle ? '' : ' (autre spé)';
       for (const [t, lignes] of Object.entries(sp.tranches)) for (const l of lignes) ajouter(l, `BiS JcJ ${t === '60' ? 'niveau 60' : `tranche ${t}`}${autre}`, !autre && Number(t) === tranche, !autre);
-      for (const [niv, lignes] of Object.entries(sp.montee)) for (const l of lignes) ajouter(l, `${niv === 'preraid' ? 'pré-raid niveau 60' : `montée, niveau ${niv}`}${autre}`, false, !autre);
+      for (const [niv, lignes] of Object.entries(sp.montee)) for (const l of lignes) ajouter(l, `${niv === 'preraid' ? 'pré-raid niveau 60' : niv === 'arrivee' ? 'arrivée au niveau 60' : `montée, niveau ${niv}`}${autre}`, false, !autre);
     }
     // Le catalogue : tous les objets de Forever que porte la classe (entrée { id, s } pour les deux factions, sinon
     // { id, a, h }), les objets des listes compris, dont l'entrée de liste, déjà posée, reste. Armes, main gauche et
@@ -673,8 +704,12 @@
     const score = (c, bonus) => c.valeur * (bonus && c.conseille && !sansJcj ? 1.15 : 1);
     const rangs = { false: {}, true: {} };
     for (const [slot, liste] of Object.entries(r.parSlot)) {
-      const xs = [...liste.values()].filter((c) => porteOk(slot, c.objet) && !(sansJcj && estJcj(c)))
-        .map((c) => ({ ...c, valeur: valeurObjet(c.objet, p, w) }));
+      // Sans valeur pour la spé (hameçon de pêche, sifflet…) : écarté, sauf un bijou de ses propres listes, qui vaut par
+      // son effet. Avec p.armureClasse, seul le type d'armure de la classe reste.
+      const xs = [...liste.values()].filter((c) => porteOk(slot, c.objet) && !(sansJcj && estJcj(c)) && duRole(c.objet, p, w, c.propre)
+        && !(p.armureClasse && armureLegere(c.objet, p.classe, n)))
+        .map((c) => ({ ...c, valeur: valeurObjet(c.objet, p, w) }))
+        .filter((c) => c.valeur >= 0.1 || (c.propre && slot === 'trinket'));
       rangs.false[slot] = xs.slice().sort((a, b) => b.valeur - a.valeur);
       rangs.true[slot] = xs.sort((a, b) => score(b, true) - score(a, true));
     }
@@ -1308,7 +1343,7 @@
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, estJcj, sourceHtml, sourceDeFaction, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
+    choixBis, duRole, deLaClasse, armureDe, armureLegere, estJcj, sourceHtml, sourceDeFaction, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
     poidsJcj, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,

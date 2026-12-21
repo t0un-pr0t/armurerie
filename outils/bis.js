@@ -54,7 +54,7 @@ const DONJONS = [
   'Sunken Temple', "Atal'Hakkar", 'Blackrock Depths', 'Blackrock Spire', 'Dire Maul', 'Stratholme', 'Scholomance',
   'Hall of Thanes', 'Ruins of Lordaeron', 'Excavation Site', 'City of Dalaran', 'Drowned City', "Krol'dok",
   'Alcaz Prison', 'Blackmaw Hold', "Shaper's Terrace", 'Barrow Deeps', 'Hyjal Summit', "Onyxia's Lair",
-  'Molten Core', "Zul'Gurub", 'Dungeon drop', 'Drops in',
+  'Molten Core', "Zul'Gurub", 'Dungeon drop', 'Drops in', 'dungeon bosses',
 ];
 const RAIDS = ['Barrow Deeps', 'Hyjal Summit', "Onyxia's Lair", 'Molten Core', "Zul'Gurub"];
 
@@ -89,13 +89,15 @@ const raid = (src) => RAIDS.some((d) => src.includes(d));
 const rang = (src) => { const m = /PvP rank (\d+)/.exec(src); return m ? Number(m[1]) : null; };
 const entree = (id, nom, source) => ({ id: Number(id), nom, source, donjon: donjon(source), raid: raid(source), rang: rang(source) });
 
-// ForeverBattlegrounds : une table par tranche (« Levels 10–19 » … « Level 60 »)
+// ForeverBattlegrounds : une table par tranche (« Levels 10–19 » … « Levels 50–59 », « End-game PvP gear »)
 function lireFbg(html) {
   const tranches = {};
   const parties = html.split(/<h2[^>]*>/).slice(1);
   for (const p of parties) {
     const titre = texte(p.slice(0, p.indexOf('</h2>')));
-    const m = titre.match(/^Levels? (?:\d+[–-])?(\d+)$/);
+    // Le niveau 60 a deux tables : l'équipement JcJ de fin de jeu (sa tranche), et ce qu'on trouve en arrivant à 60,
+    // sans honneur ni raid (« arrivee »)
+    const m = /^End-game PvP gear$/i.test(titre) ? [titre, '60'] : /^Just dinged 60\b/i.test(titre) ? [titre, 'arrivee'] : titre.match(/^Levels? (?:\d+[–-])?(\d+)$/);
     if (!m) continue;
     const table = p.match(/<table class="gear">([\s\S]*?)<\/table>/);
     if (!table) continue;
@@ -175,6 +177,8 @@ const TYPES = {
   'Main gauche': 'WEAPONOFFHAND', 'Tenu(e) en main gauche': 'HOLDABLE', 'Tenu en main gauche': 'HOLDABLE',
   'À distance': 'RANGED', 'Armes de jet': 'THROWN', 'Arme de jet': 'THROWN', 'Relique': 'RELIC', 'Chemise': 'BODY', 'Tabard': 'TABARD',
 };
+// Numéros de classe de Wowhead
+const CLASSES_WOWHEAD = { 1: 'guerrier', 2: 'paladin', 3: 'chasseur', 4: 'voleur', 5: 'pretre', 7: 'chaman', 8: 'mage', 9: 'demoniste', 11: 'druide' };
 const inconnus = new Map();
 function lireInfobulle(id, d, nomAnglais) {
   const t = d.tooltip || '';
@@ -220,6 +224,9 @@ function lireInfobulle(id, d, nomAnglais) {
       : /esquiv/.test(l) ? 'esquive' : /parer/.test(l) ? 'parade' : /bloquer/.test(l) ? 'blocage' : null;
     if (k) pct[k] = (pct[k] || 0) + v;
   }
+  // « Classes : Voleur » : objet réservé (le masque du catalogue l'ignore souvent)
+  const reserve = /wowhead-tooltip-item-classes">([\s\S]*?)<\/div>/.exec(t);
+  const classes = reserve ? [...reserve[1].matchAll(/class=(\d+)/g)].map((m) => CLASSES_WOWHEAD[m[1]]).filter(Boolean) : [];
   const dmg = /<!--dmg-->[^<\d]*(\d+) - (\d+)/.exec(t);
   const vitesse = nombre(/<!--spd-->([\d.]+)/);
   const dps = nombre(/<!--dps-->\(([\d.]+)/);
@@ -227,7 +234,7 @@ function lireInfobulle(id, d, nomAnglais) {
   return {
     id, nom, qualite: QUALITES[d.quality] || 'COMMON', icone: d.icon || null, type, sousType,
     ilvl: nombre(/<!--ilvl-->(\d+)/), niveauRequis: nombre(/<!--rlvl-->(\d+)/), armure: nombre(/<!--amr-->[^<\d]*(\d+)/) || 0,
-    stats, pct: Object.keys(pct).length ? pct : undefined,
+    stats, pct: Object.keys(pct).length ? pct : undefined, classes: classes.length ? classes : undefined,
     arme: dmg && vitesse ? { min: Number(dmg[1]), max: Number(dmg[2]), vitesse, dps: dps || Math.round((Number(dmg[1]) + Number(dmg[2])) / 2 / vitesse * 10) / 10 } : null,
   };
 }
@@ -412,6 +419,8 @@ async function parLots(xs, n, f) {
     parNom.get(x[0]).push([Number(id), x]);
   }
   const confirme = (id) => !!(cat[id] && cat[id][9].length) || butin.has(id);
+  // Objet qui ne s'obtient qu'en donjon : toutes ses sources du catalogue, ou, sans source, le butin des donjons
+  const deDonjon = (id) => (cat[id] && cat[id][9].length ? cat[id][9].every((x) => donjon(texteSource(x, cat[id][0]))) : butin.has(id));
   for (const [classeEn, classe] of Object.entries(CLASSES)) {
     const specs = {};
     const noms = new Map();
@@ -426,6 +435,10 @@ async function parLots(xs, n, f) {
         montee: ts ? lireTs(ts) : {},
       };
       const s = specs[spec];
+      // Un titre changé sur le site ferait perdre une tranche sans bruit : mieux vaut s'arrêter avant d'écrire
+      const manquent = ['19', '29', '39', '49', '59', '60'].filter((t) => !(s.tranches[t] || []).length);
+      if (manquent.length) throw new Error(`${urlFbg} : tranche(s) ${manquent.join(', ')} introuvable(s), format de la page changé ?`);
+      if (s.tranches.arrivee) { s.montee.arrivee = s.tranches.arrivee; delete s.tranches.arrivee; }
       for (const g of [s.tranches, s.montee]) {
         for (const [k, lignes] of Object.entries(g)) {
           for (const l of lignes) {
@@ -443,6 +456,13 @@ async function parLots(xs, n, f) {
       for (const l of [...Object.values(s.tranches), ...Object.values(s.montee)].flat()) for (const e of [l.a, l.h]) if (e) {
         noms.set(e.id, e.nom);
         if (e.classic && confirme(e.id)) delete e.classic;
+        // La source des listes nomme parfois le boss ou la quête sans le donjon (« Kirtonos the Herald ») : le catalogue tranche
+        if (!e.donjon && !e.raid && !e.rang && deDonjon(e.id)) {
+          const lieu = ((cat[e.id] || [])[9] || []).map((x) => DONJONS.find((d) => texteSource(x, '').includes(d))).find(Boolean);
+          e.donjon = true;
+          if (lieu) e.source = `${e.source.replace(/\s*Classic$/, '')}, ${lieu}`;
+          console.log(`  ${spec} : ${e.nom} (${e.id}) vient d'un donjon (${e.source})`);
+        }
       }
     }
     let catalogue = catalogueDe(classe, cat);
@@ -457,6 +477,13 @@ async function parLots(xs, n, f) {
       if (o.niveauRequis == null && cat[id] && cat[id][6] > 0) o.niveauRequis = cat[id][6];
       objets[id] = o;
     });
+    // Objets que leur infobulle réserve à d'autres classes : hors des listes, du catalogue et des objets
+    const reserves = new Set(ids.filter((id) => objets[id] && objets[id].classes && !objets[id].classes.includes(classe)));
+    for (const id of reserves) { console.log(`  ${classe} : ${objets[id].nom} (${id}) réservé à ${objets[id].classes.join(', ')}, retiré`); delete objets[id]; }
+    for (const s of Object.values(specs)) for (const g of [s.tranches, s.montee]) for (const [k, lignes] of Object.entries(g)) {
+      for (const l of lignes) for (const f of ['a', 'h']) if (l[f] && reserves.has(l[f].id)) l[f] = null;
+      g[k] = lignes.filter((l) => l.a || l.h);
+    }
     const avant = catalogue.length;
     catalogue = catalogue.filter((c) => objets[c.id] && objets[c.id].type);
     const sortie = { classe, maj, specs, catalogue, objets };

@@ -2,7 +2,7 @@
  * Page BiS et pré-BiS : pour une classe, une spécialisation, un niveau et une faction, le meilleur
  * objet de chaque emplacement sans donjon (pré-BiS) et donjons compris (BiS). Les listes et le catalogue viennent de
  * data/bis/<classe>.json (outils/bis.js) ; le choix est celui du simulateur (Equipement.choixBis).
- * L'adresse garde la sélection : bis.html?classe=druide&spec=farouche&niveau=60&faction=horde (&jcj=0, &diff=1)
+ * L'adresse garde la sélection : bis.html?classe=druide&spec=farouche&niveau=60&faction=horde (&jcj=0, &armure=1, &diff=1)
  * Raccourcis : les personnages de l'armurerie (GET /api/combattants) remplissent la sélection d'un clic.
  */
 (function () {
@@ -58,6 +58,7 @@
   const valeur = (id) => [...$(id).children].find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.v;
   bascule('faction', /horde/i.test(q.get('faction') || '') ? 'horde' : 'alliance');
   bascule('jcj', q.get('jcj') === '0' ? '0' : '1');
+  bascule('armure', q.get('armure') === '1' ? '1' : '0');
   $('differences').checked = q.get('diff') === '1';
 
   const niveau = () => Math.max(10, Math.min(60, Math.round(Number($('niveau').value) || 60)));
@@ -114,20 +115,29 @@
     return a ? `<div class="note">Une seule récompense par quête : le BiS prend ${esc(a.objet.nom)} (${esc(a.emplacementNom.toLowerCase())}) à la place.</div>` : '';
   }
 
+  // Les mots courants des sources, écrites en anglais par les sites (les noms propres restent)
+  const MOTS = [[/\bQuest reward: /g, 'Récompense de quête : '], [/\bQuest: /g, 'Quête : '], [/\bCrafted: /g, 'Artisanat : '], [/\bDrop: /g, 'Butin : '],
+    [/\bVendor: /g, 'Marchand : '], [/, or the Auction House/g, ' ou hôtel des ventes'], [/\bPvP rank (\d+)/g, 'rang JcJ $1'], [/\bDrops in /g, 'Butin de '],
+    [/\bBlacksmithing\b/g, 'Forge'], [/\bLeatherworking\b/g, 'Travail du cuir'], [/\bTailoring\b/g, 'Couture'], [/\bEngineering\b/g, 'Ingénierie'],
+    [/\bAlchemy\b/g, 'Alchimie'], [/\bEnchanting\b/g, 'Enchantement'], [/\bJewelcrafting\b/g, 'Joaillerie']];
+  // (hors des balises : les liens de quête gardent leur adresse)
+  const sourceFr = (html) => html.split(/(<[^>]*>)/).map((x, i) => (i % 2 ? x : MOTS.reduce((t, [de, vers]) => t.replace(de, vers), x))).join('');
+
   function objetHtml(c, note = '') {
-    const o = c.objet;
+    const o = c.objet, classe = $('classe').value;
     const marques = [
       c.conseille && valeur('jcj') === '1' ? '<span class="marque liste" title="Objet de la liste BiS JcJ de ce niveau">liste JcJ</span>' : '',
       c.raid ? '<span class="marque donjon">raid</span>' : c.donjon ? '<span class="marque donjon">donjon</span>' : '',
       c.rang > 6 ? `<span class="marque donjon">rang JcJ ${c.rang}</span>` : '',
+      E.armureLegere(o, classe, niveau()) ? `<span class="marque leger" title="Plus léger que l'armure de la classe (${E.armureDe(classe, niveau()).toLowerCase()}), mais meilleur pour cette spécialisation">${esc(o.sousType)}</span>` : '',
       c.classic ? '<span class="marque classic" title="Objet repris de Classic : sa présence dans Forever n\'est pas confirmée">classique</span>' : '',
     ].join('');
     const info = [o.sousType, o.niveauRequis ? `niveau ${o.niveauRequis}` : ''].filter(Boolean).join(' · ');
     return `<div class="objet">
       ${o.icone ? `<img src="${esc(o.icone)}" alt="" width="36" height="36" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}
       <div><a class="${QUALITE_CLS[o.qualite] || ''}" href="https://www.wowhead.com/forever/item=${o.id}" target="_blank" rel="noopener">${esc(o.nom)}</a> <span class="discret" style="font-size:12px">${esc(info)}</span></div>
-      <div class="stats">${esc(statsTexte(o))}</div>
-      <div class="source">${marques}${E.sourceHtml(c.source, c.quete ?? c.lienQuete)}${c.origine === 'catalogue' ? ' · <span title="Objet du catalogue de Timesaver, absent des listes BiS de la classe">hors listes</span>' : c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>${note}
+      <div class="stats">${esc(statsTexte(o)) || '<span class="discret">Pas de statistiques : il vaut par son effet (voir l\'infobulle Wowhead)</span>'}</div>
+      <div class="source">${marques}${sourceFr(E.sourceHtml(c.source, c.quete ?? c.lienQuete))}${c.origine === 'catalogue' ? ' · <span title="Objet du catalogue de Timesaver, absent des listes BiS de la classe">hors listes</span>' : c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>${note}
     </div>`;
   }
   const col = (quoi) => `<div class="etiq-col ${quoi === 'Pré-BiS' ? 'pre' : 'bis'}">${quoi}</div>`;
@@ -139,9 +149,9 @@
   let jeton = 0;
   async function afficher() {
     const j = ++jeton;
-    const classe = $('classe').value, spec = $('spec').value, n = niveau(), faction = valeur('faction'), jcj = valeur('jcj') === '1';
+    const classe = $('classe').value, spec = $('spec').value, n = niveau(), faction = valeur('faction'), jcj = valeur('jcj') === '1', armureClasse = valeur('armure') === '1';
     const diff = $('differences').checked;
-    history.replaceState(null, '', `?classe=${classe}&spec=${encodeURIComponent(spec)}&niveau=${n}&faction=${faction}${jcj ? '' : '&jcj=0'}${diff ? '&diff=1' : ''}`);
+    history.replaceState(null, '', `?classe=${classe}&spec=${encodeURIComponent(spec)}&niveau=${n}&faction=${faction}${jcj ? '' : '&jcj=0'}${armureClasse ? '&armure=1' : ''}${diff ? '&diff=1' : ''}`);
     marquerPerso();
     let d;
     try { d = await charger(classe); } catch (e) {
@@ -149,7 +159,8 @@
       return;
     }
     if (j !== jeton) return;
-    const c = E.choixBis({ classe, spec, niveau: n, faction, jcj }, d);
+    const c = E.choixBis({ classe, spec, niveau: n, faction, jcj, armureClasse }, d);
+    $('armure-classe').textContent = `${E.armureDe(classe, n)} seulement`;
     if (!c) { $('intro').textContent = 'Pas de liste pour cette spécialisation.'; $('liste').innerHTML = ''; return; }
     const nomSpec = SPECS[classe][spec];
     document.title = `BiS ${A.CLASSES[classe].nom} ${nomSpec} ${n} · Armurerie Forever`;
@@ -157,10 +168,12 @@
     const nMeme = c.lignes.filter(meme).length;
     $('intro').innerHTML = `<b>${esc(A.CLASSES[classe].nom)} ${esc(nomSpec)}</b>, niveau ${n} : `
       + `<b>${nMeme}</b> emplacement${nMeme > 1 ? 's' : ''} sur ${c.lignes.length} ${nMeme > 1 ? 'ont' : 'a'} déjà leur meilleur objet hors donjon.`;
+    const pr = E.priorites({ classe, spec, niveau: n });
+    $('priorites').innerHTML = `Statistiques recherchées, de la plus utile à la moins utile : ${[...pr.stats, ...pr.bonus].sort((a, b) => b.poids - a.poids).map((x) => `<b>${esc(x.nom)}</b>`).join(', ')}.`;
     const rows = c.lignes.filter((l) => !diff || !meme(l)).map((l) => `<div class="ligne"><div class="slot">${esc(l.emplacementNom)}</div>`
       + (meme(l) ? `<div class="case large"><span class="identique">Pré-BiS et BiS</span>${objetHtml(l.pre)}</div>`
         : caseHtml(l.pre, 'Pré-BiS') + caseHtml(l.bis, 'BiS', noteQuete(l))) + '</div>').join('');
-    $('liste').innerHTML = '<div class="ligne entetes"><div>Emplacement</div><div class="pre">Pré-BiS · sans donjon</div><div class="bis">BiS · donjons compris</div></div>'
+    $('liste').innerHTML = '<div class="ligne entetes"><div>Emplacement</div><div class="pre">Pré-BiS · sans donjon</div><div class="bis">BiS · donjons et raids compris</div></div>'
       + (rows || '<p class="vide">Tous les emplacements ont déjà leur meilleur objet hors donjon.</p>');
     const s = c.sources || {};
     $('sources').innerHTML = `Sources : ${[s.bis && `<a href="${esc(s.bis)}" target="_blank" rel="noopener">ForeverBattlegrounds</a> (BiS JcJ par niveau)`,
@@ -173,7 +186,7 @@
   $('spec').addEventListener('change', afficher);
   $('niveau').addEventListener('change', afficher);
   $('differences').addEventListener('change', afficher);
-  for (const id of ['faction', 'jcj']) {
+  for (const id of ['faction', 'jcj', 'armure']) {
     $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { bascule(id, b.dataset.v); afficher(); } });
   }
   afficher();
