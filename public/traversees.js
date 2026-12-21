@@ -12,6 +12,7 @@
   // Coordonnées de la carte du monde classique (warcraft.wiki.gg, WorldMap-World-old.jpg, 1002×668),
   // recadrée de 100 px à gauche et 45 px en haut
   const W = 820, H = 545;
+  const { fond, vagues: semerVagues, navire, vignette } = window.DessinsTraversees; // traversees-dessins.js
 
   // Côtes relevées sur cette carte (contours simplifiés), lacs à part
   const TERRES = {
@@ -29,20 +30,20 @@
 
   // Ports : position du quai (en mer), côté de la terre (le ponton y mène), position de l'étiquette
   const PORTS = {
-    hurlevent: { nom: 'Hurlevent', x: 598, y: 362, ponton: 'est', lx: 590, ly: 366, a: 'end' },
+    hurlevent: { nom: 'Hurlevent', x: 598, y: 362, ponton: 'est', lx: 616, ly: 367, a: 'start' },
     auberdine: { nom: 'Auberdine', x: 82, y: 167, ponton: 'est', lx: 94, ly: 184, a: 'start' },
-    menethil: { nom: 'Menethil', x: 595.5, y: 273, ponton: 'est', lx: 588, ly: 285, a: 'end' },
+    menethil: { nom: 'Menethil', x: 595.5, y: 273, ponton: 'est', lx: 613, ly: 278, a: 'start' },
     austrivage: { nom: 'Austrivage', x: 652, y: 226, ponton: 'nord', lx: 660, ly: 240, a: 'start' },
     theramore: { nom: 'Theramore', x: 207, y: 379, ponton: 'ouest', lx: 218, ly: 400, a: 'start' },
     ruttheran: { nom: "Rut'theran", x: 100, y: 76, ponton: 'ouest', lx: 108, ly: 74, a: 'start' },
-    plumelune: { nom: 'Bastion de Plumelune', court: 'Plumelune', x: 31.5, y: 419, ponton: 'ouest', lx: 6, ly: 450, a: 'start' },
+    plumelune: { nom: 'Bastion de Plumelune', court: 'Plumelune', x: 31.5, y: 419, ponton: 'ouest', lx: 12, ly: 452, a: 'start' },
     oubliee: { nom: 'Côte oubliée', x: 40, y: 427, ponton: 'est', lx: 52, ly: 424, a: 'start' },
-    dalaran: { nom: 'Dalaran', x: 640, y: 158, ponton: 'ciel', lx: 650, ly: 162, a: 'start' },
-    zephras: { nom: 'Île de Zéphras', x: 492, y: 53, ponton: 'ciel', lx: 492, ly: 88, a: 'middle' },
+    dalaran: { nom: 'Dalaran', mage: true, x: 640, y: 158, ponton: 'ciel', lx: 650, ly: 162, a: 'start' },
+    zephras: { nom: 'Île de Zéphras', mage: true, x: 492, y: 53, ponton: 'ciel', lx: 492, ly: 101, a: 'middle' },
     // Horde : tours des zeppelins (Durotar, Tirisfal, Strangleronce) et plateau de l'aéronef au nord des Pitons-du-Tonnerre
-    orgrimmar: { nom: 'Orgrimmar', x: 218, y: 212, ponton: 'ciel', lx: 230, ly: 206, a: 'start' },
+    orgrimmar: { nom: 'Orgrimmar', x: 218, y: 212, ponton: 'ciel', lx: 243, ly: 213, a: 'start' },
     fossoyeuse: { nom: 'Fossoyeuse', x: 605, y: 130, ponton: 'ciel', lx: 616, ly: 124, a: 'start' },
-    gromgol: { nom: "Grom'gol", x: 598, y: 425, ponton: 'ciel', lx: 588, ly: 430, a: 'end' },
+    gromgol: { nom: "Grom'gol", x: 598, y: 425, ponton: 'ciel', lx: 610, ly: 429, a: 'start' },
     guetteurs: { nom: 'Plateau des Guetteurs-du-ciel', court: 'Guetteurs-du-ciel', x: 100, y: 280, ponton: 'ciel', lx: 108, ly: 268, a: 'start' },
   };
 
@@ -68,18 +69,19 @@
   }));
 
   // Lignes : escales dans l'ordre (la dernière repart vers la première), vitesse en unités de carte par seconde,
-  // couleur propre (route, voiles, sillage, légende)
+  // couleur propre (route, voiles, sillage, légende),
+  // modèle de navire selon le peuple qui l'exploite
   const LIGNES = [
-    { nom: 'Hurlevent ⇄ Auberdine', escales: ['hurlevent', 'auberdine'], vitesse: 14, decalage: 0, couleur: '#f2c14e' },
-    { nom: 'Auberdine → Menethil → Austrivage', escales: ['auberdine', 'menethil', 'austrivage'], vitesse: 15, decalage: 9, couleur: '#ff6f61' },
-    { nom: 'Menethil ⇄ Theramore', escales: ['menethil', 'theramore'], vitesse: 11, decalage: 4, couleur: '#3fd8c8' },
-    { nom: "Rut'theran ⇄ Auberdine", escales: ['ruttheran', 'auberdine'], vitesse: 6, decalage: 2, couleur: '#f58bd8' },
-    { nom: 'Plumelune ⇄ Côte oubliée', escales: ['plumelune', 'oubliee'], vitesse: 3, decalage: 6, couleur: '#a3e36a' },
-    { nom: 'Dalaran ⇄ Île de Zéphras', escales: ['dalaran', 'zephras'], vitesse: 11, decalage: 3, volant: true, couleur: '#b9a0ff' },
-    { nom: 'Orgrimmar ⇄ Fossoyeuse', escales: ['orgrimmar', 'fossoyeuse'], vitesse: 15, decalage: 0, volant: true, horde: true, couleur: '#ff5a4e' },
-    { nom: "Orgrimmar ⇄ Grom'gol", escales: ['orgrimmar', 'gromgol'], vitesse: 15, decalage: 5, volant: true, horde: true, couleur: '#ffb347' },
-    { nom: "Fossoyeuse ⇄ Grom'gol", escales: ['fossoyeuse', 'gromgol'], vitesse: 13, decalage: 8, volant: true, horde: true, couleur: '#7fd36b' },
-    { nom: 'Guetteurs-du-ciel ⇄ Île de Zéphras', escales: ['guetteurs', 'zephras'], vitesse: 14, decalage: 2, volant: true, horde: true, couleur: '#6fc3ff' },
+    { nom: 'Hurlevent ⇄ Auberdine', modele: 'humain', escales: ['hurlevent', 'auberdine'], vitesse: 14, decalage: 0, couleur: '#f2c14e' },
+    { nom: 'Auberdine → Menethil → Austrivage', modele: 'humain', escales: ['auberdine', 'menethil', 'austrivage'], vitesse: 15, decalage: 9, couleur: '#ff6f61' },
+    { nom: 'Menethil ⇄ Theramore', modele: 'humain', escales: ['menethil', 'theramore'], vitesse: 11, decalage: 4, couleur: '#3fd8c8' },
+    { nom: "Rut'theran ⇄ Auberdine", modele: 'elfe', escales: ['ruttheran', 'auberdine'], vitesse: 6, decalage: 2, couleur: '#f58bd8' },
+    { nom: 'Plumelune ⇄ Côte oubliée', modele: 'elfe', escales: ['plumelune', 'oubliee'], vitesse: 3, decalage: 6, couleur: '#a3e36a' },
+    { nom: 'Dalaran ⇄ Île de Zéphras', modele: 'mage', escales: ['dalaran', 'zephras'], vitesse: 11, decalage: 3, volant: true, couleur: '#b9a0ff' },
+    { nom: 'Orgrimmar ⇄ Fossoyeuse', modele: 'gobelin', escales: ['orgrimmar', 'fossoyeuse'], vitesse: 15, decalage: 0, volant: true, horde: true, couleur: '#ff5a4e' },
+    { nom: "Orgrimmar ⇄ Grom'gol", modele: 'gobelin', escales: ['orgrimmar', 'gromgol'], vitesse: 15, decalage: 5, volant: true, horde: true, couleur: '#ffb347' },
+    { nom: "Fossoyeuse ⇄ Grom'gol", modele: 'gobelin', escales: ['fossoyeuse', 'gromgol'], vitesse: 13, decalage: 8, volant: true, horde: true, couleur: '#7fd36b' },
+    { nom: 'Guetteurs-du-ciel ⇄ Île de Zéphras', modele: 'tauren', escales: ['guetteurs', 'zephras'], vitesse: 14, decalage: 2, volant: true, horde: true, couleur: '#6fc3ff' },
   ];
   let faction = 'alliance';
   const deFaction = (l) => (faction === 'horde') === !!l.horde;
@@ -119,54 +121,47 @@
     <div class="carte"><div class="bulle" hidden></div></div>
     <ul class="lignes" aria-live="off"></ul>`;
 
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': "Carte animée des liaisons maritimes de l'Alliance entre Kalimdor et les Royaumes de l'Est" });
-  bloc.querySelector('.carte').appendChild(svg);
+  const carte = bloc.querySelector('.carte');
+  // Rien ne pousse sous les ports ni sous leurs noms
+  const evites = Object.values(PORTS).flatMap((p) => {
+    const l = (p.court || p.nom).length * 6.4, x = p.a === 'end' ? p.lx - l : p.a === 'middle' ? p.lx - l / 2 : p.lx;
+    return [{ x1: x - 5, x2: x + l + 5, y1: p.ly - 13, y2: p.ly + 9 }, { x1: p.x - 15, x2: p.x + 15, y1: p.y - 17, y2: p.y + 14 }];
+  });
+  evites.push({ x1: 72, x2: 198, y1: 276, y2: 298 }, { x1: 616, x2: 756, y1: 318, y2: 358 }); // noms des continents
+  const decor = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'decor', 'aria-hidden': 'true' });
+  decor.innerHTML = fond({ W, H, terres: TERRES, lacs: LACS, evites });
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'anime', role: 'img', 'aria-label': "Carte animée des liaisons maritimes de l'Alliance entre Kalimdor et les Royaumes de l'Est" });
+  carte.append(decor, svg);
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
-    <radialGradient id="tr-mer" cx="50%" cy="45%" r="75%">
-      <stop offset="0" stop-color="#173a5c"/><stop offset="1" stop-color="#0a1726"/>
-    </radialGradient>
-    <linearGradient id="tr-terre" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3f4a33"/><stop offset="1" stop-color="#2c3424"/>
-    </linearGradient>
-    <linearGradient id="tr-sable" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#6d6a4a"/><stop offset="1" stop-color="#4d4a33"/>
-    </linearGradient>
-    <radialGradient id="tr-lueur"><stop offset="0" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>`;
-
-  el('rect', { width: W, height: H, fill: 'url(#tr-mer)' }, svg);
+    <radialGradient id="tr-lueur"><stop offset="0" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="tr-nuage"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#eaf2fa" stop-opacity=".4"/><stop offset="1" stop-color="#dfe9f5" stop-opacity="0"/></radialGradient>`;
 
   // Vagues qui dérivent doucement
   const vagues = el('g', { class: 'vagues' }, svg);
-  for (let i = 0; i < 70; i++) {
-    const x = (i * 137) % W, y = 14 + ((i * 89) % (H - 28));
-    el('path', { d: `M${x} ${y} q4 -3 8 0 t8 0`, style: `animation-delay:${-(i % 9) * 0.9}s` }, vagues);
-  }
+  semerVagues(TERRES, W, H).forEach(([x, y], i) => el('path', { d: `M${x} ${y}q2.5 -2.6 5 0t5 0t5 0t5 0M${x + 6} ${y + 4}q2.5 -2.2 5 0t5 0`, style: `animation-delay:${-(i % 9) * 0.9}s` }, vagues));
 
-  // Le Maelström, au milieu de la Grande Mer
-  const mael = el('g', { class: 'maelstrom', transform: 'translate(400 295)' }, svg);
+  // Le Maelström, au milieu de la Grande Mer : bras d'écume qui tournent, vus de biais
+  const mael = el('g', { class: 'maelstrom', transform: 'translate(400 295) scale(1 .72)' }, svg);
   const spirale = el('g', {}, mael);
-  for (let b = 0; b < 3; b++) {
-    let d = '';
-    for (let k = 0; k <= 60; k++) {
-      const a = b * 2.094 + k * 0.16, r = 4 + k * 0.75;
-      d += `${k ? 'L' : 'M'}${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r * 0.8).toFixed(1)}`;
-    }
-    el('path', { d }, spirale);
+  for (let b = 0; b < 5; b++) {
+    // Chaque bras est une lame : large au bord, fine vers le gouffre
+    const bord = (ep) => Array.from({ length: 31 }, (_, k) => {
+      const a = b * 1.2566 + k * 0.13, r = 7 + k * 1.45 + ep * k / 30;
+      return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+    });
+    el('path', { d: `M${bord(-2.2).join('L')}L${bord(2.2).reverse().join('L')}Z` }, spirale);
   }
 
-  // Terres et lacs
-  const terres = el('g', { class: 'terres' }, svg);
-  for (const [nom, d] of Object.entries(TERRES)) el('path', { d, class: `terre ${nom === 'nord' ? 'zephras' : ''}` }, terres);
-  el('path', { d: LACS, class: 'lac' }, terres);
+  // Nuages autour des îles volantes
   const nuages = el('g', { class: 'nuages' }, svg);
-  for (const [x, y, r] of [[468, 50, 8], [478, 60, 7], [514, 46, 7], [508, 62, 8], [520, 34, 5], [474, 36, 5]]) el('circle', { cx: x, cy: y, r }, nuages);
+  for (const [x, y, r] of [[462, 74, 15], [478, 80, 13], [524, 66, 14], [510, 78, 16], [528, 30, 11], [462, 36, 12]]) el('ellipse', { cx: x, cy: y, rx: r * 1.5, ry: r * 0.7, fill: 'url(#tr-nuage)' }, nuages);
 
   // Noms des continents
-  const fond = el('g', { class: 'continents' }, svg);
-  el('text', { x: 135, y: 292, 'text-anchor': 'middle' }, fond).textContent = 'KALIMDOR';
-  el('text', { x: 680, y: 332, 'text-anchor': 'middle' }, fond).textContent = 'ROYAUMES';
-  el('text', { x: 680, y: 348, 'text-anchor': 'middle' }, fond).textContent = "DE L'EST";
+  const continents = el('g', { class: 'continents' }, svg);
+  el('text', { x: 135, y: 292, 'text-anchor': 'middle' }, continents).textContent = 'KALIMDOR';
+  el('text', { x: 686, y: 334, 'text-anchor': 'middle' }, continents).textContent = 'ROYAUMES';
+  el('text', { x: 686, y: 350, 'text-anchor': 'middle' }, continents).textContent = "DE L'EST";
 
   // Routes de chaque ligne, dans sa couleur (un aller-retour ne se trace qu'une fois)
   const traces = el('g', { class: 'routes' }, svg);
@@ -185,13 +180,16 @@
     const g = el('g', { class: `port ${p.ponton === 'ciel' ? 'aerien' : ''}`, 'data-port': cle }, ports);
     el('circle', { cx: p.x, cy: p.y, r: 13, class: 'halo', fill: 'url(#tr-lueur)' }, g);
     if (p.ponton === 'ciel') {
-      // Tour d'amarrage
-      el('path', { d: `M${p.x - 3} ${p.y + 6} L${p.x - 1.5} ${p.y - 6} L${p.x + 1.5} ${p.y - 6} L${p.x + 3} ${p.y + 6} Z`, class: 'tour' }, g);
-      el('circle', { cx: p.x, cy: p.y - 7, r: 1.8, class: 'lanterne' }, g);
+      // Tour d'amarrage : charpente et plateforme, toit pointu ; pierre violette chez les mages
+      const t = el('g', { class: `tour ${p.mage ? 'mage' : ''}`, transform: `translate(${p.x} ${p.y})` }, g);
+      t.innerHTML = '<ellipse class="reflet" cy="7" rx="6" ry="1.8"/><path class="fut" d="M-3.5 7L-2-4H2L3.5 7Z"/><path class="charpente" d="M-3 4L2.4-.5M3 4L-2.4-.5"/><path class="plateforme" d="M-5-4H5V-5.8H-5Z"/><path class="toit" d="M-4-5.8L0-13L4-5.8Z"/><circle class="lanterne" cy="-14" r="1.5"/>';
     } else {
-      const dx = p.ponton === 'est' ? 7 : p.ponton === 'ouest' ? -7 : 0, dy = p.ponton === 'nord' ? -7 : 0;
+      // Ponton sur pilotis, et le phare du port au bout, côté terre
+      const dx = p.ponton === 'est' ? 9 : p.ponton === 'ouest' ? -9 : 0, dy = p.ponton === 'nord' ? -9 : 0;
+      el('line', { x1: p.x, y1: p.y, x2: p.x + dx, y2: p.y + dy, class: 'ponton-bord' }, g);
       el('line', { x1: p.x, y1: p.y, x2: p.x + dx, y2: p.y + dy, class: 'ponton' }, g);
-      el('circle', { cx: p.x + dx, cy: p.y + dy, r: 1.6, class: 'lanterne' }, g);
+      const f = el('g', { class: 'phare', transform: `translate(${p.x + dx} ${p.y + dy})` }, g);
+      f.innerHTML = '<ellipse class="reflet" cy="1.5" rx="4.5" ry="1.4"/><path class="fut" d="M-2.4 1.5L-1.6-7H1.6L2.4 1.5Z"/><path class="bande" d="M-2.1-1.5H2.1L1.9-4H-1.9Z"/><path class="toit" d="M-2.3-9.2L0-12L2.3-9.2Z"/><rect class="lanterne" x="-1.5" y="-9.2" width="3" height="2.4"/>';
     }
     p.etiquette = el('text', { x: p.lx, y: p.ly, 'text-anchor': p.a }, g);
     p.etiquette.textContent = p.nom;
@@ -199,19 +197,6 @@
 
   // Navires
   const flotte = el('g', { class: 'flotte' }, svg);
-  const coque = `<path class="sillage-ombre" d="M-14 3 q-6 0 -12 2" />
-    <path class="coque" d="M-9 0 L9 0 L6 4 L-6 4 Z"/>
-    <line class="mat" x1="0" y1="0" x2="0" y2="-14"/>
-    <path class="voile" d="M1 -13 L1 -2 L9 -2 Z"/><path class="voile" d="M-1 -13 L-1 -1 L-8 -1 Z"/>
-    <path class="pavillon" d="M0 -14 L6 -15.5 L0 -17 Z"/>`;
-  // Zeppelin : enveloppe en cigare, ailerons, nacelle et hélice
-  const volant = `<path class="pavillon" d="M-11 -12 L-17 -17 L-16 -12 L-17 -7 Z"/>
-    <path class="ballon" d="M-13 -12 C-13 -17.5 -4 -19 4 -18.5 C11 -18 14 -15 14 -12 C14 -9 11 -6 4 -5.5 C-4 -5 -13 -6.5 -13 -12 Z"/>
-    <path class="couture" d="M-12 -12 L13 -12 M-4 -18.6 L-4 -5.4 M5 -18.4 L5 -5.6"/>
-    <line class="mat" x1="-4" y1="-6" x2="-3" y2="-1"/><line class="mat" x1="5" y1="-6" x2="4" y2="-1"/>
-    <path class="coque" d="M-6 -1 L7 -1 L5 2.5 L-4 2.5 Z"/>
-    <ellipse class="helice" cx="-7" cy="0.5" rx=".8" ry="2.6"/>`;
-
   for (const l of LIGNES) {
     // Étapes : chemin SVG, longueur, durée
     l.etapes = l.escales.map((de, i) => {
@@ -219,13 +204,15 @@
       const p = el('path', { d: lisser(route(de, vers)) });
       return { de, vers, p, long: 0 };
     });
-    l.sillage = el('path', { class: l.volant ? 'sillage ciel' : 'sillage', style: `--c:${l.couleur}` }, flotte);
-    if (l.volant) l.ombre = el('ellipse', { class: 'ombre', rx: 8, ry: 2.2 }, flotte);
+    // Sillage en deux couches : une traîne large et pâle, un cœur court et clair
+    l.sillage = el('g', { class: l.volant ? 'sillage ciel' : 'sillage', style: `--c:${l.couleur}` }, flotte);
+    l.couches = [[34, 'traine'], [15, 'coeur']].map(([long, c]) => ({ long, p: el('path', { class: c }, l.sillage) }));
+    if (l.volant) l.ombre = el('ellipse', { class: 'ombre', rx: 13, ry: 3.2 }, flotte);
     l.g = el('g', { class: 'navire', style: `--c:${l.couleur}`, tabindex: 0, role: 'button', 'aria-label': `${l.volant ? 'Zeppelin' : 'Bateau'} ${l.nom}` }, flotte);
     l.corps = el('g', {}, l.g);
-    l.corps.innerHTML = l.volant ? volant : coque;
+    l.corps.innerHTML = navire(l);
     // Zone de prise plus large que le dessin, pour le doigt comme pour la souris
-    el('circle', { class: 'prise', cx: 0, cy: -7, r: 13 }, l.g);
+    el('circle', { class: 'prise', cx: 0, cy: -10, r: 19 }, l.g);
   }
 
   // Les longueurs se mesurent sur des chemins attachés au document
@@ -270,7 +257,7 @@
   };
 
   const liste = bloc.querySelector('.lignes');
-  liste.innerHTML = LIGNES.map((l) => `<li style="--c:${l.couleur}" tabindex="0" role="button" aria-label="Suivre ${l.volant ? 'le zeppelin' : 'le bateau'} ${l.nom}"><span class="trait" aria-hidden="true"></span><span class="icone" aria-hidden="true">${l.volant ? '🎈' : '⛵'}</span><b>${l.nom}</b><span class="etat"></span></li>`).join('');
+  liste.innerHTML = LIGNES.map((l) => `<li style="--c:${l.couleur}" tabindex="0" role="button" aria-label="Suivre ${l.volant ? 'le zeppelin' : 'le bateau'} ${l.nom}">${vignette(l)}<span><b>${l.nom}</b><span class="etat"></span></span></li>`).join('');
   const etats = [...liste.querySelectorAll('.etat')];
   const items = [...liste.children];
 
@@ -319,10 +306,10 @@
     if (bulle.dataset.html !== html) { bulle.innerHTML = html; bulle.dataset.html = html; }
     bulle.style.setProperty('--c', l.couleur);
     const k = svg.clientWidth / W, cw = svg.clientWidth, bw = bulle.offsetWidth;
-    const px = x * k, py = y * k, dessous = py < bulle.offsetHeight + 30 * echelle * k + 8;
+    const px = x * k, py = y * k, dessous = py < bulle.offsetHeight + 40 * echelle * k + 8;
     bulle.classList.toggle('dessous', dessous);
     bulle.style.left = `${Math.min(cw - bw / 2 - 4, Math.max(bw / 2 + 4, px))}px`;
-    bulle.style.top = `${dessous ? py + 10 * echelle * k : py - 22 * echelle * k}px`;
+    bulle.style.top = `${dessous ? py + 10 * echelle * k : py - 28 * echelle * k}px`;
   }
   const portEl = Object.fromEntries([...ports.children].map((g) => [g.dataset.port, g]));
 
@@ -331,6 +318,7 @@
     preparer();
     tCourant = t;
     const aQuai = new Set();
+    const taille = Math.min(1.5, echelle) * 0.8; // sur mobile, les navires ne grossissent pas autant que les noms
     LIGNES.forEach((l, i) => {
       const st = l.st = etat(l, l.horloge || 0);
       const e = st.e;
@@ -344,15 +332,18 @@
       // Houle : effet décoratif, coupé si l'utilisateur limite les animations
       const houle = reduit.matches ? 0 : Math.sin(t * 2.1 + i * 1.7);
       const haut = l.volant ? (st.quai ? 0 : -7 * Math.sin(Math.PI * s / e.long)) : 0;
-      l.g.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${(pt.y + houle * (l.volant ? 1.2 : 0.6) + haut).toFixed(1)}) scale(${(echelle * 0.85 * (versDroite ? 1 : -1)).toFixed(2)} ${(echelle * 0.85).toFixed(2)}) rotate(${(pente * 0.5 + houle * 2.5).toFixed(1)})`);
+      l.g.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${(pt.y + houle * (l.volant ? 1.2 : 0.6) + haut).toFixed(1)}) scale(${(taille * (versDroite ? 1 : -1)).toFixed(2)} ${taille.toFixed(2)}) rotate(${(pente * 0.5 + houle * 2.5).toFixed(1)})`);
       if (l.ombre) {
-        l.ombre.setAttribute('cx', pt.x.toFixed(1)); l.ombre.setAttribute('cy', (pt.y + 6).toFixed(1));
+        l.ombre.setAttribute('cx', pt.x.toFixed(1)); l.ombre.setAttribute('cy', (pt.y + 14).toFixed(1));
         l.ombre.setAttribute('opacity', st.quai ? 0 : 0.35);
       }
-      // Sillage : les 26 dernières unités parcourues
-      const lg = Math.min(26, s);
-      l.sillage.setAttribute('d', e.p.getAttribute('d'));
-      l.sillage.setAttribute('stroke-dasharray', `0 ${Math.max(0, s - lg).toFixed(1)} ${lg.toFixed(1)} ${e.long + 30}`);
+      // Sillage : la fin du trajet parcouru
+      if (l.trajet !== e) { l.trajet = e; for (const c of l.couches) c.p.setAttribute('d', e.p.getAttribute('d')); }
+      for (const c of l.couches) {
+        const lg = Math.min(c.long, s);
+        c.p.setAttribute('stroke-dasharray', `0 ${(s - lg).toFixed(1)} ${lg.toFixed(1)} ${(e.long + 40).toFixed(1)}`);
+        c.p.style.visibility = lg ? '' : 'hidden';
+      }
       if (st.quai) aQuai.add(st.quai);
       // La route en cours (ou la prochaine, à quai) ressort
       const enCours = l.traces[[e.de, e.vers].sort().join('|')];
