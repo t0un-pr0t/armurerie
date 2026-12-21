@@ -20,7 +20,7 @@
   const VITESSE = ['Pieds', 'Vitesse mineure (+8 % de vitesse de déplacement)'];
 
   // Les cinq, dans l'ordre. Raisons : notes DamageMeters (sur 100) et avis des guides twink (voir le pied de page).
-  const TOP = [
+  const TOP = [  // les 5, puis le voleur et le druide (horsTop)
     {
       cle: 'demoniste', classe: 'demoniste', spec: 'affliction', nomSpec: 'Affliction', role: 'Dégâts, contrôle',
       note: 82.4,
@@ -78,6 +78,33 @@
         ['Poignets', '+9 Endurance'], ['Mains', '+15 Force'], PV_J, ['Pieds', '+7 Endurance avec Poursuite de la justice 2/2, sinon Vitesse mineure'],
         ['Arme', 'Croisé, ou Arme ardente']],
     },
+    // Juste derrière les cinq
+    {
+      cle: 'voleur', classe: 'voleur', spec: 'combat', nomSpec: 'Combat', role: 'Mêlée, ouverture',
+      note: 78.9, horsTop: true,
+      race: 'Humain', raceH: 'Mort-vivant',
+      pourquoi: 'Le meilleur pour tuer un soigneur ou un porteur de drapeau isolé : Coup bas, Suriner, Coup de pied et deux armes du donjon des Mortemines. Le guide de Mocha le joue aux épées, avec des points en Combat.',
+      raceTxt: 'Humain : Perception contre les autres voleurs et druides camouflés, Volonté de survivre pour sortir d\'un étourdissement. L\'Elfe de la nuit (Vivacité : +2 % de vitesse, +1 % d\'esquive, camouflage amélioré) se défend aussi. Horde : Mort-vivant, Volonté des Réprouvés.',
+      talents: [['Réflexes éclair', '5/5'], ['Précision', '5/5']],
+      talents15: 'Avec 15 points : Suriner amélioré 3/3 et Attaque pernicieuse améliorée 2/2.',
+      noteDM: 'La note DamageMeters (78,9) est celle de Finesse : même équipement, Lame de l\'Assassin en main droite.',
+      enchants: [PV, ['Cou', '+5 Agilité'], ['Dos', '+5 Agilité'], ['Torse', '+4 à toutes les caractéristiques'],
+        ['Poignets', '+9 Endurance, ou +9 Agilité'], ['Mains', '+15 Agilité'], PV_J, VITESSE,
+        ['Arme', 'Vol de vie'], ['Main gauche', '+15 Agilité']],
+    },
+    {
+      cle: 'druide', classe: 'druide', spec: 'restauration', nomSpec: 'Restauration', role: 'Porteur de drapeau, soins',
+      note: 69.7, horsTop: true,
+      race: 'Elfe de la nuit', raceH: null,
+      pourquoi: 'Le meilleur porteur de drapeau : forme de voyage pour courir, ours pour encaisser, changement de forme pour sortir des ralentissements, et ses propres soins. Faible en dégâts, d\'où sa note.',
+      raceTxt: 'Elfe de la nuit : Vivacité (+2 % de vitesse permanente, cumulée avec l\'enchantement de vitesse), Lumière d\'Élune (+10 % de critique pendant 15 s) et Camouflage dans l\'ombre.',
+      talents: [['Furie', '5/5'], ['Naturaliste', '5/5']],
+      talents15: 'Avec 15 points : Focalisation de la nature 5/5. Pour porter le drapeau, prendre de l\'Endurance partout (Jambières du sombre rituel, bottes de Nat Pagle).',
+      noteDM: 'Furie : chaque changement de forme rend de la rage ou de l\'énergie ; le changement de forme lui-même sort des ralentissements et des racines.',
+      enchants: [PV, ['Cou', '+11 soins, +4 dégâts des sorts'], ['Dos', '+5 à toutes les résistances'], ['Torse', '+10 Endurance'],
+        ['Poignets', '+9 Endurance'], ['Mains', '+35 soins, +12 dégâts des sorts'], PV_J, VITESSE,
+        ['Arme', '+100 soins, +34 dégâts des sorts (bâton)']],
+    },
   ];
 
   // Compléments que les listes ne donnent pas (guide de Mocha) : la pêche de Strangleronce et l'ingénierie
@@ -92,7 +119,7 @@
     const c = A.CLASSES[t.classe];
     return `<article class="choix" style="--c:${c.couleur}">
       <div class="tete">
-        <span class="rang">${i + 1}</span>
+        <span class="rang">${t.horsTop ? '+' : i + 1}</span>
         <img src="icones/${c.icone}.jpg" alt="" width="40" height="40">
         <div><h3>${esc(t.race)} ${esc(c.nom.toLowerCase())} ${esc(t.nomSpec)}</h3>
         <small>${esc(t.role)}${t.note ? ` · note DamageMeters ${n1.format(t.note)}` : ''}${t.raceH ? ` · Horde : ${esc(t.raceH.toLowerCase())}` : ' · Alliance'}</small></div>
@@ -110,7 +137,7 @@
   let courant = TOP.some((t) => t.cle === q.get('choix')) ? q.get('choix') : TOP[0].cle;
   let faction = /horde/i.test(q.get('faction') || '') ? 'horde' : 'alliance';
 
-  $('onglets').innerHTML = TOP.map((t, i) => `<button type="button" data-cle="${t.cle}">${i + 1} · ${esc(A.CLASSES[t.classe].nom)} ${esc(t.nomSpec)}</button>`).join('');
+  $('onglets').innerHTML = TOP.map((t, i) => `<button type="button" data-cle="${t.cle}">${t.horsTop ? '+' : i + 1} · ${esc(A.CLASSES[t.classe].nom)} ${esc(t.nomSpec)}</button>`).join('');
   const marquer = () => {
     for (const b of $('onglets').children) b.setAttribute('aria-pressed', String(b.dataset.cle === courant));
     for (const b of $('faction').children) b.setAttribute('aria-pressed', String(b.dataset.v === faction));
