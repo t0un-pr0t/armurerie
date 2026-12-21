@@ -28,7 +28,6 @@
   const params = new URLSearchParams(location.search);
   const INSTANCE = params.get('instance');
   const api = (chemin) => `../api/${chemin}${INSTANCE ? `?instance=${encodeURIComponent(INSTANCE)}` : ''}`;
-  if (INSTANCE) $('retour').href = `/${encodeURIComponent(INSTANCE)}`;
 
   // Dates : « mercredi 9 décembre », l'année quand ce n'est pas celle d'aujourd'hui, « 1er » pour le premier du mois
   const anneeDe = (d, tz) => d.toLocaleDateString('fr-FR', { year: 'numeric', timeZone: tz });

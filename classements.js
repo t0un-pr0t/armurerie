@@ -181,6 +181,7 @@ function creerClassements({ fichier, readJson, writeJson, journal = null, mainte
   const etat = { sources: lu.sources || {}, historique: lu.historique || [], correctifs: lu.correctifs || null,
     veille: lu.veille || null, simulation: lu.simulation || null };
   let enCours = null, simulationEnCours = false;
+  let dernieresErreurs = []; // de la dernière mise à jour, pour etat()
   const ecrire = () => writeJson(fichier, etat);
 
   // Relit une source ; garde l'instantané précédent si les rangs ont changé et note chaque mouvement
@@ -269,6 +270,7 @@ function creerClassements({ fichier, readJson, writeJson, journal = null, mainte
       if (vieux(etat.veille)) { try { await veiller(); } catch (e) { erreurs.push(e.message); } }
       ecrire();
       try { await simuler(); } catch (e) { erreurs.push(`simulation : ${e.message}`); }
+      dernieresErreurs = erreurs;
       if (erreurs.length) console.warn('Classements :', erreurs.join(' ; '));
       return { erreurs };
     })().finally(() => { enCours = null; });
@@ -298,7 +300,14 @@ function creerClassements({ fichier, readJson, writeJson, journal = null, mainte
     };
   }
 
-  return { maj, vue, simuler };
+  // État des sources pour l'interface, comme Armurerie.vue() : la plus ancienne des lectures (une par jour)
+  function sante() {
+    const lus = SOURCES.map((d) => etat.sources[`${d.source}:${d.categorie}`]?.lu);
+    const lu = lus.every(Boolean) ? lus.reduce((a, b) => (a < b ? a : b)) : null;
+    return { etat: dernieresErreurs.length ? 'panne' : lu ? 'ok' : 'attente', lu, erreur: dernieresErreurs.join(' ; ') || null, reprise: null };
+  }
+
+  return { maj, vue, simuler, etat: sante };
 }
 
 // Correctifs déjà transposés dans le moteur : [{ id, date, resume }] (fichier du dépôt, tenu à la main)

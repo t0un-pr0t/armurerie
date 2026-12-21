@@ -40,12 +40,24 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
 - Chaque liste de personnages se modifie depuis l'interface.
 - Le serveur lit la page d'armurerie de chaque personnage, en extrait les données
   (`characterProfileInitialState`) et les met en cache dans `data/cache.json`.
+- Lecture (`armurerie.js`) : trois requêtes à la fois au plus pour toute l'application. Un échec passager (réseau, 5xx) est
+  réessayé après 1 s puis 3 s ; un HTTP 429 met toutes les lectures en pause le temps demandé (`Retry-After`). La fiche
+  d'un inconnu répond 500, comme une panne : l'onglet JcJ, qui répond même pour un inconnu, tranche entre
+  « introuvable » et « en panne ».
+- Les onglets donjons, JcJ et réputations ne sont relus que si Blizzard a mis la fiche à jour depuis leur dernière lecture
+  complète, ou toutes les 6 h ; le ⟳ d'une carte les relit toujours.
+- État des sources : le voyant en haut de la page (Blizzard, hôtel des ventes, classements) ; un clic donne la dernière
+  lecture réussie et l'erreur en cours (`sources` dans `GET /api/characters`).
+- Tri et filtres des cartes par nom, classe et niveau (`public/filtres.js`), retenus par instance dans le navigateur, sauf
+  le nom cherché.
+- Apparence : `public/theme.css` (couleurs, menu, boutons) et `public/nav.js` (menu) sont communs à toutes les pages,
+  toujours en sombre. Une nouvelle page s'ajoute au menu dans `PAGES` de `nav.js`.
 - Champs de bataille : victoires et défaites par carte (Bassin d'Arathi, Goulet des Chanteguerres,
   Îles des Sombrelances), lues dans l'onglet JcJ (`…/character/<slug>/pvp.json`). L'armurerie ne liste que les
   cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin.
-- Verso JcJ : le bouton « ⚔ JcJ » de la carte, ou sa pastille VH, la retourne ; le même bouton la remet à l'endroit.
+- Verso JcJ : l'onglet « JcJ » de la carte, ou sa pastille VH ; l'onglet « Équipement » revient au recto.
   Le côté montré est retenu par personnage dans le navigateur (localStorage). La carte garde la taille de son recto :
-  se retourner ne déplace rien dans la page, et le détail JcJ défile dans la carte, entre l'en-tête et le pied. Le
+  changer d'onglet ne déplace rien dans la page, et le détail JcJ défile dans la carte, entre l'en-tête et le pied. Le
   verso remplace l'équipement et les métiers par :
   - le grade en grand, avec son insigne, ses 14 rangs et le grade suivant ;
   - les VH : le total, ceux du jour, depuis mercredi (remise à zéro hebdomadaire) et de la semaine dernière.
@@ -82,7 +94,7 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
   - quand la spé Hybride JcJ du druide est choisie, ses talents face à ceux de la fiche (`Equipement.suiviBuild`) :
     pour chaque arbre, les points en place sur ceux du build et les talents pas encore au rang visé, puis les points
     placés hors du build (« À retirer »). Les talents sont comparés par leur nom.
-- Verso Quêtes : le bouton « 📜 Quêtes », sous « ⚔ JcJ », retourne la carte sur une autre face (même fonctionnement que le
+- Verso Quêtes : l'onglet « Quêtes » de la carte (même fonctionnement que le
   verso JcJ ; la face montrée est retenue dans le navigateur). Pour le niveau et la faction du personnage
   (`public/quetes.js`, `Quetes.pour`) :
   - les zones où gagner de l'expérience, avec le camp de la faction ; les zones ajoutées par Forever (Île de Zéphras,
@@ -95,8 +107,8 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
 - Réputations : lues dans l'onglet Réputation (`…/character/<slug>/reputation.json`) à chaque lecture de fiche ; une
   faction jamais rencontrée n'y figure pas (comptée Neutre 0).
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
-- Métiers : en français (l'armurerie les nomme en anglais), pastille dorée à 300. « ⤴ » quand le palier suivant
-  s'apprend déjà, avec un liseré jaune si le métier est bloqué à son plafond (il ne monte plus). Un clic sur la pastille
+- Métiers : en français (l'armurerie les nomme en anglais), avec une barre de progression sur 300, dorée à 300. « ⤴ » quand le palier suivant
+  s'apprend déjà, avec une barre jaune si le métier est bloqué à son plafond (il ne monte plus). Un clic sur la pastille
   ouvre une bulle, comme le « ! » : où l'apprendre selon la faction, et ce qu'il demande (`public/metiers.js`,
   `Metiers.prochainPalier`).
   - Paliers de Classic : Compagnon (jusqu'à 150) au niveau 10 avec 50 dans le métier, Expert (225) au niveau 20 avec 125,
@@ -405,7 +417,8 @@ Tests : `npm test` (arène, scénarios et cinématique, conversion des combattan
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
-fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés).
+fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés, lecture de l'armurerie avec un faux Blizzard, tri et
+filtres).
 
 ## Déploiement
 

@@ -1,12 +1,5 @@
+/* Page d'accueil. Couleurs communes, barre de navigation et boutons : theme.css */
 :root {
-  --bg: #0f1115;
-  --panel: #181b22;
-  --line: #2a2f3a;
-  --text: #e6e3da;
-  --muted: #9a978d;
-  --gold: #e8b85a;
-  --danger: #e0645a;
-  --argent: #c9ced6;
   --sang: #d42a2a; --sang-fonce: #7a0a0a;
   --vie: #3ec43e; --vie-fonce: #1d5c1d;
   --mana: #4a8ff0; --mana-fonce: #1d3f78;
@@ -17,18 +10,41 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
-header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
-h1 { margin: 0; font-size: 20px; color: var(--argent); letter-spacing: .02em; }
-form, .tools, .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-/* Ajout et « Tout réactualiser » ensemble, à droite : faute de place, ils passent à la ligne ensemble, jamais le bouton seul */
-.actions { gap: 12px 24px; margin-left: auto; }
-input, select, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
-input { min-width: 220px; }
-button { cursor: pointer; }
-button:hover { border-color: var(--gold); }
+[hidden] { display: none !important; }
 button:disabled { opacity: .5; cursor: progress; }
-/* Place réservée dès le chargement, la même pour « à l'instant » et « il y a 59 min » : l'en-tête ne bouge pas */
-#status { color: var(--muted); font-size: 13px; min-width: 9em; white-space: nowrap; }
+/* Sous la barre : instances à gauche ; état des sources, relecture et ajout à droite. Une seule ligne, même étroite */
+.outils { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 14px 20px 0; }
+.outils .actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* État des sources : voyant vert, orange (pause) ou rouge (erreur), toujours doublé d'un texte */
+.sources { position: relative; }
+#status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px; border-color: transparent; background: none; color: var(--muted); font-size: 13px; white-space: nowrap; }
+#status:hover, #status[aria-expanded="true"] { color: var(--text); border-color: var(--line); }
+.voyant { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.voyant.ok { background: var(--bon); } .voyant.pause { background: var(--moyen); } .voyant.panne { background: var(--danger); }
+.sources-detail { position: absolute; z-index: 10; top: calc(100% + 6px); right: 0; width: min(340px, calc(100vw - 32px)); padding: 12px 14px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #000a; font-size: 13px; }
+.sources-detail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sources-detail li { display: flex; gap: 10px; }
+.sources-detail .voyant { margin-top: 6px; }
+.sources-detail li span, .sources-detail small, .sources-detail p { color: var(--muted); }
+.sources-detail small { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.sources-detail small.err { color: var(--danger); }
+.sources-detail p { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; }
+/* Tri et filtres, au-dessus des cartes */
+.filtres { margin: 16px 20px 0; font-size: 14px; }
+.filtres input { width: 200px; }
+.filtres label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+#filtres-compte { color: var(--muted); font-size: 13px; }
+/* Ajout d'un personnage */
+#ajout { width: min(400px, calc(100vw - 32px)); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+#ajout::backdrop { background: #000a; }
+#ajout form { display: grid; gap: 14px; padding: 18px; }
+#ajout h2 { margin: 0; font: 700 20px/1.2 var(--titres); }
+#ajout label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+#ajout label :is(input, select) { font-size: 15px; }
+#ajout .msg { margin: 0; padding: 0; }
+#ajout .boutons { display: flex; justify-content: flex-end; gap: 8px; }
 #error { margin: 12px 20px 0; padding: 8px 12px; border: 1px solid var(--danger); border-radius: 6px; color: var(--danger); }
 
 /* Grille des personnages, suivie des traversées, de l'hôtel des ventes et des créneaux de jeu. dense : chaque bloc
@@ -39,10 +55,9 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 /* --cls : couleur de la classe du personnage (contour, lueur, nom). */
 /* Pas d'overflow: hidden : les bulles des améliorations peuvent déborder de la carte.
    min-width: 0 garde la carte à la largeur de sa colonne, comme le faisait l'overflow. */
-.card { --cls: var(--line); background: var(--panel); border: 2px solid var(--cls); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; }
+.card { --cls: var(--line); background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--cls); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; }
 .card[class*="cls-"]:not(.cls-) {
-  box-shadow: 0 0 22px -8px var(--cls);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cls) 16%, var(--panel)) 0, var(--panel) 120px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cls) 9%, var(--panel)) 0, var(--panel) 90px);
 }
 .card[class*="cls-"]:not(.cls-) .who h2 a { color: var(--cls); }
 .cls-name { color: var(--cls); font-weight: 600; }
@@ -52,7 +67,7 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .top { display: flex; gap: 12px; padding: 14px; align-items: center; }
 .avatar { width: 64px; height: 64px; border-radius: 8px; background: #222 center/cover; flex: none; }
 .who { flex: 1; min-width: 0; }
-.who h2 { margin: 0; font-size: 18px; }
+.who h2 { margin: 0; font: 700 19px/1.25 var(--titres); }
 .who h2 a { color: inherit; text-decoration: none; }
 .who h2 a:hover { text-decoration: underline; }
 .who h2 .grade { color: var(--gold); text-shadow: 0 0 8px #e8b85a55; }
@@ -76,7 +91,6 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .chip.spe-metier.vide { color: var(--muted); border-color: var(--line); border-style: dashed; }
 .chip.spe-metier:focus-within { outline: 2px solid var(--gold); outline-offset: 1px; }
 .chip.spe-metier select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; font-size: 12px; }
-.chip.fini { background: var(--gold); border-color: var(--gold); color: var(--bg); font-weight: 600; }
 .chip.vh { color: var(--sang); border-color: var(--sang-fonce); font-weight: 600; }
 .chip.pv { color: var(--vie); border-color: var(--vie-fonce); font-weight: 600; }
 .chip.mana { color: var(--mana); border-color: var(--mana-fonce); font-weight: 600; }
@@ -90,7 +104,8 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .foot .grow { flex: 1; }
 /* Bloc insécable tant qu'il tient : faute de place, « fiche Blizzard d'il y a 3 h » passe entier à la ligne */
 .foot .fiche { cursor: help; display: inline-block; }
-.foot button { padding: 3px 8px; font-size: 12px; }
+.foot .simuler { padding: 4px 12px; font-size: 13px; color: var(--gold); border-color: var(--gold-line); }
+.foot .simuler:hover { border-color: var(--gold); }
 .foot .del:hover { border-color: var(--danger); color: var(--danger); }
 .msg { padding: 0 14px 12px; color: var(--muted); font-size: 13px; }
 .msg.err { color: var(--danger); }
@@ -120,12 +135,23 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .journal a.tournoi:hover { text-decoration: underline; }
 .journal .vide { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 
-@media (max-width: 480px) {
-  header { padding: 12px 16px; }
-  .journal { margin: 12px 16px 0; }
-  main { padding: 16px; grid-template-columns: 1fr; }
-  input { min-width: 0; flex: 1; }
-  .actions { margin-left: 0; }
+@media (max-width: 640px) {
+  .outils { padding: 12px 16px 0; gap: 8px; }
+  .outils .choix-instance { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .outils .btn { width: 36px; height: 36px; padding: 0; font-size: 17px; }
+  .outils .btn span { display: none; }
+  /* Le voyant seul ; le texte revient quand une source a un souci */
+  #status:has(.voyant.ok) span { display: none; }
+  #status { min-width: 32px; min-height: 36px; justify-content: center; }
+  .sources { position: static; }
+  .sources-detail { top: 100px; right: 16px; }
+  .journal, .filtres { margin: 12px 16px 0; }
+  .filtres { display: grid; grid-template-columns: 1fr 1fr; }
+  .filtres input { width: auto; grid-column: 1 / -1; }
+  .filtres :is(input, select) { min-width: 0; }
+  .filtres label { grid-column: 1 / -1; }
+  .filtres label select { flex: 1; }
+  main { padding: 16px; grid-template-columns: minmax(0, 1fr); }
 }
 
 .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
@@ -136,24 +162,17 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .instances li b { font-weight: 600; color: var(--muted); }
 .instances li.done b { color: var(--q-uncommon); }
 
-/* Choix de l'instance (/labase, /mana&mascara) */
+/* Choix de l'instance (/labase, /reroll…) */
 .choix-instance { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: #0000002e; }
-.choix-instance .instance { padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.choix-instance .instance { flex: none; padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; }
 .choix-instance a.instance:hover { color: var(--argent); background: #ffffff10; }
 .choix-instance a.instance:focus-visible { outline: 2px solid var(--argent); outline-offset: 1px; }
-.choix-instance .actuelle { color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); }
-
-/* Liens vers le simulateur de duel et la page BiS (public/simulateur) */
-.liens { display: flex; flex-wrap: wrap; gap: 8px; }
-.lien-sim { display: inline-flex; align-items: center; color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); text-decoration: none; font-weight: 600; border: 1px solid #f7f8fa; border-radius: 999px; padding: 6px 16px; font-size: 14px; box-shadow: 0 1px 0 #ffffff60 inset, 0 2px 6px #00000055; }
-.lien-sim:hover { background: linear-gradient(180deg, #ffffff, #c3c9d2); border-color: #ffffff; }
-.lien-sim:focus-visible { outline: 2px solid var(--argent); outline-offset: 2px; }
-.foot .lien-sim { padding: 2px 8px; font-size: 13px; }
+.choix-instance .actuelle { color: var(--gold); background: var(--gold-soft); }
 
 /* Traversées de l'Alliance : après les personnages, sur les deux dernières colonnes (en bas à droite) ; une seule
    quand la grille n'en a qu'une (moins de 2 × 340 px + 16 px d'écart, mesurés sans la barre de défilement) */
-.traversees { --cls: #3b6fd1; grid-column: -3 / -1; box-shadow: 0 0 22px -8px #3b6fd1; }
-.traversees.horde { --cls: #c8372d; box-shadow: 0 0 22px -8px #c8372d; }
+.traversees { --cls: #3b6fd1; grid-column: -3 / -1; }
+.traversees.horde { --cls: #c8372d; }
 @container (width < 696px) { .traversees { grid-column: auto; } }
 .traversees .tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 14px 8px; }
 .traversees h2 { margin: 0; font-size: 18px; color: var(--argent); }
@@ -212,23 +231,22 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .traversees.fige .vagues path, .traversees.fige .maelstrom > g { animation: none; }
 @media (prefers-reduced-motion: reduce) { .traversees .vagues path, .traversees .maelstrom > g { animation: none; } }
 
-/* Coin haut droit des cartes : niveau (recto) ou insigne du grade (verso), puis le bouton « ⚔ JcJ » qui retourne la
-   carte. Rouge éclairci (#f06a6a : 5,8:1 sur le fond du bouton) ; enfoncé, en argent, sur le verso. */
-.coin { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.retourner { padding: 2px 9px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap;
-  color: #f06a6a; border-color: var(--sang-fonce); }
-.retourner:hover { border-color: var(--sang); }
-.retourner:focus-visible, button.chip.vh:focus-visible { outline: 2px solid var(--argent); outline-offset: 1px; }
-.retourner[aria-pressed="true"] { color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); border-color: #f7f8fa; }
-.retourner[aria-pressed="true"]:hover { background: linear-gradient(180deg, #ffffff, #c3c9d2); border-color: #ffffff; }
-/* Pastille VH : elle aussi retourne la carte, avec l'allure des autres pastilles */
+/* Coin haut droit des cartes : niveau, ou insigne du grade sur l'onglet JcJ */
+.coin { flex: none; }
+/* Onglets de la carte (app.js) : équipement, JcJ, quêtes */
+.onglets-carte { display: flex; gap: 4px; margin: 0 14px 12px; border-bottom: 1px solid var(--line); }
+.onglets-carte button { flex: 1; margin-bottom: -1px; padding: 7px 4px; font-size: 13px; line-height: 18px; color: var(--muted); background: none; border: 0;
+  border-bottom: 2px solid transparent; border-radius: 0; }
+.onglets-carte button:hover { color: var(--text); }
+.onglets-carte button[aria-pressed="true"] { color: var(--gold); border-bottom-color: var(--gold); font-weight: 600; }
+.onglets-carte button:focus-visible, button.chip.vh:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; border-radius: 4px; }
+/* Pastille VH : mène à l'onglet JcJ, avec l'allure des autres pastilles */
 button.chip { background: none; }
 button.chip.vh:hover { border-color: var(--sang); }
 
-/* Verso JcJ (app.js, verso) : la carte y passe d'un quart de tour (animation dans app.js ; aucune transformation ne
-   reste, les bulles doivent pouvoir déborder). Haut teinté de rouge au lieu de la couleur de la classe, qui garde le
+/* Face JcJ (app.js, verso) : haut teinté de rouge au lieu de la couleur de la classe, qui garde le
    contour. Grade en grand et ses 14 rangs, VH, puis un bloc par champ de bataille.
-   La carte garde la taille de son recto, resté dessous (.cachee : invisible et inerte) : se retourner ne change rien à
+   La carte garde la taille de son recto, resté dessous (.cachee : invisible et inerte) : changer d'onglet ne change rien à
    la grille. Le verso (.dos) s'y pose, en-tête et pied fixes, et son détail défile entre les deux. Une ombre en haut ou
    en bas dit qu'il en reste à voir ; les fonds « local » défilent avec le contenu et la couvrent aux deux bouts. */
 .card.verso { position: relative; }
@@ -259,12 +277,8 @@ button.chip.vh:hover { border-color: var(--sang); }
 .tuile.total b { color: #f06a6a; }
 .tuile.partiel { border-style: dashed; }
 .dos p.note { margin: 0; font-size: 12px; color: var(--muted); }
-/* Verso Quêtes (app.js, versoQuetes) : même face que le verso JcJ, haut teinté d'or. Bouton « 📜 Quêtes » doré sous
-   « ⚔ JcJ » ; enfoncé, en argent, comme lui. Zones où gagner de l'expérience, puis un bloc dépliable par donjon, ses
+/* Verso Quêtes (app.js, versoQuetes) : même face que le verso JcJ, haut teinté d'or. Zones où gagner de l'expérience, puis un bloc dépliable par donjon, ses
    quêtes et, dépliable aussi, la suite de quêtes qui mène à chacune. « Nouveau » : zone ou donjon ajouté par Forever. */
-.retourner.quetes { color: var(--gold); border-color: #6b5320; }
-.retourner.quetes:hover { border-color: var(--gold); }
-.retourner.quetes[aria-pressed="true"] { color: #1b1e24; border-color: #f7f8fa; }
 .zones-xp { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .card.verso.verso-quetes[class*="cls-"]:not(.cls-) { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 12%, var(--panel)) 0, var(--panel) 120px); }
 .zones-xp, .quetes-dj, .suite { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
@@ -386,17 +400,28 @@ button.chip.ensemble[aria-expanded="true"] { background: #1d1600; border-color: 
 .bulle-objet p.ensemble-perdu { margin: 8px 0 0; color: var(--text); }
 .bulle-objet p.ensemble-perdu span { color: var(--quete); }
 :is(.bulle-objet, .conseils) li small.ensemble { margin-top: 1px; }
+/* Métiers : une case chacun, avec sa barre de progression sur 300 ; dorée quand le métier est terminé */
+.chips.metiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 6px 10px; }
+.metiers .chip.metier { position: relative; width: 100%; min-width: 0; padding: 4px 2px 7px; border: 0; border-radius: 4px; background: none; text-align: left; line-height: 18px; }
+.chip.metier .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.metier .points { color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip.metier::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--argent) var(--p), #ffffff14 0); }
+.chip.metier.fini .points { color: var(--gold); font-weight: 600; }
+.chip.metier.fini::after { background: var(--gold); }
+.chip.metier.bloque::after { background: linear-gradient(90deg, var(--quete) var(--p), #ffffff14 0); }
+.metiers .spe-metier { align-self: center; justify-self: start; }
 /* Métier dont le palier suivant s'apprend (« ⤴ », app.js) : la pastille ouvre une bulle comme le « ! », sous la rangée
-   des métiers et sur toute sa largeur. Liseré jaune quand le métier est bloqué à son plafond. */
+   des métiers et sur toute sa largeur. Barre jaune quand le métier est bloqué à son plafond. */
 .metiers { position: relative; }
-.metiers .piece { display: flex; }
+.metiers .piece { display: flex; min-width: 0; }
 .metiers .bulle-objet { top: calc(100% + 6px); bottom: auto; }
 button.chip.palier i { font-style: normal; font-weight: 700; color: var(--quete); }
-button.chip.palier.bloque, button.chip.palier:hover { border-color: var(--quete); }
+button.chip.palier:hover .nom { text-decoration: underline; text-underline-offset: 2px; }
 button.chip.palier:focus-visible { outline: 2px solid var(--quete); outline-offset: 1px; }
-button.chip.palier[aria-expanded="true"] { background: #1d1600; border-color: var(--quete); }
+.metiers button.chip.palier[aria-expanded="true"] { background: #1d1600; }
 /* « Améliorations pour » : la spé dont l'équipement montre les « ! », au-dessus de l'équipement (app.js). Pastilles
-   comme le choix de l'instance de l'en-tête, la spé montrée en argent ; 24 px de haut au moins, pour le doigt. */
+   comme le choix de l'instance de l'en-tête, la spé montrée en doré ; 24 px de haut au moins, pour le doigt. */
 .choix-spe .label { display: flex; align-items: center; gap: 6px; }
 .mini-ameliorer { width: 14px; height: 14px; border: 1px solid var(--quete); border-radius: 50%; background: #1d1600;
   color: var(--quete); font: normal 900 10px/12px system-ui, sans-serif; letter-spacing: 0; text-align: center; }
@@ -406,7 +431,7 @@ button.chip.palier[aria-expanded="true"] { background: #1d1600; border-color: va
   font-weight: 600; color: var(--muted); }
 .choix-spe .spe:hover { color: var(--argent); background: #ffffff10; }
 .choix-spe .spe:focus-visible { outline: 2px solid var(--argent); outline-offset: 1px; }
-.choix-spe .spe[aria-pressed="true"] { color: #1b1e24; background: linear-gradient(180deg, #f1f3f6, #aeb5bf); }
+.choix-spe .spe[aria-pressed="true"] { color: var(--gold); background: var(--gold-soft); }
 
 /* Hôtel des ventes (public/hv.js) : dans la grille, après les personnages, sur la largeur de trois cartes (toute la
    largeur quand la grille a moins de trois colonnes : 3 × 340 px + 2 × 16 px = 1 052 px). Fond bronze, plus soutenu en
@@ -416,8 +441,7 @@ button.chip.palier[aria-expanded="true"] { background: #1d1600; border-color: va
 .hv { --bronze: #c8913f; --fond: color-mix(in srgb, var(--bronze) 10%, var(--panel)); --cls: #a8793a;
   --line: color-mix(in srgb, var(--bronze) 18%, #2a2f3a); --danger: #ee7d73; --courbe: #c98500;
   grid-column: 1 / -1; position: relative; padding-bottom: 4px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bronze) 16%, var(--panel)) 0, var(--fond) 140px);
-  box-shadow: 0 0 22px -8px var(--bronze); }
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bronze) 16%, var(--panel)) 0, var(--fond) 140px); }
 @container (width >= 1052px) { .hv { grid-column: span 3; } }
 .hv .tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 14px 8px; }
 .hv h2 { margin: 0; font-size: 18px; color: var(--gold); }

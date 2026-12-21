@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { convertirCombattant, arbresDe, cleEmplacement, ensembleDe, CLASSES } = require('./combattant.js');
 const Equipement = require('./public/simulateur/js/equipement.js');
+const Armurerie = require('./armurerie.js');
 const Hv = require('./hv.js');
 const Journal = require('./journal.js');
 const Sauvegarde = require('./sauvegarde.js');
@@ -265,21 +266,15 @@ function simplifyBattlegrounds(data) {
   return [...connus, ...autres];
 }
 
-const armoryFetch = (url) => fetch(url, {
-  headers: { 'User-Agent': 'Mozilla/5.0 (armurerie-forever)', 'Accept-Language': LOCALE },
-  signal: AbortSignal.timeout(20000),
-});
+// File de requêtes, nouveaux essais, pause demandée par Blizzard et état de la source : armurerie.js
+const lecteur = Armurerie.creerLecteur({ entetes: { 'User-Agent': 'Mozilla/5.0 (armurerie-forever)', 'Accept-Language': LOCALE } });
 
 async function fetchInstances(c) {
-  const res = await armoryFetch(`${armoryUrl(c)}/pve/raids.json`);
-  if (!res.ok) throw new Error(`Donjons : HTTP ${res.status}`);
-  return simplifyInstances(await res.json());
+  return simplifyInstances(await lecteur.demander(`${armoryUrl(c)}/pve/raids.json`));
 }
 
 async function fetchBattlegrounds(c) {
-  const res = await armoryFetch(`${armoryUrl(c)}/pvp.json`);
-  if (!res.ok) throw new Error(`JcJ : HTTP ${res.status}`);
-  return simplifyBattlegrounds(await res.json());
+  return simplifyBattlegrounds(await lecteur.demander(`${armoryUrl(c)}/pvp.json`));
 }
 
 // Réputations (onglet Réputation, reputation.json) : seulement les factions déjà rencontrées, rangées par groupe
@@ -298,21 +293,11 @@ function simplifyReputations(data) {
 }
 
 async function fetchReputations(c) {
-  const res = await armoryFetch(`${armoryUrl(c)}/reputation.json`);
-  if (!res.ok) throw new Error(`Réputations : HTTP ${res.status}`);
-  return simplifyReputations(await res.json());
+  return simplifyReputations(await lecteur.demander(`${armoryUrl(c)}/reputation.json`));
 }
 
 async function fetchCharacter(c) {
-  const res = await armoryFetch(armoryUrl(c));
-  if (res.status === 404 || res.status === 500) {
-    // L'armurerie renvoie 500 pour un personnage inconnu ou pas encore indexé.
-    const err = new Error("Personnage introuvable dans l'armurerie (pas encore indexé ?)");
-    err.notFound = true;
-    throw err;
-  }
-  if (!res.ok) throw new Error(`Armurerie : HTTP ${res.status}`);
-  const state = extractState(await res.text());
+  const state = extractState(await lecteur.page(armoryUrl(c)));
   if (!state?.character) throw new Error('Format de page inattendu');
   return state.character;
 }
@@ -323,24 +308,42 @@ function combattantDe(c, raw) {
   catch (e) { console.error(`Simulateur : ${keyOf(c)} non converti (${e.message})`); return null; }
 }
 
-const refreshing = new Set();
+const refreshing = new Map(); // key -> lecture en cours : deux demandes simultanées partagent la même
 
-async function refreshOne(c) {
+// force : relit aussi les onglets secondaires, même si Blizzard n'a pas mis la fiche à jour (bouton ⟳ d'une carte)
+function refreshOne(c, options) {
   const key = keyOf(c);
-  if (refreshing.has(key)) return;
-  refreshing.add(key);
+  if (!refreshing.has(key)) refreshing.set(key, lireFiche(c, key, options));
+  return refreshing.get(key);
+}
+
+async function lireFiche(c, key, { force = false } = {}) {
   const prev = cache[key] || {};
   try {
     const raw = await fetchCharacter(c);
     const profile = simplify(raw);
-    // Un échec sur les donjons ne bloque pas la fiche : on garde la dernière liste connue.
-    profile.instances = await fetchInstances(c).catch(() => prev.profile?.instances || []);
-    // Idem pour les champs de bataille (null tant qu'on ne les a jamais lus) et les réputations ; frais : les deux lus
-    // à cette lecture, seule condition pour mesurer la réputation gagnée par partie
-    let frais = true;
-    const repli = (ancien) => () => { frais = false; return ancien || null; };
-    profile.battlegrounds = await fetchBattlegrounds(c).catch(repli(prev.profile?.battlegrounds));
-    profile.reputations = await fetchReputations(c).catch(repli(prev.profile?.reputations));
+    // Onglets donjons, champs de bataille et réputations : sautés quand Blizzard n'a pas touché à la fiche depuis leur
+    // dernière lecture complète. Un échec ne bloque pas la fiche : on garde les dernières valeurs connues (null tant
+    // qu'on ne les a jamais lues). frais : champs de bataille et réputations lus tous les deux à cette lecture, seule
+    // condition pour mesurer la réputation gagnée par partie.
+    const avant = prev.profile || {};
+    let frais = false;
+    profile.onglets = avant.onglets || null;
+    if (Armurerie.ongletsARelire(avant.onglets, profile.armoryUpdatedAt, { force })) {
+      const [instances, champs, reputations] = await Promise.allSettled([fetchInstances(c), fetchBattlegrounds(c), fetchReputations(c)]);
+      const valeur = (r, repli) => (r.status === 'fulfilled' ? r.value : repli);
+      profile.instances = valeur(instances, avant.instances || []);
+      profile.battlegrounds = valeur(champs, avant.battlegrounds || null);
+      profile.reputations = valeur(reputations, avant.reputations || null);
+      frais = champs.status === 'fulfilled' && reputations.status === 'fulfilled';
+      // Lecture incomplète : refaite à la prochaine passe
+      profile.onglets = frais && instances.status === 'fulfilled'
+        ? { fiche: profile.armoryUpdatedAt || null, lu: new Date().toISOString() } : null;
+    } else {
+      profile.instances = avant.instances || [];
+      profile.battlegrounds = avant.battlegrounds || null;
+      profile.reputations = avant.reputations || null;
+    }
     // VH relevés jour par jour, pour le verso JcJ des cartes (l'armurerie ne donne que le total)
     profile.vhSuivi = Journal.suivreVh(prev.profile?.vhSuivi, profile.honorableKills);
     // Réputation de chaque champ de bataille relevée avec ses parties, pour les points gagnés par partie
@@ -370,12 +373,8 @@ const lastFullRefresh = {}; // instance -> date
 async function refreshAll(nom) {
   const noms = nom ? [nom] : Object.keys(INSTANCES);
   const vus = new Set();
-  for (const c of noms.flatMap((n) => listes[n])) {
-    if (vus.has(keyOf(c))) continue;
-    vus.add(keyOf(c));
-    await refreshOne(c);
-    await new Promise((r) => setTimeout(r, 500)); // reste poli avec le site
-  }
+  const aLire = noms.flatMap((n) => listes[n]).filter((c) => !vus.has(keyOf(c)) && vus.add(keyOf(c)));
+  await Armurerie.parLots(aLire, Armurerie.PARALLELE, (c) => refreshOne(c));
   const fin = new Date().toISOString();
   for (const n of noms) lastFullRefresh[n] = fin;
 }
@@ -388,6 +387,7 @@ function view(nom) {
     instances: Object.keys(INSTANCES),
     refreshMinutes: REFRESH_MINUTES,
     lastFullRefresh: lastFullRefresh[nom] || null,
+    sources: { armurerie: lecteur.vue(), hv: suiviHv.etat(), classements: classements.etat() },
     characters: listes[nom].map((c) => ({
       key: keyOf(c),
       ...c,
@@ -642,7 +642,7 @@ const server = http.createServer(async (req, res) => {
       const key = `${m[1]}/${decodeURIComponent(m[2])}`;
       const c = characters.find((x) => keyOf(x) === key);
       if (!c) return send(res, 404, { error: 'Personnage absent de la liste.' });
-      if (m[3] && req.method === 'POST') { await refreshOne(c); return send(res, 200, view(instance)); }
+      if (m[3] && req.method === 'POST') { await refreshOne(c, { force: true }); return send(res, 200, view(instance)); }
       if (!m[3] && req.method === 'DELETE') {
         characters.splice(characters.indexOf(c), 1);
         enregistrer(instance);

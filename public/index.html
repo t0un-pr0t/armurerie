@@ -4,48 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Armurerie Forever</title>
+  <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header>
-    <h1>Armurerie Forever</h1>
+  <script src="/nav.js"></script>
+  <header class="outils">
     <nav id="choix-instance" class="choix-instance" aria-label="Instances"></nav>
-    <nav class="liens" aria-label="Outils">
-      <a class="lien-sim" href="/simulateur/">Simulateur</a>
-      <a class="lien-sim" href="/simulateur/bis.html">BiS et pré-BiS</a>
-      <a class="lien-sim" href="/simulateur/comparateur.html">Comparateur d'objets</a>
-      <a class="lien-sim" id="lien-tournoi" href="/simulateur/tournoi.html">Tournoi</a>
-      <a class="lien-sim" href="/simulateur/classements.html">Classements</a>
-      <a class="lien-sim" href="/simulateur/twink.html">Twink 19</a>
-      <a class="lien-sim" href="#hv">Hôtel des ventes</a>
-    </nav>
     <div class="actions">
-      <form id="add">
-        <input id="full" placeholder="Prénom Nom (ex. Ohm Let)" required autocomplete="off">
-        <select id="region">
-          <option value="eu" selected>Europe</option>
-          <option value="us">Amériques</option>
-          <option value="kr">Corée</option>
-          <option value="tw">Taïwan</option>
-        </select>
-        <button type="submit">Ajouter</button>
-      </form>
-      <div class="tools">
-        <button id="refresh-all" type="button">Tout réactualiser</button>
-        <span id="status"></span>
+      <div class="sources">
+        <button type="button" id="status" aria-expanded="false" aria-controls="sources"><i class="voyant" aria-hidden="true"></i><span></span></button>
+        <div id="sources" class="sources-detail" hidden></div>
       </div>
+      <button id="refresh-all" class="btn" type="button" title="Relire tous les personnages" aria-label="Tout réactualiser">⟳<span> Tout réactualiser</span></button>
+      <button id="ouvrir-ajout" class="btn principal" type="button" aria-label="Ajouter un personnage">+<span> Ajouter</span></button>
     </div>
   </header>
-  <p id="error" hidden></p>
+  <p id="error" role="alert" hidden></p>
   <section id="journal" class="journal" aria-labelledby="journal-titre" hidden></section>
+  <form id="filtres" class="filtres" role="search" aria-label="Trier et filtrer les personnages" hidden>
+    <input type="search" name="texte" placeholder="Chercher un nom" aria-label="Chercher un nom" autocomplete="off">
+    <select name="classe" aria-label="Classe"></select>
+    <select name="niveau" aria-label="Niveau"></select>
+    <label>Trier par <select name="tri"></select></label>
+    <span id="filtres-compte" aria-live="polite"></span>
+    <button type="reset" class="btn" hidden>Effacer</button>
+  </form>
   <main id="list">
     <section id="hv" class="card hv" aria-labelledby="hv-titre"></section>
     <section id="creneaux" class="card creneaux" aria-labelledby="creneaux-titre"></section>
   </main>
+  <dialog id="ajout" aria-labelledby="ajout-titre">
+    <form id="add">
+      <h2 id="ajout-titre">Ajouter un personnage</h2>
+      <label>Prénom et nom <input id="full" placeholder="Ohm Let" required autocomplete="off"></label>
+      <label>Région <select id="region">
+        <option value="eu" selected>Europe</option>
+        <option value="us">Amériques</option>
+        <option value="kr">Corée</option>
+        <option value="tw">Taïwan</option>
+      </select></label>
+      <p id="ajout-erreur" class="msg err" role="alert" hidden></p>
+      <div class="boutons">
+        <button type="button" class="btn" id="fermer-ajout">Annuler</button>
+        <button type="submit" class="btn principal">Ajouter</button>
+      </div>
+    </form>
+  </dialog>
   <script src="/traversees.js"></script>
   <script src="/metiers.js"></script>
   <script src="/quetes-donnees.js"></script>
   <script src="/quetes.js"></script>
+  <script src="/filtres.js"></script>
   <script src="/app.js"></script>
   <script src="/journal.js"></script>
   <script src="/hv.js"></script>

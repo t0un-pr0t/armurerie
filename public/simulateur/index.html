@@ -4,43 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulateur · Armurerie Forever</title>
+<link rel="stylesheet" href="/theme.css">
 <style>
-/* Mêmes couleurs que l'armurerie (sombre, or) ; une version claire pour les systèmes en mode clair. */
-:root {
-  --bg: #f3f0e8; --panel: #fffdf8; --panel-2: #ece7db; --line: #d9d1c1;
-  --text: #1f1d18; --muted: #686356; --gold: #8f600c; --gold-soft: #f3e4c4;
-  --bon: #2f7d33; --moyen: #8a6a00; --mauvais: #b3392f;
-  --vous: #a86c06; --adv: #2f62b8;
-  --q-mediocre: #7a7a7a; --q-commun: #3d3b36; --q-inhabituel: #1c7a12; --q-rare: #0a5fb8; --q-epique: #8434c4; --q-legendaire: #b85a00;
-  --retard: #fbe9e6;
-  --vie: #2f7d33; --mana: #2c63c4; --rage: #b8352a; --energie: #8a6a00; --sol: #e2dccc;
-  --ciel: #ece7db; --forme-ours: #8a5a34; --forme-felin: #c9a227;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
-    --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
-    --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
-    --vous: #e8b85a; --adv: #6f9be8;
-    --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
-    --retard: #2d1a18;
-    --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
-    --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
-  --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
-  --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
-  --vous: #e8b85a; --adv: #6f9be8;
-  --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
-  --retard: #2d1a18;
-  --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
-  --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
-  color-scheme: dark;
-}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -63,7 +28,7 @@ button:hover, select:hover { border-color: var(--gold); }
 
 /* En-tête */
 .entete { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; padding-block: 16px; border-bottom: 1px solid var(--line); }
-.entete h1 { font-size: 22px; color: var(--gold); letter-spacing: .02em; }
+.entete h1 { font: 700 24px/1.2 var(--titres); color: var(--gold); letter-spacing: .02em; }
 .entete .gauche { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .entete label { display: flex; flex: 0 1 440px; min-width: 0; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; }
 .entete select { flex: 1; min-width: 0; width: 100%; }
@@ -187,10 +152,10 @@ tr.retard td:first-child { box-shadow: inset 3px 0 0 var(--mauvais); }
 <link rel="stylesheet" href="css/cinematique.css">
 </head>
 <body>
+<script src="/nav.js"></script>
 <div class="page">
   <header class="entete">
     <div class="gauche">
-      <a href="/">← Armurerie Forever</a>
       <h1>Simulateur</h1>
     </div>
     <label>Personnage <select id="choix" aria-label="Personnage simulé"></select></label>

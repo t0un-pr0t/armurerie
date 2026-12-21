@@ -181,8 +181,8 @@ function card(c) {
     <div class="foot">
       ${extra}<span class="grow">${c.refreshing ? '<span class="spin">⟳</span> mise à jour…'
         : `Lu ${ago(c.fetchedAt || c.attemptedAt)}${p?.armoryUpdatedAt ? ficheBlizzard(p.armoryUpdatedAt) : ''}`}</span>
-      <button data-act="refresh" data-key="${esc(c.key)}" title="Réactualiser">⟳</button>
-      <button class="del" data-act="delete" data-key="${esc(c.key)}" title="Retirer">✕</button>
+      <button class="btn icone" data-act="refresh" data-key="${esc(c.key)}" title="Réactualiser" aria-label="Réactualiser ${title}">⟳</button>
+      <button class="btn icone del" data-act="delete" data-key="${esc(c.key)}" title="Retirer" aria-label="Retirer ${title}">✕</button>
     </div>`;
 
   if (!p) {
@@ -197,14 +197,11 @@ function card(c) {
   const horde = p.faction === 'HORDE';
   const stale = c.status !== 'ok' ? `<div class="msg err">Dernière lecture en échec : ${esc(c.error)}</div>` : '';
   const sim = p && p.level
-    ? `<a class="lien-sim" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
-  // Boutons du coin haut droit, sur chaque face : retournent la carte sur son verso JcJ ou Quêtes, et la remettent à
-  // l'endroit (bouton enfoncé : celui de la face montrée)
+    ? `<a class="btn simuler" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
+  // Onglets de la carte, sur chaque face, sous l'en-tête
   const face = faceDe(c.key);
-  const boutons = () => `<button type="button" class="retourner" data-act="jcj" data-key="${esc(c.key)}" aria-pressed="${face === 'jcj'}"
-        title="${face === 'jcj' ? "Revenir à l'équipement" : 'Mode JcJ : champs de bataille, VH, grade et équipement conseillé'}">⚔ JcJ</button>
-      <button type="button" class="retourner quetes" data-act="quetes" data-key="${esc(c.key)}" aria-pressed="${face === 'quetes'}"
-        title="${face === 'quetes' ? "Revenir à l'équipement" : "Quêtes : où gagner de l'expérience, quêtes de donjon et leurs suites"}">📜 Quêtes</button>`;
+  const onglets = `<div class="onglets-carte" role="group" aria-label="Partie de la fiche">${[['', 'Équipement'], ['jcj', 'JcJ'], ['quetes', 'Quêtes']]
+    .map(([f, nom]) => `<button type="button" data-act="face" data-key="${esc(c.key)}" data-face="${f}" aria-pressed="${face === f}">${nom}</button>`).join('')}</div>`;
 
   // Talents : une seule pastille, les trois arbres dans l'ordre du jeu (« 2/11/26 »), chacun avec son icône ; l'arbre
   // le plus fourni en clair, ceux à 0 estompés. Les noms des arbres dans l'infobulle.
@@ -220,10 +217,12 @@ function card(c) {
   // son plafond (liseré jaune). Un clic ouvre la bulle qui dit où l'apprendre (Metiers.prochainPalier), comme le « ! ».
   const chipMetier = (x) => {
     const skill = x.skill ?? 0;
-    const texte = `<img src="${esc(x.icon)}" alt="">${esc(Metiers.nom(x.name))} ${skill}/${x.max ?? '?'}`;
-    if (skill >= 300) return `<span class="chip fini" title="Métier terminé">${texte}</span>`;
+    // Barre : la compétence sur 300, le maximum du jeu
+    const barre = `style="--p:${Math.min(100, Math.round(skill / 3))}%"`;
+    const texte = `<img src="${esc(x.icon)}" alt=""><span class="nom">${esc(Metiers.nom(x.name))}</span><span class="points">${skill}/${x.max ?? '?'}</span>`;
+    if (skill >= 300) return `<span class="chip metier fini" ${barre} title="Métier terminé">${texte}</span>`;
     const pal = Metiers.prochainPalier(x, { niveau: p.level, horde });
-    if (!pal) return `<span class="chip">${texte}</span>`;
+    if (!pal) return `<span class="chip metier" ${barre}>${texte}</span>`;
     const slot = `metier-${x.name}`;
     const id = `palier-${c.key}-${x.name}`.replace(/[^\w-]/g, '-');
     const ouvert = ouverte?.cle === c.key && ouverte.slot === slot;
@@ -237,7 +236,7 @@ function card(c) {
         ? `Plafond atteint en ${nom} (${skill}/${x.max}) : apprendre ${jusqua} ${esc(pal.ou)}.`
         : `${nom} à ${skill}/${x.max} : apprendre ${jusqua} dès maintenant, ${esc(pal.ou)}, sans attendre le plafond de ${x.max}.`;
     const requis = pal.niveau ? `Niveau ${pal.niveau} et ${pal.competence} en ${nom} requis.` : `${pal.competence} en ${nom} requis, à tout niveau.`;
-    return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip palier${pal.bloque ? ' bloque' : ''}"
+    return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip metier palier${pal.bloque ? ' bloque' : ''}" ${barre}
         data-act="ameliorer" data-key="${esc(c.key)}" data-slot="${esc(slot)}" aria-expanded="${ouvert}" aria-controls="${id}"
         aria-label="${esc(`${pal.nom} ${skill}/${x.max}, ${pal.bloque ? 'plafond atteint' : 'palier suivant possible'} : où apprendre ${pal.palier}`)}">${texte}<i aria-hidden="true">⤴</i></button>
       <div class="bulle-objet" id="${id}">
@@ -245,7 +244,7 @@ function card(c) {
         <p>${phrase}</p>
         <p class="note">${requis}</p></div></span>`;
   };
-  const profs = p.professions.map((x) => chipMetier(x) + choixSpecialite(c, x)).join('');
+  const profs = [...p.professions.map(chipMetier), ...p.professions.map((x) => choixSpecialite(c, x))].join('');
   // Équipement. « ! » jaune : l'objet vaut au moins 20 % de moins que le meilleur objet accessible de son emplacement
   // au niveau du personnage, sans raid, réputations Révéré et Exalté seulement si déjà atteintes, donjons de sa tranche
   // de champ de bataille compris (calcul du serveur, Equipement.ameliorationsParSpec). Un clic sur le « ! » ouvre la
@@ -383,10 +382,11 @@ function card(c) {
         <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${grade}${esc(p.name)} ${esc(p.surname)}</a></h2>
         <div class="sub"><span class="cls-name">${esc(p.class)}</span> · ${esc(p.race)}
           <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
-        <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())} · niv. objets ${p.itemLevel ?? '—'}</div>
+        <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())}</div>
       </div>
-      <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div>${boutons()}</div>
+      <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div></div>
     </div>
+    ${onglets}
     <div class="body">
       <div class="chips principales">
         <span class="chip pv">❤ ${p.health ?? '—'}</span>
@@ -405,8 +405,8 @@ function card(c) {
   const article = (classe, contenu) => `<article class="card${classe} cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">${contenu}</article>`;
   if (!face) return article('', recto);
   // Carte retournée : le verso se pose sur le recto, gardé dessous, invisible et inerte, qui donne sa taille à la
-  // carte. Se retourner ne change donc rien à la grille ; le détail du verso défile dans la carte.
-  const dos = (face === 'quetes' ? versoQuetes : verso)(c, { horde, bouton: boutons(), pied: `${stale}${foot(sim)}` });
+  // carte. Changer d'onglet ne change donc rien à la grille ; le détail du verso défile dans la carte.
+  const dos = (face === 'quetes' ? versoQuetes : verso)(c, { horde, onglets, pied: `${stale}${foot(sim)}` });
   return article(face === 'quetes' ? ' verso verso-quetes' : ' verso', `${dos}
     <div class="face cachee" inert>${recto}</div>`);
 }
@@ -417,7 +417,7 @@ function card(c) {
 // métiers ni donjons. L'armurerie ne publie ni les points d'honneur ni les points de rang, seulement le total des
 // VH : ceux du jour et de la semaine viennent des relevés du serveur (Journal.bilanVh). C'est une face, posée par
 // card() sur le recto : en-tête et pied fixes, le reste défile dans la carte.
-function verso(c, { horde, bouton, pied }) {
+function verso(c, { horde, onglets, pied }) {
   const p = c.profile, j = c.jcj || {};
   const g = j.grade || { rang: p.pvpRank?.rang || 0, nom: p.pvpRank?.nom || null, prochain: null, sur: 14 };
   const rang = g.rang || 0, sur = g.sur || 14;
@@ -568,8 +568,9 @@ function verso(c, { horde, bouton, pied }) {
         <div class="paliers" aria-hidden="true">${paliers}</div>
       </div>
       <div class="coin"><img class="insigne-grand${rang ? '' : ' vise'}" src="${insigne(horde, rang || 1)}" alt=""
-        title="${esc(rang ? `Insigne de ${g.nom || `rang ${rang}`}` : g.prochain ? `Prochain grade : ${g.prochain}` : 'Sans grade')}">${bouton}</div>
+        title="${esc(rang ? `Insigne de ${g.nom || `rang ${rang}`}` : g.prochain ? `Prochain grade : ${g.prochain}` : 'Sans grade')}"></div>
     </div>
+    ${onglets}
     <div class="body">
       ${tuiles}
       <p class="note">L'armurerie de Blizzard ne publie ni les points d'honneur ni les points de rang, seulement le total des VH${releves}.</p>
@@ -598,7 +599,7 @@ const ouCommence = (x) => {
   return [qui, lieu].filter(Boolean).join(qui && lieu ? ', ' : '');
 };
 const niveauQuete = (x) => (x.niv ? `<small class="niv">${x.niv}</small>` : '');
-function versoQuetes(c, { horde, bouton, pied }) {
+function versoQuetes(c, { horde, onglets, pied }) {
   const p = c.profile, n = p.level || 1;
   const { zones, donjons } = Quetes.pour(n, { horde, classe: p.classSlug });
   const plie = (cle, defaut) => (deplies.has(cle) ? deplies.get(cle) : defaut);
@@ -638,8 +639,9 @@ function versoQuetes(c, { horde, bouton, pied }) {
         <div class="grade-jcj titre-quetes">Quêtes</div>
         <div class="sub"><span>${fin ? 'Niveau maximal' : `Niveau ${esc(n)}`}</span> · <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
       </div>
-      <div class="coin"><div class="lvl">${esc(n)}<small>niveau</small></div>${bouton}</div>
+      <div class="coin"><div class="lvl">${esc(n)}<small>niveau</small></div></div>
     </div>
+    ${onglets}
     <div class="body">
       ${fin ? '<p class="note">Plus d\'expérience à gagner : restent les donjons de fin et leurs quêtes, qui ouvrent les clés et l\'équipement.</p>' : `<div>
         <div class="label">Où gagner de l'expérience</div>
@@ -666,18 +668,14 @@ function renderInstances() {
     : `<a class="instance" href="/${esc(n)}">${esc(n)}</a>`).join('');
   document.title = `Armurerie Forever · ${INSTANCE}`;
 }
-// Lien du tournoi : celui de cette instance, même si une autre a été ouverte depuis dans un autre onglet
-$('#lien-tournoi').href = avecInstance('/simulateur/tournoi.html');
-// Bouton qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé, « ! », bouton JcJ du coin
-// ou pastille VH. Jamais dans le recto caché sous un verso (inerte), qui porte les mêmes boutons.
+// Bouton qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé, « ! », onglet de la carte ou
+// pastille VH. Jamais dans le recto caché sous un verso (inerte), qui porte les mêmes boutons.
 const VISIBLE = ':not([inert] *)';
 const focusDe = (el) => {
-  if (!el?.matches?.('button[data-act="spe"], button[data-act="ameliorer"], button[data-act="jcj"], button[data-act="quetes"]')) return null;
-  const cle = `[data-key="${CSS.escape(el.dataset.key)}"]`;
-  if (el.dataset.act === 'spe') return `button[data-act="spe"]${cle}[data-spe="${CSS.escape(el.dataset.spe)}"]${VISIBLE}`;
-  if (el.dataset.act === 'ameliorer') return `button[data-act="ameliorer"]${cle}[data-slot="${CSS.escape(el.dataset.slot)}"]${VISIBLE}`;
-  if (el.dataset.act === 'quetes') return `button[data-act="quetes"]${cle}${VISIBLE}`;
-  return `button[data-act="jcj"]${cle}.${el.classList.contains('vh') ? 'vh' : 'retourner'}${VISIBLE}`;
+  if (!el?.matches?.('button:is([data-act="spe"], [data-act="ameliorer"], [data-act="face"], [data-act="jcj"])')) return null;
+  const base = `button[data-act="${el.dataset.act}"][data-key="${CSS.escape(el.dataset.key)}"]`;
+  const propre = { spe: 'spe', ameliorer: 'slot', face: 'face' }[el.dataset.act];
+  return `${base}${propre ? `[data-${propre}="${CSS.escape(el.dataset[propre])}"]` : ''}${VISIBLE}`;
 };
 function render() {
   if (!state) return;
@@ -688,9 +686,10 @@ function render() {
   // Seules les cartes sont redessinées, avant les blocs. Les blocs restent en place sans être détachés : le champ
   // d'ajout de l'hôtel des ventes garde le focus, l'animation des traversées continue (même quand la liste est vide).
   for (const n of [...list.childNodes]) if (!BLOCS.includes(n)) n.remove();
-  list.insertAdjacentHTML('afterbegin', state.characters.length
-    ? state.characters.map(card).join('')
-    : '<p class="msg">Aucun personnage. Ajoutez-en un ci-dessus.</p>');
+  const vus = Filtres.appliquer(state.characters, reglages);
+  renderFiltres(vus.length);
+  list.insertAdjacentHTML('afterbegin', vus.length ? vus.map(card).join('')
+    : `<p class="msg">${state.characters.length ? 'Aucun personnage ne correspond à ces filtres.' : 'Aucun personnage. Le bouton « + Ajouter » en suit un.'}</p>`);
   for (const [cle, y] of defile) {
     const corps = y && list.querySelector(`article.card[data-key="${CSS.escape(cle)}"] .dos > .body`);
     if (corps) corps.scrollTop = y;
@@ -699,12 +698,69 @@ function render() {
   // Traversées de la faction de la plupart des personnages de l'instance (Alliance à égalité), comme l'hôtel des ventes
   const factions = state.characters.map((c) => c.profile?.faction);
   window.Traversees?.faction(factions.filter((f) => f === 'HORDE').length > factions.filter((f) => f === 'ALLIANCE').length ? 'horde' : 'alliance');
-  // Court, pour que l'en-tête tienne sur une ligne ; la fréquence et la date du dernier passage en infobulle
-  const statut = $('#status');
-  statut.textContent = relu(state.lastFullRefresh);
-  statut.title = `Le serveur relit tous les personnages toutes les ${state.refreshMinutes} min${state.lastFullRefresh
-    ? ` ; dernier passage le ${new Date(state.lastFullRefresh).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`;
+  renderSources();
 }
+
+// État des sources : un voyant et l'âge du dernier passage ; un clic ouvre le détail de chacune
+const SOURCES = { armurerie: 'Armurerie de Blizzard', hv: 'Hôtel des ventes (Umbral Market)', classements: 'Classements des spés' };
+const ETATS = { ok: 'à jour', panne: 'en erreur', pause: 'en pause', attente: 'pas encore lue' };
+function renderSources() {
+  const sources = Object.entries(state.sources || {}).filter(([cle]) => SOURCES[cle]);
+  const pire = ['panne', 'pause'].find((e) => sources.some(([, x]) => x.etat === e)) || 'ok';
+  const bouton = $('#status');
+  bouton.querySelector('.voyant').className = `voyant ${pire}`;
+  bouton.querySelector('span').textContent = pire === 'ok' ? relu(state.lastFullRefresh) : pire === 'pause' ? 'Source en pause' : 'Source en erreur';
+  bouton.title = 'État des sources de données';
+  const heure = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  $('#sources').innerHTML = `<ul>${sources.map(([cle, x]) => `<li><i class="voyant ${esc(x.etat)}" aria-hidden="true"></i><div>
+      <b>${SOURCES[cle]}</b> <span>${ETATS[x.etat] || ''}${x.reprise ? `, reprise à ${heure(x.reprise)}` : ''}</span>
+      <small>${x.lu ? `Dernière lecture réussie ${ago(x.lu)}` : 'Aucune lecture depuis le démarrage du serveur'}</small>
+      ${x.erreur ? `<small class="err">${esc(x.erreur)}</small>` : ''}</div></li>`).join('')}</ul>
+    <p>Le serveur relit tous les personnages toutes les ${state.refreshMinutes} min${state.lastFullRefresh ? ` ; dernier passage ${ago(state.lastFullRefresh)}` : ''}.</p>`;
+}
+function ouvrirSources(oui) {
+  $('#sources').hidden = !oui;
+  $('#status').setAttribute('aria-expanded', String(oui));
+}
+$('#status').addEventListener('click', () => ouvrirSources($('#sources').hidden));
+document.addEventListener('click', (e) => { if (!e.target.closest?.('.sources')) ouvrirSources(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('#sources').hidden) return;
+  ouvrirSources(false);
+  $('#status').focus();
+});
+
+// Tri et filtres (filtres.js), retenus par instance dans ce navigateur, sauf le nom cherché
+const FILTRES = `armurerie:filtres:${INSTANCE}`;
+const formFiltres = $('#filtres');
+const champFiltre = (n) => formFiltres.elements.namedItem(n);
+let reglages = (() => { try { return Filtres.lire(JSON.parse(localStorage.getItem(FILTRES))); } catch { return { ...Filtres.DEFAUT }; } })();
+champFiltre('niveau').innerHTML = `<option value="">Tous les niveaux</option>${Object.keys(Filtres.NIVEAUX).sort((a, b) => parseInt(b, 10) - parseInt(a, 10))
+  .map((n) => `<option value="${n}">Niveau ${n.replace('-', ' à ')}</option>`).join('')}`;
+champFiltre('tri').innerHTML = Object.entries(Filtres.TRIS).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+function renderFiltres(vus) {
+  const total = state.characters.length;
+  const classes = new Map(state.characters.filter((c) => c.profile?.classSlug).map((c) => [c.profile.classSlug, Filtres.NOMS_CLASSES[c.profile.classSlug] || c.profile.class]));
+  // Classe retenue mais plus portée par personne : le filtre viderait la liste sans qu'on voie pourquoi
+  if (reglages.classe && !classes.has(reglages.classe) && state.characters.every((c) => c.profile)) { reglages.classe = ''; render(); return; }
+  const options = `<option value="">Toutes les classes</option>${[...classes].sort((a, b) => a[1].localeCompare(b[1], 'fr'))
+    .map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}`;
+  const menu = champFiltre('classe');
+  if (menu.dataset.options !== options) { menu.innerHTML = options; menu.dataset.options = options; }
+  for (const n of ['texte', 'classe', 'niveau', 'tri']) if (champFiltre(n).value !== reglages[n]) champFiltre(n).value = reglages[n];
+  const filtre = !!(reglages.texte || reglages.classe || reglages.niveau);
+  $('#filtres-compte').textContent = filtre ? `${vus} sur ${total}` : '';
+  formFiltres.querySelector('[type="reset"]').hidden = !filtre && reglages.tri === 'liste';
+  formFiltres.hidden = total < 2;
+}
+function regler(x) {
+  reglages = x;
+  try { localStorage.setItem(FILTRES, JSON.stringify({ ...x, texte: undefined })); } catch { /* stockage indisponible */ }
+  render();
+}
+formFiltres.addEventListener('input', () => regler(Object.fromEntries(['texte', 'classe', 'niveau', 'tri'].map((n) => [n, champFiltre(n).value]))));
+formFiltres.addEventListener('submit', (e) => e.preventDefault());
+formFiltres.addEventListener('reset', (e) => { e.preventDefault(); regler({ ...Filtres.DEFAUT }); champFiltre('texte').focus(); });
 
 async function load() {
   try { state = await api('GET', '/api/characters'); showError(''); render(); }
@@ -727,44 +783,41 @@ function ouvrirBulle(x) {
     b.closest('.piece')?.classList.toggle('ouverte', oui);
   }
 }
-// Retourne la carte d'un personnage : un quart de tour, la carte change de face, un quart de tour (rien d'animé si le
-// système demande moins de mouvement). Seule cette carte est redessinée, à la même taille (le recto reste sous le
-// verso, voir card()) ; le focus passe au bouton JcJ de l'autre face.
-const enRotation = new Set();
-async function retournerCarte(cle, face = 'jcj') {
-  if (enRotation.has(cle)) return;
-  enRotation.add(cle);
-  const trouver = () => list.querySelector(`article.card[data-key="${CSS.escape(cle)}"]`);
-  const anime = typeof Element.prototype.animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tourner = (el, de, a, duree, easing, fill = 'none') => el.animate(
-    [{ transform: `perspective(900px) rotateY(${de}deg)` }, { transform: `perspective(900px) rotateY(${a}deg)` }],
-    { duration: duree, easing, fill }).finished.catch(() => {});
-  try {
-    const avant = trouver();
-    if (anime && avant) await tourner(avant, 0, 90, 160, 'ease-in', 'forwards');
-    retourner(cle, faceDe(cle) === face ? '' : face);
-    if (ouverte?.cle === cle) ouverte = null;
-    // La carte a pu être redessinée pendant le quart de tour : on reprend celle du moment, et ses données du moment
-    const el = trouver(), c = state?.characters.find((x) => x.key === cle);
-    if (!el || !c) { render(); return; }
-    el.insertAdjacentHTML('afterend', card(c));
-    const neuf = el.nextElementSibling;
-    neuf.querySelector(`button.retourner[data-act="${face}"]${VISIBLE}`)?.focus({ preventScroll: true });
-    el.remove();
-    if (anime) tourner(neuf, -90, 0, 200, 'ease-out');
-  } finally { enRotation.delete(cle); }
+// Montre une face de la carte ('' équipement, 'jcj' ou 'quetes'). Seule cette carte est redessinée, à la même taille
+// (le recto reste sous le verso, voir card()) ; le contenu apparaît en fondu, sauf si le système demande moins de
+// mouvement, et le focus passe à l'onglet de la face.
+function montrerFace(cle, face) {
+  if (faceDe(cle) === face) return;
+  retourner(cle, face);
+  if (ouverte?.cle === cle) ouverte = null;
+  const el = list.querySelector(`article.card[data-key="${CSS.escape(cle)}"]`), c = state?.characters.find((x) => x.key === cle);
+  if (!el || !c) { render(); return; }
+  el.insertAdjacentHTML('afterend', card(c));
+  const neuf = el.nextElementSibling;
+  el.remove();
+  neuf.querySelector(`button[data-act="face"][data-face="${face}"]${VISIBLE}`)?.focus({ preventScroll: true });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    neuf.querySelector(`.body${VISIBLE}`)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  }
 }
 
+// Ajout d'un personnage, dans une fenêtre ; ses erreurs s'y affichent
+const ajout = $('#ajout');
+const erreurAjout = (msg) => { $('#ajout-erreur').textContent = msg || ''; $('#ajout-erreur').hidden = !msg; };
+$('#ouvrir-ajout').addEventListener('click', () => { erreurAjout(''); ajout.showModal(); $('#full').focus(); });
+$('#fermer-ajout').addEventListener('click', () => ajout.close());
+ajout.addEventListener('click', (e) => { if (e.target === ajout) ajout.close(); }); // clic sur le fond
 $('#add').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const btn = e.target.querySelector('button');
+  const btn = e.target.querySelector('[type="submit"]');
   btn.disabled = true;
+  erreurAjout('');
   try {
     state = await api('POST', '/api/characters', { full: $('#full').value, region: $('#region').value });
     $('#full').value = '';
-    showError('');
+    ajout.close();
     render();
-  } catch (err) { showError(err.message); }
+  } catch (err) { erreurAjout(err.message); }
   finally { btn.disabled = false; }
 });
 
@@ -791,8 +844,8 @@ list.addEventListener('click', async (e) => {
     b.focus({ preventScroll: true });
     return;
   }
-  // Bouton JcJ du coin, ou pastille VH : la carte se retourne
-  if (b.dataset.act === 'jcj' || b.dataset.act === 'quetes') { retournerCarte(b.dataset.key, b.dataset.act); return; }
+  // Onglet de la carte, ou pastille VH, qui mène à l'onglet JcJ
+  if (b.dataset.act === 'face' || b.dataset.act === 'jcj') { montrerFace(b.dataset.key, b.dataset.face ?? 'jcj'); return; }
   const [region, slug] = b.dataset.key.split('/');
   const base = `/api/characters/${region}/${encodeURIComponent(slug)}`;
   try {

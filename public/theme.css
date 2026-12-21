@@ -1,0 +1,50 @@
+/* Thème commun à toutes les pages : sombre et doré. Couleurs, barre de navigation (nav.js) et boutons. Chaque page
+   ajoute ses propres styles après cette feuille. */
+:root {
+  --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
+  --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716; --gold-line: #6b5320;
+  --argent: #c9ced6; --danger: #e0645a;
+  --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
+  --vous: #e8b85a; --adv: #6f9be8; --a: #e8b85a; --b: #6f9be8;
+  --q-mediocre: #9d9d9d; --q-commun: #e6e3da; --q-inhabituel: #3cd62a; --q-rare: #2e8cf0; --q-epique: #b469f0; --q-legendaire: #ff8a1a;
+  --retard: #2d1a18;
+  --vie: #6cc46a; --mana: #6a9cf0; --rage: #ec6a5b; --energie: #e0bd3a; --sol: #262a33;
+  --ciel: #1c2029; --forme-ours: #b07a4c; --forme-felin: #d8b43c;
+  --titres: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  color-scheme: dark;
+}
+
+/* Barre de navigation : le nom du site, puis les pages en onglets. Sur un écran étroit elle garde une seule ligne et
+   défile de côté. */
+.nav-site { display: flex; align-items: stretch; gap: 20px; padding: 0 20px; background: #13161c; border-bottom: 1px solid var(--line); }
+.nav-site a { text-decoration: none; }
+.nav-site .nav-nom { flex: none; align-self: center; padding: 10px 0; font: 700 18px/1.2 var(--titres); color: var(--gold); white-space: nowrap; }
+.nav-site nav { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav-site nav::-webkit-scrollbar { display: none; }
+.nav-site nav a { flex: none; display: flex; align-items: center; min-height: 46px; padding: 2px 12px 0; font-size: 14px; color: var(--muted);
+  white-space: nowrap; border-bottom: 2px solid transparent; }
+.nav-site nav a:hover { color: var(--text); }
+.nav-site nav a[aria-current] { color: var(--gold); border-bottom-color: var(--gold); font-weight: 600; }
+.nav-site a:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; border-radius: 4px; }
+/* Pages du simulateur : le corps a des marges, la barre va d'un bord à l'autre */
+.nav-site.pleine { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+@media (max-width: 640px) {
+  .nav-site { gap: 10px; padding: 0 0 0 16px; }
+  .nav-site .nav-nom { font-size: 16px; }
+  .nav-site .nav-nom span { display: none; }
+  .nav-site nav { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 20px; }
+  .nav-site nav a { padding-inline: 9px; }
+}
+
+/* Boutons : principal (doré), secondaire (par défaut) et icône */
+button, select, input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--gold); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 12px; color: var(--text); background: var(--panel); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.btn:hover { border-color: var(--gold); }
+.btn.principal { color: #1d1600; background: var(--gold); border-color: var(--gold); }
+.btn.principal:hover { background: #f3cb7a; border-color: #f3cb7a; }
+.btn.icone { width: 32px; height: 32px; padding: 0; color: var(--muted); font-size: 16px; }
+.btn.icone:hover { color: var(--text); }
+:is(button, .btn):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

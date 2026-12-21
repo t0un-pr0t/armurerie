@@ -134,6 +134,7 @@ function creerSuivi({ dossier, readJson, writeJson, recuperer = fetch, journal =
   // Requêtes une à une, espacées de 300 ms. Umbral : pause tant que le Retry-After d'un HTTP 429 court.
   let file = Promise.resolve();
   let pause = 0;
+  const sante = { succes: 0, echec: 0, erreur: null }; // Umbral seulement, pour etat()
   function demander(url, { umbral = true } = {}) {
     const tache = file.then(async () => {
       if (umbral && Date.now() < pause) throw erreur(`Umbral Market demande une pause (encore ${Math.ceil((pause - Date.now()) / 1000)} s).`, 503);
@@ -151,6 +152,13 @@ function creerSuivi({ dossier, readJson, writeJson, recuperer = fetch, journal =
       if (!res.ok) throw erreur(`${umbral ? 'Umbral Market' : 'Wowhead'} : HTTP ${res.status}.`, 502);
       return res.json().catch(() => { throw erreur(`${umbral ? 'Umbral Market' : 'Wowhead'} : réponse illisible.`, 502); });
     });
+    if (umbral) {
+      tache.then(() => { sante.succes = Date.now(); }, (e) => {
+        // Un objet inconnu (404) n'est pas une panne
+        if (e.code === 404) sante.succes = Date.now();
+        else Object.assign(sante, { echec: Date.now(), erreur: e.message });
+      });
+    }
     file = tache.catch(() => {}).then(() => new Promise((r) => setTimeout(r, espacement)));
     return tache;
   }
@@ -294,7 +302,15 @@ function creerSuivi({ dossier, readJson, writeJson, recuperer = fetch, journal =
     return enCours;
   }
 
-  return { liste, ajouter, retirer, vue, cycle };
+  // État de la source pour l'interface, comme Armurerie.vue()
+  function etat() {
+    const iso = (t) => (t ? new Date(t).toISOString() : null);
+    const enPause = pause > Date.now(), enPanne = sante.echec > 0 && sante.echec >= sante.succes;
+    return { etat: enPause ? 'pause' : enPanne ? 'panne' : sante.succes ? 'ok' : 'attente', lu: iso(sante.succes),
+      erreur: enPause || enPanne ? sante.erreur : null, reprise: enPause ? iso(pause) : null };
+  }
+
+  return { liste, ajouter, retirer, vue, cycle, etat };
 }
 
 module.exports = { creerSuivi, lireSaisie, fenetres, aRelire, meilleuresHeures, MAISONS, FENETRES, MAX_OBJETS, SITE };

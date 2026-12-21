@@ -4,31 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Comparateur d'objets · Armurerie Forever</title>
+<link rel="stylesheet" href="/theme.css">
 <style>
-/* Mêmes couleurs que l'armurerie (sombre, or) ; une version claire pour les systèmes en mode clair. */
-:root {
-  --bg: #f3f0e8; --panel: #fffdf8; --panel-2: #ece7db; --line: #d9d1c1;
-  --text: #1f1d18; --muted: #686356; --gold: #8f600c; --gold-soft: #f3e4c4;
-  --bon: #2f7d33; --moyen: #8a6a00; --mauvais: #b3392f;
-  --a: #a86c06; --b: #2f62b8;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
-    --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
-    --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
-    --a: #e8b85a; --b: #6f9be8;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
-  --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716;
-  --bon: #6cc46a; --moyen: #d9b44a; --mauvais: #e0645a;
-  --a: #e8b85a; --b: #6f9be8;
-  color-scheme: dark;
-}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -51,7 +28,7 @@ button:hover, select:hover, input:hover { border-color: var(--gold); }
 .principal:disabled { opacity: .6; cursor: progress; }
 
 .entete { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; padding-block: 16px; border-bottom: 1px solid var(--line); }
-.entete h1 { font-size: 22px; color: var(--gold); letter-spacing: .02em; }
+.entete h1 { font: 700 24px/1.2 var(--titres); color: var(--gold); letter-spacing: .02em; }
 .entete .gauche { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .filtres { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
 label.champ { display: grid; gap: 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; min-width: 0; }
@@ -96,10 +73,10 @@ td.mieux { font-weight: 700; }
 </style>
 </head>
 <body>
+<script src="/nav.js"></script>
 <div class="page">
   <header class="entete">
     <div class="gauche">
-      <a href="/">← Armurerie Forever</a>
       <h1>Comparateur d'objets</h1>
     </div>
   </header>
