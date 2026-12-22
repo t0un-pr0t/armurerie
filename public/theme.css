@@ -1,5 +1,7 @@
 /* Thème commun à toutes les pages : sombre et doré. Couleurs, barre de navigation (nav.js) et boutons. Chaque page
    ajoute ses propres styles après cette feuille. */
+/* Cinzel (licence OFL, dans polices/), servie par le site : le nom s'affiche pareil sur tous les appareils */
+@font-face { font-family: Cinzel; src: url(/polices/cinzel-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 :root {
   --bg: #0f1115; --panel: #181b22; --panel-2: #20242d; --line: #2a2f3a;
   --text: #e6e3da; --muted: #9a978d; --gold: #e8b85a; --gold-soft: #2e2716; --gold-line: #6b5320;
@@ -18,7 +20,7 @@
    défile de côté. */
 .nav-site { display: flex; align-items: stretch; gap: 20px; padding: 0 20px; background: #13161c; border-bottom: 1px solid var(--line); }
 .nav-site a { text-decoration: none; }
-.nav-site .nav-nom { flex: none; align-self: center; padding: 10px 0; font: 700 18px/1.2 var(--titres); color: var(--gold); white-space: nowrap; }
+.nav-site .nav-nom { flex: none; align-self: center; padding: 10px 0; font: 700 20px/1.2 Cinzel, var(--titres); letter-spacing: .03em; color: var(--gold); white-space: nowrap; }
 .nav-site nav { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .nav-site nav::-webkit-scrollbar { display: none; }
 .nav-site nav a { flex: none; display: flex; align-items: center; min-height: 46px; padding: 2px 12px 0; font-size: 14px; color: var(--muted);
@@ -30,7 +32,7 @@
 .nav-site.pleine { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
 @media (max-width: 640px) {
   .nav-site { gap: 10px; padding: 0 0 0 16px; }
-  .nav-site .nav-nom { font-size: 16px; }
+  .nav-site .nav-nom { font-size: 17px; }
   .nav-site .nav-nom span { display: none; }
   .nav-site nav { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 20px; }
   .nav-site nav a { padding-inline: 9px; }

@@ -593,7 +593,7 @@ function motDePasseOk(req, attendu) {
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2',
 };
 
 const server = http.createServer(async (req, res) => {
@@ -720,8 +720,8 @@ const server = http.createServer(async (req, res) => {
       const file = path.join(PUBLIC_DIR, p.endsWith('/') ? path.normalize(p) + 'index.html' : path.normalize(p));
       if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Interdit', 'text/plain');
       const ext = path.extname(file);
-      // Les icônes ne changent pas : le navigateur les garde un jour.
-      const cacheControl = ext === '.jpg' || ext === '.png' ? 'public, max-age=86400' : 'no-store';
+      // Les icônes et la police ne changent pas : le navigateur les garde un jour.
+      const cacheControl = ['.jpg', '.png', '.woff2'].includes(ext) ? 'public, max-age=86400' : 'no-store';
       // Une page ouverte avec ?instance= (lien « Simuler ») en fait l'instance courante pour ses appels à l'API
       const demande = nomActuel(url.searchParams.get('instance'));
       const entetes = ext === '.html' && demande in INSTANCES ? { 'Set-Cookie': cookieDe(demande) } : {};
