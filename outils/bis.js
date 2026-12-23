@@ -12,7 +12,10 @@
 //   - le catalogue de Timesaver (timesaver.gg/tools/wow-forever/upgrade-finder) : tous les objets de Forever et
 //     leurs sources. Ceux que la classe peut porter vont dans `catalogue`, avec la meilleure source de chaque
 //     faction : sans eux, le choix se limitait aux listes (un gourdin de niveau 4 restait pré-BiS au niveau 46) ;
-//   - Wowhead (nether.wowhead.com/forever/tooltip/item/<id>?locale=2) : nom français et stats Forever.
+//   - WoWTBC.gg (wowtbc.gg/warcraftforever) : butin de chaque boss de raid (Barrow Deeps, Hyjal Summit, Onyxia's Lair),
+//     ensembles T1 compris, que le catalogue n'a pas ou presque ; et la liste raid (« T1 ») de chaque spé, simulée par
+//     le site, les objets de chaque emplacement du meilleur au moins bon ;
+//   - Wowhead (nether.wowhead.com/forever/tooltip/item/<id>?locale=2) : nom français, stats Forever, chances de butin.
 'use strict';
 
 const fs = require('fs');
@@ -39,11 +42,15 @@ const SPECS = {
   warlock: { affliction: 'affliction', demonology: 'demonologie', destruction: 'destruction' },
   druid: { balance: 'equilibre', feral: 'farouche', 'feral-tank': 'farouche-tank', restoration: 'restauration' },
 };
+// La page de liste raid de chaque spé sur WoWTBC.gg
+const SPEC_WOWTBC = (classeEn, specEn) => (classeEn === 'druid' && specEn.startsWith('feral') ? `feral-${specEn === 'feral' ? 'dps' : 'tank'}-druid`
+  : `${specEn}-${classeEn}`);
 // Emplacements des sites → clés de l'équipement Blizzard (combattant.js)
 const EMPLACEMENTS = {
   head: 'head', neck: 'neck', shoulder: 'shoulder', back: 'back', chest: 'chest', wrist: 'wrist',
   hands: 'hand', hand: 'hand', waist: 'waist', legs: 'leg', feet: 'foot', finger: 'finger', trinket: 'trinket',
   'main hand': 'weapon', 'two-hand': 'weapon', 'two hand': 'weapon', weapon: 'weapon', 'one-hand': 'weapon',
+  'finger 1': 'finger', 'finger 2': 'finger', 'trinket 1': 'trinket', 'trinket 2': 'trinket',
   'off hand': 'offHand', 'off-hand': 'offHand', shield: 'offHand', 'held in off-hand': 'offHand',
   ranged: 'ranged', wand: 'ranged', thrown: 'ranged', relic: 'ranged', idol: 'ranged', libram: 'ranged', totem: 'ranged',
 };
@@ -158,17 +165,18 @@ function lireTs(html) {
 
 // Infobulle Wowhead (Forever, français) → objet au format de combattant.js
 const STATS = { 3: 'AGILITY', 4: 'STRENGTH', 5: 'INTELLECT', 6: 'SPIRIT', 7: 'STAMINA' };
-// Notes de l'infobulle Wowhead. En JcJ l'adversaire est humanoïde : la puissance « contre les humanoïdes » compte entière.
+// Notes de l'infobulle Wowhead. La puissance « contre les humanoïdes » (tout adversaire JcJ) et « contre les draconiens »
+// (Onyxia) a sa propre clé : le moteur la compte selon l'adversaire (Equipement.statsObjet).
 // La note 41 sert à deux phrases : « augmente les soins d'un maximum de N » (soins seuls) et « augmente les dégâts et
 // les soins des sorts et effets magiques de N » (les deux : SPELL_POWER), voir lireInfobulle.
 const NOTES = {
   12: 'DEFENSE_SKILL_RATING', 38: 'ATTACK_POWER', 39: 'RANGED_ATTACK_POWER', 41: 'SPELL_HEALING_DONE', 42: 'SPELL_DAMAGE_DONE',
   43: 'MANA_REGENERATION', 45: 'SPELL_POWER', 46: 'HEALTH_REGEN', 47: 'SPELL_PENETRATION', 48: 'BLOCK_VALUE',
   84: 'HOLY_SPELL_DAMAGE', 85: 'FIRE_SPELL_DAMAGE', 86: 'NATURE_SPELL_DAMAGE', 87: 'FROST_SPELL_DAMAGE', 88: 'SHADOW_SPELL_DAMAGE', 89: 'ARCANE_SPELL_DAMAGE',
-  125: 'ATTACK_POWER', 133: 'SPELL_DAMAGE_DONE',
+  125: 'HUMANOID_ATTACK_POWER', 133: 'SPELL_DAMAGE_DONE', 129: 'DRAGONKIN_ATTACK_POWER', 137: 'DRAGONKIN_SPELL_DAMAGE',
 };
-// Bonus contre d'autres familles (démons, bêtes…) et dégâts d'arme : sans effet en duel
-const IGNORES = new Set(['83', '126', '127', '128', '131', '134', '137', '129', '130', '132', '135', '136']);
+// Bonus contre d'autres familles (démons, bêtes…) et dégâts d'arme : sans effet en duel ni contre Onyxia
+const IGNORES = new Set(['83', '126', '127', '128', '131', '134', '130', '132', '135', '136']);
 const QUALITES = ['POOR', 'COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'ARTIFACT', 'HEIRLOOM'];
 const TYPES = {
   'Tête': 'HEAD', 'Cou': 'NECK', 'Épaules': 'SHOULDER', 'Épaule': 'SHOULDER', 'Epaule': 'SHOULDER', 'Epaules': 'SHOULDER', 'Dos': 'CLOAK', 'Torse': 'CHEST', 'Robe': 'ROBE',
@@ -193,7 +201,7 @@ function lireInfobulle(id, d, nomAnglais) {
   for (const m of t.matchAll(/<!--stat(\d+)-->([+-]\d+)/g)) {
     const k = STATS[m[1]];
     if (k) stats[k] = (stats[k] || 0) + Number(m[2]);
-    else inconnus.set(`stat${m[1]}`, (inconnus.get(`stat${m[1]}`) || 0) + 1);
+    else if (m[1] !== '124') inconnus.set(`stat${m[1]}`, (inconnus.get(`stat${m[1]}`) || 0) + 1);
   }
   for (const m of t.matchAll(/<!--rtg(\d+)-->(\d+)/g)) {
     let k = NOTES[m[1]];
@@ -204,6 +212,15 @@ function lireInfobulle(id, d, nomAnglais) {
     if (k) stats[k] = (stats[k] || 0) + Number(m[2]);
     else if (!IGNORES.has(m[1])) inconnus.set(`rtg${m[1]}`, (inconnus.get(`rtg${m[1]}`) || 0) + 1);
   }
+  // Résistance au feu, seule ou avec toutes les autres (stat124) ; armure en plus (stat50, « +Armure : 40 »)
+  // (les lignes « (2) Set : … » sont des bonus d'ensemble, pas de l'objet)
+  const feu = t.split(/<br\s*\/?>|<\/span>|<\/div>/).map(texte).filter((l) => !/Set\s*:/.test(l)).reduce((s, l) => {
+    const m = /\+(\d+) à la résistance (?:au )?feu|\+(\d+) à toutes les résistances|augmente toutes les résistances de (\d+)/i.exec(l);
+    return m ? s + Number(m[1] || m[2] || m[3]) : s;
+  }, 0);
+  if (feu) stats.FIRE_RESISTANCE = feu;
+  const armurePlus = nombre(/<!--stat50-->\+Armure\s*:\s*(\d+)/);
+  if (armurePlus) stats.EXTRA_ARMOR = armurePlus;
   // Effets en pourcentage (« Équipé : augmente vos chances de coup critique de 1 % »)
   const pct = {};
   for (const ligne of t.split(/<br\s*\/?>|<\/span>|<\/div>/)) {
@@ -214,8 +231,9 @@ function lireInfobulle(id, d, nomAnglais) {
     if (ps && !/<!--rtg/.test(ligne)) stats.SPELL_POWER = (stats.SPELL_POWER || 0) + Number(ps[1]);
     // Seulement « Équipé : augmente vos chances… », « Améliore de 1 % vos chances… » (pas « réduit les chances de
     // toucher des silences »), et pas les effets d'un seul sort (« critique de votre sort Éclair », « d'Éclair lumineux »)
+    // ni ceux d'une cible presque morte
     if (!/^[ÉE]quip[^:]*:\s*(?:augmente|améliore)(?: de \d+(?:[.,]\d+)?\s?%)? (vos|les) chances/i.test(l)) continue;
-    if (/votre sort|vos prochains sorts|critique d[’']/i.test(l)) continue;
+    if (/votre sort|vos prochains sorts|critique d[’']|cibles ayant moins de/i.test(l)) continue;
     const m = /(\d+(?:[.,]\d+)?)\s?%/.exec(l);
     if (!m) continue;
     const v = Number(m[1].replace(',', '.'));
@@ -310,7 +328,7 @@ const GRADES = { Sergeant: 3, 'Master Sergeant': 4, 'Senior Sergeant': 4, 'Serge
 const texteSource = (s, objet) => {
   const [type, nom, zone] = s;
   if (type === 'q') return zone ? `Quest: ${nom} (${zone})` : `Quest: ${nom}`;
-  if (type === 'd') return `${zone}: ${nom}`;
+  if (type === 'd') return `${zone}: ${nom}${s[7] && s[7].jeton ? ', tier 1 token' : ''}`;
   if (type === 'n') return zone ? `Drop: ${nom} (${zone})` : `Drop: ${nom}`;
   if (type === 'c') return `Crafted: ${nom}, or the Auction House`;
   const chez = zone ? `${nom} (${zone})` : nom;
@@ -323,37 +341,169 @@ const texteSource = (s, objet) => {
 // à une autre classe. Une entrée : { id, s } (même source pour les deux factions), sinon { id, a, h } (absente : pas
 // pour cette faction) ; source : { source, donjon?, raid?, rang?, quete? } (quete : numéro de la quête dont l'objet
 // est seulement une récompense).
+function sourceCatalogue(x, port, f) {
+  // (septième champ d'une source : les classes à qui la quête est réservée)
+  const xs = x[9].filter((s) => !(s[0] === 'c' && x[12] === 1) && !(s[0] === 'q' && /\bTest Quest\b/i.test(s[1]))
+    && !(s[6] && !(s[6] & port.bit)) && (s[3] === 'b' || s[3] === f));
+  const s = xs.map((y) => ({ y, t: texteSource(y, x[0]) }))
+    .sort((a, b) => donjon(a.t) - donjon(b.t) || ORDRE_SOURCES[a.y[0]] - ORDRE_SOURCES[b.y[0]] || (a.y[5] || 0) - (b.y[5] || 0))[0];
+  if (!s) return null;
+  const e = { source: s.t };
+  if (donjon(s.t)) e.donjon = true;
+  if (raid(s.t)) e.raid = true;
+  if (rang(s.t)) e.rang = rang(s.t);
+  // Butin de raid : chances de tomber, jeton d'ensemble à échanger (lireRaids)
+  if (s.y[7]) Object.assign(e, s.y[7]);
+  // Récompense d'une seule quête, sans autre source : elle exclut les autres récompenses de cette quête
+  const quetes = new Set(xs.map((y) => (y[0] === 'q' ? y[4] : null)));
+  if (quetes.size === 1 && !quetes.has(null)) e.quete = [...quetes][0];
+  return e;
+}
 function catalogueDe(classe, cat) {
   const port = PORT[classe];
   const res = [];
   for (const [id, x] of Object.entries(cat)) {
-    const [, qualite, , inv, cl, sc, , , , sources, masque, , lie] = x;
+    const [, qualite, , inv, cl, sc, , , , sources, masque] = x;
     if (qualite < 2 || !EQUIPABLES.has(inv) || !sources.length) continue;
     if (masque && !(masque & port.bit)) continue;
     if (cl === 4 ? sc > 0 && !port.armures.includes(sc) : cl === 2 ? !port.armes.includes(sc) : true) continue;
-    // (dernier champ d'une source : les classes à qui la quête est réservée)
-    const ok = sources.filter((s) => !(s[0] === 'c' && lie === 1) && !(s[0] === 'q' && /\bTest Quest\b/i.test(s[1]))
-      && !(s[6] && !(s[6] & port.bit)));
-    const pour = (f) => {
-      const xs = ok.filter((y) => y[3] === 'b' || y[3] === f);
-      const s = xs.map((y) => ({ y, t: texteSource(y, x[0]) }))
-        .sort((a, b) => donjon(a.t) - donjon(b.t) || ORDRE_SOURCES[a.y[0]] - ORDRE_SOURCES[b.y[0]] || (a.y[5] || 0) - (b.y[5] || 0))[0];
-      if (!s) return null;
-      const e = { source: s.t };
-      if (donjon(s.t)) e.donjon = true;
-      if (raid(s.t)) e.raid = true;
-      if (rang(s.t)) e.rang = rang(s.t);
-      // Récompense d'une seule quête, sans autre source : elle exclut les autres récompenses de cette quête
-      const quetes = new Set(xs.map((y) => (y[0] === 'q' ? y[4] : null)));
-      if (quetes.size === 1 && !quetes.has(null)) e.quete = [...quetes][0];
-      return e;
-    };
-    const a = pour('a'), h = pour('h');
+    const a = sourceCatalogue(x, port, 'a'), h = sourceCatalogue(x, port, 'h');
     if (!a && !h) continue;
     const memes = a && h && a.source === h.source && a.quete === h.quete;
     res.push(memes ? { id: Number(id), s: a } : { id: Number(id), ...(a && { a }), ...(h && { h }) });
   }
   return res;
+}
+
+// ------------------------------------------------------------------ raids (WoWTBC.gg)
+// Les données de chaque page sont dans /page-data/<chemin>/page-data.json : `loot` (raid → boss → numéros d'objets, et
+// quêtes), `gearData` (fiche de chaque objet cité : emplacement, type, classes, boss), et pour une spé `bisList.t1.gear`.
+const URL_WOWTBC = 'https://wowtbc.gg/warcraftforever';
+const PAGES_RAIDS = { 'Barrow Deeps': 'barrow-deeps', 'Hyjal Summit': 'hyjal-summit', "Onyxia's Lair": 'onyxia-s-lair' };
+async function pageWowtbc(chemin, fichier) {
+  const brut = await lire(`${URL_WOWTBC.replace('/warcraftforever', '/page-data/warcraftforever')}/${chemin}/page-data.json`, fichier);
+  const c = brut && JSON.parse(brut).result.pageContext;
+  if (!c || !Array.isArray(c.gearData)) throw new Error(`${URL_WOWTBC}/${chemin}/ : données introuvables, format de la page changé ?`);
+  return c;
+}
+// Emplacement et type du site → type d'inventaire, classe et sous-classe du catalogue (voir PORT)
+const INVENTAIRE = { head: 1, neck: 2, shoulder: 3, back: 16, chest: 5, waist: 6, legs: 7, feet: 8, wrist: 9, hands: 10, finger: 11, trinket: 12,
+  'one-hand': 13, 'two-hand': 17, 'main hand': 21, 'off hand': 22, 'held in off-hand': 23, thrown: 25, ranged: 26, relic: 28 };
+const SOUS_ARMURES = { cloth: 1, leather: 2, mail: 3, plate: 4, shield: 6, libram: 7, idol: 8, totem: 9 };
+const SOUS_ARMES = { axe: 0, bow: 2, gun: 3, mace: 4, polearm: 6, sword: 7, staff: 10, 'fist weapon': 13, dagger: 15, thrown: 16, crossbow: 18, wand: 19 };
+function genre(x) {
+  const inv = x.type === 'shield' ? 14 : INVENTAIRE[x.slot];
+  if (x.type in SOUS_ARMES) return [inv, 2, SOUS_ARMES[x.type] + (x.slot === 'two-hand' && ['axe', 'mace', 'sword'].includes(x.type) ? 1 : 0)];
+  return [inv, 4, SOUS_ARMURES[x.type] || 0];
+}
+const masqueDe = (classes) => (classes || []).reduce((m, c) => m | PORT[CLASSES[c.toLowerCase()]].bit, 0);
+const chanceButin = (tooltip) => { const m = /whtt-dropchance">[^<\d]*([\d.]+)\s?%/.exec(tooltip || ''); return m ? Number(m[1]) : null; };
+// Range dans le catalogue tout le butin des raids : objets des boss, pièces des ensembles T1 (échangées contre un jeton
+// du même boss, réservé à trois classes), récompenses des quêtes de raid (tête d'Onyxia). Une source « d » de raid porte
+// en huitième champ { chance, jeton }.
+const QUETES_RAID = { 'Celebrating Good Times': 7496, 'For All To See': 7491 };
+async function lireRaids(cat) {
+  let n = 0;
+  const chance = async (id) => { const b = await lire(`https://nether.wowhead.com/forever/tooltip/item/${id}?locale=2`, `wh-${id}.json`); return b ? chanceButin(JSON.parse(b).tooltip) : null; };
+  const poser = (x, source) => {
+    const [inv, cl, sc] = genre(x);
+    if (!inv) return;
+    const deja = cat[x.id];
+    // Les sources de raid du catalogue sont remplacées, les autres restent
+    const autres = deja ? deja[9].filter((s) => !raid(texteSource(s, ''))) : [];
+    cat[x.id] = [deja ? deja[0] : x.name, x.rarity === 'rare' ? 3 : 4, x.icon, inv, cl, sc, 60, 0, {}, [...autres, ...source],
+      masqueDe((x.other_stats || {}).classes) || (deja ? deja[10] : 0), '', 0];
+    n++;
+  };
+  // Les pièces d'ensemble T1 ne sont que dans les fiches des listes de chaque spé
+  const pieces = new Map();
+  for (const [classeEn, specs] of Object.entries(SPECS)) for (const specEn of Object.keys(specs)) {
+    const page = SPEC_WOWTBC(classeEn, specEn);
+    for (const x of (await pageWowtbc(`bis-list/${page}`, `wowtbc-bis-${page}.json`)).gearData) if (x.source_type in PAGES_RAIDS) pieces.set(x.id, x);
+  }
+  for (const [nom, page] of Object.entries(PAGES_RAIDS)) {
+    const c = await pageWowtbc(`loot-tables/raids/${page}`, `wowtbc-${page}.json`);
+    const fiches = new Map(c.gearData.map((x) => [x.id, x]));
+    const boss = new Map();
+    for (const b of (c.loot[0] || {}).bosses || []) for (const id of b.items) if (!boss.has(id)) boss.set(id, b.name);
+    if (!boss.size) throw new Error(`${URL_WOWTBC}/loot-tables/raids/${page}/ : aucun butin, format de la page changé ?`);
+    const jetons = [...boss].map(([id, b]) => ({ ...fiches.get(id), boss: b })).filter((x) => x.slot === 'token');
+    for (const x of new Map([...pieces, ...fiches]).values()) {
+      if (x.source_type !== nom || x.slot === 'token') continue;
+      const b = boss.get(x.id) || x.source;
+      const classes = (x.other_stats || {}).classes || [];
+      // Pièce d'ensemble absente du butin : elle s'échange contre le jeton que ce boss laisse pour la classe
+      const jeton = boss.has(x.id) ? null : jetons.find((j) => j.boss === b && classes.some((k) => j.other_stats.classes.includes(k)));
+      const ch = await chance(jeton ? jeton.id : x.id);
+      const plus = { ...(ch != null && { chance: ch }), ...(jeton && { jeton: jeton.id }) };
+      poser(x, [['d', b === 'Trash' ? 'Trash drop' : b, nom, 'b', x.id, 60, 0, plus]]);
+    }
+    for (const q of (c.loot[0].quests || [])) for (const id of q.items) {
+      const x = fiches.get(id);
+      const f = q.faction === 'Horde' ? 'h' : q.faction === 'Alliance' ? 'a' : 'b';
+      if (!(q.name in QUETES_RAID)) console.warn(`  quête de raid sans numéro : ${q.name}`);
+      if (x) poser(x, [...((cat[id] || [])[9] || []).filter((s) => s[0] === 'q' && s[1] !== q.name && raid(texteSource(s, ''))), ['q', q.name, nom, f, QUETES_RAID[q.name] || 0, 60]]);
+    }
+  }
+  return n;
+}
+// Source d'un objet de liste que le catalogue ne connaît pas, au format des autres listes, pour chaque faction : { a, h }
+const REPS_ALLIANCE = ['Silverwing Sentinels', 'League of Arathor', 'Stormpike Guard', 'Theramore Expeditionary Force'];
+const REPS_HORDE = ['Warsong Outriders', 'Defilers', 'Frostwolf Clan', 'Darkspear Raiders'];
+function sourceWowtbc(x) {
+  const t = x.source_type || '', s = x.source || '';
+  const deux = (y) => ({ a: y, h: y });
+  if (!s || t === 'Honor Vendor') return {}; // les rangs JcJ sont dans les listes de ForeverBattlegrounds
+  if (!t) return deux(x.bind === 'bop' ? s : `${s}, or the Auction House`);
+  if (t === 'Reputation') {
+    const m = /^(.+) - (\w+)$/.exec(s);
+    if (!m) return {};
+    const noms = m[1].split(' / ').map((y) => y.replace(/^The /, ''));
+    const pour = (autres) => { const y = noms.find((z) => !autres.includes(z)); return y ? `${y} ${m[2]}, reputation vendor` : null; };
+    return { a: pour(REPS_HORDE), h: pour(REPS_ALLIANCE) };
+  }
+  if (/^Quest/.test(t)) {
+    // Les quêtes de la vallée d'Alterac sont du JcJ (Equipement.estJcj reconnaît le lieu)
+    const q = `Quest: ${s}${/Korrak|Stormpike|Frostwolf/.test(s) ? ', Alterac Valley' : ''}`;
+    return { a: /Horde/.test(t) ? null : q, h: /Alliance/.test(t) ? null : q };
+  }
+  if (t === 'Crafted') return deux(x.bind === 'bop' ? `Crafted: ${s}` : `Crafted: ${s}, or the Auction House`);
+  if (/Tarnished Undermine Real/.test(t)) return deux(`Pix Xizzix, Stranglethorn Vale, ${t}s (from dungeon bosses)`);
+  const rare = /^(.+?) \(Rare Spawn/.exec(t);
+  return deux(rare ? `Drop: ${s} (${rare[1]}, rare spawn)` : `${t}: ${s}`);
+}
+// La liste raid d'une spé : à chaque emplacement ses objets, du meilleur (rang 1) au moins bon. Les deux anneaux et les
+// deux bijoux, deux colonnes du site, alternent : les rangs 1 et 2 sont les deux meilleurs.
+async function lireListeRaid(classeEn, specEn, cat) {
+  const page = SPEC_WOWTBC(classeEn, specEn);
+  const c = await pageWowtbc(`bis-list/${page}`, `wowtbc-bis-${page}.json`);
+  const gear = c.bisList && c.bisList.t1 && c.bisList.t1.gear;
+  if (!gear) throw new Error(`${URL_WOWTBC}/bis-list/${page}/ : liste T1 introuvable, format de la page changé ?`);
+  const fiches = new Map(c.gearData.map((x) => [x.id, x]));
+  const port = PORT[CLASSES[classeEn]];
+  const colonnes = {};
+  for (const [k, xs] of Object.entries(gear)) (colonnes[emplacement(k)] = colonnes[emplacement(k)] || []).push(xs);
+  const lignes = [];
+  for (const [slot, cols] of Object.entries(colonnes)) {
+    const ids = new Set();
+    for (let i = 0; i < Math.max(...cols.map((x) => x.length)); i++) for (const col of cols) if (col[i]) ids.add(col[i].id);
+    let r = 0;
+    for (const id of ids) {
+      const x = fiches.get(id);
+      if (!x) continue;
+      r++;
+      const w = sourceWowtbc(x);
+      const pour = (f) => {
+        const e = cat[id] && cat[id][9].length ? sourceCatalogue(cat[id], port, f) : null;
+        const { quete, ...reste } = e || {};
+        return e || w[f] ? { ...entree(id, x.name, e ? e.source : w[f]), ...reste } : null;
+      };
+      const a = pour('a'), h = pour('h');
+      // cote : l'objet n'existe que pour une faction (sans h, une ligne vaut pour les deux)
+      if (a || h) lignes.push({ slot, rang: r, a, h: a && h && a.source === h.source ? null : h, ...(!h ? { cote: 'a' } : !a ? { cote: 'h' } : {}) });
+    }
+  }
+  return { url: `${URL_WOWTBC}/bis-list/${page}/`, lignes };
 }
 
 // Pièces réservées à une classe (ensembles de donjon 2 de « Garder le meilleur pour la fin » et des autres quêtes
@@ -412,6 +562,7 @@ async function parLots(xs, n, f) {
   const maj = new Date().toISOString().slice(0, 10);
   const { objets: cat, butin } = await lireCatalogue();
   console.log(`catalogue Timesaver : ${Object.keys(cat).length} objets, ${butin.size} au butin des donjons`);
+  console.log(`butin des raids (WoWTBC.gg) : ${await lireRaids(cat)} objets`);
   // Présent dans le catalogue avec une source, ou au butin d'un donjon de Forever : l'objet existe dans Forever
   const parNom = new Map();
   for (const [id, x] of Object.entries(cat)) {
@@ -429,16 +580,19 @@ async function parLots(xs, n, f) {
       const urlTs = `https://timesaver.gg/tools/wow-forever/leveling-gear/${classeEn}/${specEn}`;
       const fbg = await lire(urlFbg, `fbg-${classeEn}-${specEn}.html`);
       const ts = specEn === 'feral-tank' ? null : await lire(urlTs, `ts-${classeEn}-${specEn}.html`);
+      const listeRaid = await lireListeRaid(classeEn, specEn, cat);
       specs[spec] = {
-        sources: { bis: urlFbg, montee: ts ? urlTs : null },
+        sources: { bis: urlFbg, montee: ts ? urlTs : null, raid: listeRaid.url },
         tranches: fbg ? lireFbg(fbg) : {},
         montee: ts ? lireTs(ts) : {},
+        raid: { 60: listeRaid.lignes },
       };
       const s = specs[spec];
       // Un titre changé sur le site ferait perdre une tranche sans bruit : mieux vaut s'arrêter avant d'écrire
       const manquent = ['19', '29', '39', '49', '59', '60'].filter((t) => !(s.tranches[t] || []).length);
       if (manquent.length) throw new Error(`${urlFbg} : tranche(s) ${manquent.join(', ')} introuvable(s), format de la page changé ?`);
       if (s.tranches.arrivee) { s.montee.arrivee = s.tranches.arrivee; delete s.tranches.arrivee; }
+      // (la liste raid est déjà celle de la classe)
       for (const g of [s.tranches, s.montee]) {
         for (const [k, lignes] of Object.entries(g)) {
           for (const l of lignes) {
@@ -453,7 +607,7 @@ async function parLots(xs, n, f) {
         }
       }
       console.log(`${classe}/${spec} : tranches ${Object.keys(s.tranches).join(',')} · montée ${Object.keys(s.montee).join(',')}`);
-      for (const l of [...Object.values(s.tranches), ...Object.values(s.montee)].flat()) for (const e of [l.a, l.h]) if (e) {
+      for (const l of [...Object.values(s.tranches), ...Object.values(s.montee), ...Object.values(s.raid)].flat()) for (const e of [l.a, l.h]) if (e) {
         noms.set(e.id, e.nom);
         if (e.classic && confirme(e.id)) delete e.classic;
         // La source des listes nomme parfois le boss ou la quête sans le donjon (« Kirtonos the Herald ») : le catalogue tranche
@@ -480,7 +634,7 @@ async function parLots(xs, n, f) {
     // Objets que leur infobulle réserve à d'autres classes : hors des listes, du catalogue et des objets
     const reserves = new Set(ids.filter((id) => objets[id] && objets[id].classes && !objets[id].classes.includes(classe)));
     for (const id of reserves) { console.log(`  ${classe} : ${objets[id].nom} (${id}) réservé à ${objets[id].classes.join(', ')}, retiré`); delete objets[id]; }
-    for (const s of Object.values(specs)) for (const g of [s.tranches, s.montee]) for (const [k, lignes] of Object.entries(g)) {
+    for (const s of Object.values(specs)) for (const g of [s.tranches, s.montee, s.raid]) for (const [k, lignes] of Object.entries(g)) {
       for (const l of lignes) for (const f of ['a', 'h']) if (l[f] && reserves.has(l[f].id)) l[f] = null;
       g[k] = lignes.filter((l) => l.a || l.h);
     }

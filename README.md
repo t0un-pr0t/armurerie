@@ -324,15 +324,21 @@ Fonctionnement :
   pas une récompense au choix d'un objet donné d'office : toutes sont traitées comme au choix.
 
   Les candidats viennent des listes de toutes les spés de la classe et du catalogue de la classe, dans
-  `public/simulateur/data/bis/<classe>.json`, produits par `node outils/bis.js` à partir de quatre sources : listes
+  `public/simulateur/data/bis/<classe>.json`, produits par `node outils/bis.js` à partir de cinq sources : listes
   BiS JcJ par tranche de [ForeverBattlegrounds](https://foreverbattlegrounds.com/gearing/), équipement de montée et
   pré-raid de [Timesaver](https://timesaver.gg/tools/wow-forever/leveling-gear/), catalogue de
-  [Timesaver](https://timesaver.gg/tools/wow-forever/upgrade-finder), statistiques Forever de chaque objet sur
+  [Timesaver](https://timesaver.gg/tools/wow-forever/upgrade-finder), butin des raids et liste raid de chaque spé de
+  [WoWTBC.gg](https://wowtbc.gg/warcraftforever/bis-list/), statistiques Forever de chaque objet sur
   [Wowhead](https://www.wowhead.com/forever) (noms en français quand ils existent).
   - Le catalogue apporte tous les objets de Forever que la classe peut porter, avec la meilleure source de chaque
     faction et le numéro de la quête quand elle est leur seule source. Armes, main gauche et distance n'y comptent
     qu'aux emplacements où la spé en porte dans ses listes ; mailles et plaques, qu'à partir du niveau 40 ; un objet
     de quête réservée à une autre classe en est écarté. Ses objets sont marqués « hors listes ».
+  - WoWTBC.gg donne le butin de Barrow Deeps, d'Hyjal Summit et d'Onyxia's Lair boss par boss, pièces T1 comprises
+    (`jeton` : le jeton à échanger ; `chance` : ses chances de tomber, lues sur Wowhead), et la liste raid « T1 » de
+    chaque spé (`specs.<spé>.raid`, objets rangés du meilleur au moins bon).
+  - Puissance d'attaque « contre les humanoïdes » et bonus « contre les draconiens » ont leur propre clé : les premiers
+    comptent en duel et en JcJ, les seconds contre Onyxia seulement.
   - Le script garde les pages téléchargées dans un dossier de cache (`node outils/bis.js <dossier>`, par défaut
     `armurerie-bis` dans le dossier temporaire) et les réutilise : pour rafraîchir, partir d'un dossier vide.
 
@@ -352,11 +358,23 @@ Fonctionnement :
   (`profilObjets`) reçoit la différence de stats, d'armure et d'arme. Il garde race, talents, enchantements,
   bijoux et reliques. Il joue les mêmes duels, avec les mêmes graines, et apparaît comme repère dans le classement.
   Sans liste pour la classe, l'ancienne estimation par niveau d'objet (`profilPalier`) sert de repli.
-- `/simulateur/bis.html` : les listes pré-BiS et BiS de chaque classe et spé, au niveau et dans la faction choisis
-  (même choix que le simulateur, `Equipement.choixBis`). En haut, les personnages de l'armurerie (`GET /api/combattants`)
-  remplissent classe, spé, niveau et faction d'un clic. « Pièces JcJ : sans » (`&jcj=0`) écarte les objets
-  JcJ (`Equipement.estJcj` : rangs d'honneur, fournisseurs JcJ, réputations et quêtes des champs de bataille), pour qui
-  s'équipe seulement en donjon et en raid ; « Armure : … seulement » (`&armure=1`) ne garde que le type d'armure de la
+- `/simulateur/bis.html` : le meilleur équipement de chaque classe et spé, au niveau et dans la faction choisis
+  (`Equipement.choixBis`), selon ce qu'on en fait. En haut, les personnages de l'armurerie (`GET /api/combattants`)
+  remplissent classe, spé, niveau et faction d'un clic. Un onglet par usage (`&onglet=`, `objectif` de `choixBis`) :
+  - **Best JcJ** (`jcj`, par défaut) : sans donjon, puis toutes sources, avec les poids du champ de bataille (`poidsJcj`) ;
+    l'objet de la liste JcJ de la tranche passe devant à 15 % près.
+  - **Best raid** (`raid`, niveau 60) : ce qui se prend avant les raids, donjons compris, puis le BiS raids compris, et
+    les boss à viser.
+  - **Best JcE global** (`jce`, et les anciennes adresses `&jcj=0`) : sans donjon, puis donjons et raids compris, à tout
+    niveau.
+  - **Spécial Onyxia** (`onyxia`, niveau 60) : son butin utile à la spé (`butin`, avec les chances de tomber et le gain
+    sur le meilleur objet d'avant les raids), puis l'équipement d'avant les raids pour la combattre. Les bonus contre
+    les draconiens y comptent, et un point de résistance au feu vaut un point de la stat principale, ou deux avec
+    « Résistance au feu : maximale » (`&feu=1`). C'est notre choix : Blizzard n'a pas publié de chiffre.
+
+  Raid, JcE global et Onyxia écartent les pièces JcJ (`Equipement.estJcj` : rangs d'honneur, fournisseurs JcJ, réputations
+  et quêtes des champs de bataille). Au niveau 60, Raid et JcE global suivent la liste raid de la spé dans son ordre ;
+  nos poids comblent le reste. « Armure : … seulement » (`&armure=1`) ne garde que le type d'armure de la
   classe, sinon les pièces plus légères portent une étiquette ; « Seulement les emplacements à améliorer » (`&diff=1`) cache ceux dont
   le pré-BiS est déjà le BiS.
 - `/simulateur/comparateur.html` : comparateur d'objets. Deux objets saisis à la main remplacent tour à tour l'objet porté

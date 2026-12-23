@@ -108,7 +108,8 @@ test('choixBis sans JcJ : ni rang d\'honneur, ni fournisseur ni réputation de c
   for (const src of ['Quest: Warsong Supplies (Ashenvale)', 'Quest: No Honor Among Thieves (Desolace)', 'Zul\'Farrak: Sergeant Bly'])
     assert.ok(!E.estJcj({ source: src }), src);
 
-  for (const [classe, spec, niveau] of [['guerrier', 'armes', 60], ['mage', 'givre', 39], ['druide', 'restauration', 60]]) {
+  // (au niveau 60, le butin de raid dépasse les pièces JcJ d'un soigneur : le druide y est pris en farouche)
+  for (const [classe, spec, niveau] of [['guerrier', 'armes', 60], ['mage', 'givre', 39], ['druide', 'farouche', 60], ['druide', 'restauration', 49]]) {
     const avec = E.choixBis({ classe, spec, niveau, faction: 'Alliance' }, bis(classe));
     const sans = E.choixBis({ classe, spec, niveau, faction: 'Alliance', jcj: false }, bis(classe));
     const jcj = (c) => c.lignes.flatMap((l) => [l.pre, l.bis]).filter((x) => x && E.estJcj(x));
@@ -117,6 +118,78 @@ test('choixBis sans JcJ : ni rang d\'honneur, ni fournisseur ni réputation de c
     assert.strictEqual(sans.lignes.filter((l) => l.bis).length, avec.lignes.filter((l) => l.bis).length, `${classe} : emplacements vides`);
     assert.deepStrictEqual(moinsBien(sans), []);
   }
+});
+
+test('butin des raids : les trois raids dans le catalogue, jetons T1 et chances de tomber', () => {
+  for (const classe of Object.keys(E.NOMS_SPES)) {
+    const d = bis(classe);
+    const sources = d.catalogue.flatMap((c) => [c.s, c.a, c.h].filter(Boolean).map((s) => ({ id: c.id, ...s })));
+    for (const lieu of ['Barrow Deeps', 'Hyjal Summit', "Onyxia's Lair"]) {
+      const xs = sources.filter((s) => s.source.includes(lieu));
+      assert.ok(xs.length >= 5, `${classe} : butin de ${lieu}`);
+      for (const s of xs) assert.ok(s.raid && s.donjon && d.objets[s.id], `${classe} : ${s.source} (${s.id})`);
+    }
+    // Un casque T1 au moins s'échange contre un jeton d'Onyxia, avec les chances du jeton
+    assert.ok(sources.some((s) => /^Onyxia's Lair: Onyxia, tier 1 token$/.test(s.source) && s.jeton && s.chance > 10 && d.objets[s.id].type === 'HEAD'), `${classe} : casque T1`);
+    for (const s of Object.values(d.specs)) {
+      assert.ok(s.raid[60].length > 100, `${classe} : liste raid`);
+      for (const l of s.raid[60]) assert.ok(l.rang >= 1 && (l.a || l.h) && [l.a, l.h].every((e) => !e || d.objets[e.id]));
+    }
+  }
+  // Un bonus qui ne vaut que sur une cible presque morte n'est pas un critique permanent ; bonus d'ensemble hors de l'objet
+  assert.strictEqual(bis('pretre').objets[278501].pct, undefined);
+  assert.strictEqual(bis('mage').objets[17064].stats.FIRE_RESISTANCE, undefined);
+  assert.strictEqual(bis('druide').objets[15138].stats.FIRE_RESISTANCE, 16);
+});
+
+test('onglets de la page BiS : JcJ, raid, JcE global', () => {
+  const jcj = (c) => c.lignes.flatMap((l) => [l.pre, l.bis]).filter((x) => x && E.estJcj(x));
+  for (const [classe, spec] of [['druide', 'farouche'], ['guerrier', 'protection'], ['mage', 'feu'], ['pretre', 'sacre'], ['voleur', 'combat']]) {
+    for (const faction of ['Alliance', 'Horde']) {
+      const c = (objectif, niveau = 60) => E.choixBis({ classe, spec, niveau, faction, objectif }, bis(classe));
+      const id = `${classe} ${spec} ${faction}`;
+      assert.ok(jcj(c('jcj')).length > 0, `${id} : pièces JcJ dans l'onglet JcJ`);
+      for (const o of ['raid', 'jce', 'onyxia']) assert.deepStrictEqual(jcj(c(o)), [], `${id} : pièces JcJ dans ${o}`);
+      // Raid : rien des raids à gauche, donjons permis ; à droite, l'ordre de la liste raid de la spé
+      const raid = c('raid');
+      assert.ok(raid.lignes.every((l) => !l.pre || !l.pre.raid));
+      assert.ok(raid.lignes.some((l) => l.pre && l.pre.donjon));
+      assert.ok(raid.lignes.filter((l) => l.bis && l.bis.raid).length >= 8, `${id} : butin de raid`);
+      for (const l of raid.lignes) if (l.pre && l.bis && l.pre.rangRaid) assert.ok(l.bis.rangRaid && l.bis.rangRaid <= l.pre.rangRaid || /Doigt|Bijou/.test(l.emplacementNom), `${id} ${l.emplacementNom}`);
+      // JcE global : sans donjon à gauche, le même BiS que Raid au niveau 60
+      const jce = c('jce');
+      assert.ok(jce.lignes.every((l) => !l.pre || (!l.pre.donjon && !l.pre.raid)));
+      assert.deepStrictEqual(jce.lignes.map((l) => l.bis && l.bis.objet.id), raid.lignes.map((l) => l.bis && l.bis.objet.id), id);
+      // Avant 60, ni butin de raid ni rang de la liste raid
+      assert.ok(c('jce', 45).lignes.every((l) => !l.bis || (!l.bis.raid && !l.bis.rangRaid)));
+    }
+  }
+  // Sans objectif, rien ne change pour le reste de l'armurerie : pas de rang de liste raid
+  assert.ok(E.choixBis({ classe: 'druide', spec: 'farouche', niveau: 60, faction: 'Alliance' }, bis('druide')).lignes.every((l) => !l.bis.rangRaid));
+});
+
+test('onglet Onyxia : butin utile à la spé, résistance au feu, bonus contre les draconiens', () => {
+  const c = (classe, spec, plus = {}) => E.choixBis({ classe, spec, niveau: 60, faction: 'Alliance', objectif: 'onyxia', ...plus }, bis(classe));
+  for (const [classe, spec] of [['druide', 'farouche'], ['guerrier', 'protection'], ['mage', 'feu'], ['pretre', 'sacre']]) {
+    const x = c(classe, spec), max = c(classe, spec, { feu: 'max' });
+    assert.ok(x.lignes.every((l) => !l.pre || !l.pre.raid), `${classe} : équipement d'avant les raids`);
+    assert.ok(x.feu >= 40 && max.feu > x.feu, `${classe} : résistance ${x.feu}, puis ${max.feu}`);
+    assert.strictEqual(new Set(x.butin.map((b) => b.objet.id)).size, x.butin.length);
+    for (const b of x.butin) {
+      assert.ok(b.raid && b.source.includes("Onyxia's Lair"));
+      assert.ok((b.rangRaid && b.rangRaid <= 5) || b.jeton || b.gain > 0.02, `${classe} : ${b.objet.nom} n'apporte rien`);
+    }
+  }
+  // Le mage Feu : les Black Court Bindings, premières de sa liste (« toucher » compté pour ses sorts)
+  const mage = c('mage', 'feu').butin[0];
+  assert.ok(mage.meilleur && mage.rangRaid === 1 && mage.gain > 0);
+  // Contre les draconiens, contre les humanoïdes : chacun son adversaire
+  const p = { classe: 'voleur', spec: 'combat', niveau: 60 };
+  const v = (objectif, stats) => E.valeurObjet({ stats }, p, E.poidsObjectif({ ...p, objectif }));
+  assert.ok(v('onyxia', { DRAGONKIN_ATTACK_POWER: 27 }) > 0 && v('raid', { DRAGONKIN_ATTACK_POWER: 27 }) === 0 && v('jcj', { DRAGONKIN_ATTACK_POWER: 27 }) === 0);
+  assert.ok(v('jcj', { HUMANOID_ATTACK_POWER: 27 }) > 0 && v('raid', { HUMANOID_ATTACK_POWER: 27 }) === 0 && v('onyxia', { HUMANOID_ATTACK_POWER: 27 }) === 0);
+  assert.strictEqual(E.valeurObjet({ stats: { HUMANOID_ATTACK_POWER: 27 } }, p), E.valeurObjet({ stats: { ATTACK_POWER: 27 } }, p));
+  assert.ok(v('onyxia', { FIRE_RESISTANCE: 10 }) > 0 && v('raid', { FIRE_RESISTANCE: 10 }) === 0);
 });
 
 test('sourceHtml : le nom de la quête en lien Wowhead, sa page si son numéro est connu, une recherche sinon', () => {

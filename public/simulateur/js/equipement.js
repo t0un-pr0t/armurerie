@@ -108,6 +108,7 @@
   const STAT_VERS = {
     STRENGTH: 'force', AGILITY: 'agilite', STAMINA: 'endurance', INTELLECT: 'intelligence', SPIRIT: 'esprit',
     ATTACK_POWER: 'pa', SPELL_POWER: 'ps', SPELL_DAMAGE_DONE: 'ps',
+    HUMANOID_ATTACK_POWER: 'pa', // « contre les humanoïdes » : tous les adversaires d'un duel ou d'un champ de bataille
   };
   // Puissance d'attaque par point de Force et d'Agilité ; Agilité pour 1 % de critique au niveau 60
   const PA_PAR = {
@@ -504,13 +505,29 @@
     if (soinHybride(p)) w.soins = SOIN_HYBRIDE_JCJ[w.physique >= 0.5 ? 'physique' : 'sorts'];
     return w;
   }
+  // Les poids de chaque onglet de la page BiS (p.objectif de choixBis). « contre » : la famille des adversaires, pour les
+  // bonus « contre les humanoïdes » et « contre les draconiens » (statsObjet).
+  //   jcj    : ceux du champ de bataille (poidsJcj) ;
+  //   jce, raid : ceux de la spé, sans les bonus contre les humanoïdes ;
+  //   onyxia : ceux de la spé, bonus contre les draconiens compris, et la résistance au feu : le feu fait plus de la
+  //            moitié des dégâts qu'elle inflige (journaux de Timesaver, 10 décembre 2026). Blizzard conseille d'en
+  //            porter sans donner de chiffre : ici un point vaut un point de la stat principale, ce qui donne 50 à 100
+  //            de résistance pour 3 à 10 % de statistiques en moins. p.feu === 'max' : le double, 150 à 225 pour 15 à 35 %.
+  const OBJECTIFS = ['jcj', 'raid', 'jce', 'onyxia'];
+  function poidsObjectif(p) {
+    if (p.objectif === 'jcj') return poidsJcj(p);
+    const w = poids(p);
+    if (!OBJECTIFS.includes(p.objectif)) return w;
+    if (p.objectif !== 'onyxia') return { ...w, contre: null };
+    return { ...w, contre: 'draconiens', feu: p.feu === 'max' ? 2 : 1 };
+  }
   // Ce qu'il faut privilégier pour la spé (poids de la spé, ou du JcJ), du plus utile au moins utile, sans ce qui ne
   // compte presque pas : { stats, bonus }. stats : les caractéristiques (force, agilité, endurance, intelligence,
   // esprit) ; bonus : ce que donnent les objets en plus, « +20 aux dégâts et aux soins des sorts » (compte pour les
   // dégâts comme pour les soins), « +40 aux soins » seuls, puissance d'attaque. Chaque entrée : { cle, nom, poids }.
   const NOMS_STATS = { force: 'Force', agilite: 'Agilité', endurance: 'Endurance', intelligence: 'Intelligence', esprit: 'Esprit' };
   function priorites(p, jcj = false) {
-    const w = jcj ? poidsJcj(p) : poids(p);
+    const w = jcj ? poidsJcj(p) : poidsObjectif(p);
     const tri = (l) => l.filter((x) => x.poids >= 0.1).map((x) => ({ ...x, poids: Math.round(x.poids * 100) / 100 }))
       .sort((a, b) => b.poids - a.poids);
     return {
@@ -519,16 +536,23 @@
         { cle: 'sorts', nom: 'Dégâts et soins des sorts', poids: Math.max(w.ps || 0, w.soins || 0) },
         { cle: 'soins', nom: 'Soins seuls', poids: w.soins || 0 },
         { cle: 'pa', nom: "Puissance d'attaque", poids: w.pa || 0 },
+        { cle: 'feu', nom: 'Résistance au feu', poids: w.feu || 0 },
       ]),
     };
   }
   // Stats d'un objet en grandeurs du simulateur (endurance, pa, ps, régénération…). « sp » : un bonus « dégâts et
   // soins » (SPELL_POWER), compté dans ps pour les dégâts et repris ici pour les soins d'un soigneur.
-  function statsObjet(o, p) {
-    const t = { force: 0, agilite: 0, endurance: 0, intelligence: 0, esprit: 0, pa: 0, ps: 0, soins: 0, sp: 0, armure: 0, mp5: 0, defense: 0 };
+  // w.contre : la famille des adversaires (humanoïdes sans précision, voir poidsObjectif).
+  function statsObjet(o, p, w) {
+    const contre = w && w.contre !== undefined ? w.contre : 'humanoides';
+    const t = { force: 0, agilite: 0, endurance: 0, intelligence: 0, esprit: 0, pa: 0, ps: 0, soins: 0, sp: 0, armure: 0, mp5: 0, defense: 0, feu: 0 };
     const ecoles = partEcoles(p);
     for (const [k, v] of Object.entries(o.stats || {})) {
-      if (STAT_VERS[k]) { t[STAT_VERS[k]] += v; if (k === 'SPELL_POWER') t.sp += v; }
+      if (k === 'HUMANOID_ATTACK_POWER') { if (contre === 'humanoides') t.pa += v; }
+      else if (k === 'DRAGONKIN_ATTACK_POWER') { if (contre === 'draconiens') t.pa += v; }
+      else if (k === 'DRAGONKIN_SPELL_DAMAGE') { if (contre === 'draconiens') t.ps += v; }
+      else if (k === 'FIRE_RESISTANCE') t.feu += v;
+      else if (STAT_VERS[k]) { t[STAT_VERS[k]] += v; if (k === 'SPELL_POWER') t.sp += v; }
       else if (k === 'SPELL_HEALING_DONE') t.soins += v;
       else if (k === 'EXTRA_ARMOR') t.armure += v;
       else if (k === 'RANGED_ATTACK_POWER') { if (p.classe === 'chasseur') t.pa += v; }
@@ -542,23 +566,27 @@
   // caractéristiques de l'objet (Robe de l'archimage : sorts ; Blackhand's Breadth, sans stat de lanceur :
   // physique), et selon la spé seulement quand l'objet porte les deux
   const LANCEUR = /^(INTELLECT|SPIRIT|SPELL_|MANA_REGENERATION$)|_SPELL_DAMAGE$/;
-  const PHYSIQUE = /^(STRENGTH|AGILITY|ATTACK_POWER|RANGED_ATTACK_POWER)$/;
+  // (« chances de toucher » de même : les Black Court Bindings, endurance et dégâts de feu, sont pour les sorts)
+  const PHYSIQUE = /^(STRENGTH|AGILITY|ATTACK_POWER|RANGED_ATTACK_POWER|HUMANOID_ATTACK_POWER|DRAGONKIN_ATTACK_POWER)$/;
   const critiques = (o, w) => {
     const x = { ...(o.pct || {}) };
-    if (!x.crit) return x;
+    if (!x.crit && !x.toucher) return x;
     const cles = Object.keys(o.stats || {});
     const sorts = cles.some((k) => LANCEUR.test(k)), physique = cles.some((k) => PHYSIQUE.test(k));
-    if (sorts && (!physique || w.lanceur)) { x.critSort = (x.critSort || 0) + x.crit; x.crit = 0; }
+    if (sorts && (!physique || w.lanceur)) {
+      x.critSort = (x.critSort || 0) + (x.crit || 0); x.crit = 0;
+      x.touchSort = (x.touchSort || 0) + (x.toucher || 0); x.toucher = 0;
+    }
     return x;
   };
   // Valeur d'un objet pour la spé, en points de caractéristique principale
   function valeurObjet(o, p, w = poids(p)) {
     if (!o) return 0;
-    const t = statsObjet(o, p);
+    const t = statsObjet(o, p, w);
     const n = p.niveau || 60;
-    let v = 0;
+    let v = t.feu * (w.feu || 0);
     for (const k of ['force', 'agilite', 'endurance', 'intelligence', 'esprit', 'pa', 'ps']) v += t[k] * COUT[k] * (w[k] || 0);
-    v += (t.soins + t.sp) * 0.45 * w.soins + t.mp5 * 2.5 * w.mana * 0.5 + t.defense * w.tank + (o.armure || 0) * (w.armure ?? (w.tank ? 0.05 : 0.01));
+    v += (t.soins + t.sp) * 0.45 * w.soins + t.mp5 * 2.5 * w.mana * 0.5 + t.defense * w.tank + ((o.armure || 0) + t.armure) * (w.armure ?? (w.tank ? 0.05 : 0.01));
     const pct = critiques(o, w);
     // 1 % de critique ou de toucher ≈ 12 points de stat principale au niveau 60 (moins à bas niveau)
     const critPhys = 12 * (n + 10) / 70 * w.physique;
@@ -593,7 +621,7 @@
     const lanceur = !!w.lanceur || w.physique < 0.5;
     const distance = ['RANGED', 'RANGEDRIGHT', 'THROWN'].includes(o.type);
     if (o.arme && !lanceur && p.classe !== 'druide' && (p.classe === 'chasseur' ? distance : !distance)) return true;
-    const t = statsObjet(o, p), pct = critiques(o, w);
+    const t = statsObjet(o, p, w), pct = critiques(o, w);
     const degats = t.ps * COUT.ps;
     const sorts = t.intelligence + t.esprit + t.mp5 * 2.5 + t.soins * 0.45;
     const physique = t.force + t.agilite + t.pa * COUT.pa + ((pct.crit || 0) + (pct.toucher || 0)) * 8;
@@ -641,6 +669,7 @@
     const typesPropres = {};
     // (ligne sans objet d'un côté : a ou h nul ; lienQuete : la version de la quête pour la classe, voir outils/bis.js)
     const ajouter = (l, origine, conseille, propre) => {
+      if (l.cote && l.cote !== (horde ? 'h' : 'a')) return;
       const e0 = horde && l.h ? l.h : l.a;
       const e = e0 && e0.source ? { ...e0, source: sourceDeFaction(e0.source, horde) } : e0;
       const o = e && d.objets[e.id];
@@ -648,12 +677,17 @@
       if (propre) (typesPropres[l.slot] = typesPropres[l.slot] || new Set()).add(o.type);
       const liste = (parSlot[l.slot] = parSlot[l.slot] || new Map());
       const deja = liste.get(o.id);
-      if (deja) { deja.conseille = deja.conseille || conseille; return; }
+      if (deja) { deja.conseille = deja.conseille || conseille; deja.rangRaid = deja.rangRaid || l.rang || null; return; }
       liste.set(o.id, { objet: { ...o, icone: iconeObjet(o.icone) }, source: e.source, donjon: e.donjon, raid: e.raid, rang: e.rang,
-        reputation: reputationDe(e.source), classic: !!e.classic, origine, conseille, propre, ...(e.lienQuete ? { lienQuete: e.lienQuete } : {}) });
+        reputation: reputationDe(e.source), classic: !!e.classic, origine, conseille, propre, rangRaid: l.rang || null,
+        ...(e.lienQuete ? { lienQuete: e.lienQuete } : {}), ...(e.chance != null ? { chance: e.chance } : {}), ...(e.jeton ? { jeton: e.jeton } : {}) });
     };
     // Listes de la spé d'abord, puis celles des autres spés de la classe (mêmes armures et armes portables)
     const cle = Object.keys(d.specs).find((k) => d.specs[k] === spec);
+    // Onglets JcE de la page BiS, au niveau 60 : la liste raid de la spé avant les autres, avec le rang de chaque objet
+    if (OBJECTIFS.includes(p.objectif) && p.objectif !== 'jcj' && n === 60) {
+      for (const l of (spec.raid || {})[60] || []) ajouter(l, 'liste raid', false, true);
+    }
     for (const k of [cle, ...Object.keys(d.specs).filter((x) => x !== cle)]) {
       const sp = d.specs[k], autre = k === cle ? '' : ' (autre spé)';
       for (const [t, lignes] of Object.entries(sp.tranches)) for (const l of lignes) ajouter(l, `BiS JcJ ${t === '60' ? 'niveau 60' : `tranche ${t}`}${autre}`, !autre && Number(t) === tranche, !autre);
@@ -675,7 +709,7 @@
       }
     }
     for (const liste of Object.values(parSlot)) for (const c of liste.values()) c.quete = quetes.get(c.objet.id) ?? null;
-    return { spec, tranche, parSlot, typesPropres, cle, quetes };
+    return { spec, tranche, parSlot, typesPropres, cle, quetes, listeRaid: Object.values(parSlot).some((l) => [...l.values()].some((c) => c.rangRaid)) };
   }
 
   // Le pré-BiS et le BiS de chaque emplacement pour ce personnage (classe, spé, niveau, faction), et le meilleur
@@ -686,7 +720,8 @@
     const r = reserve(d, p);
     if (!r) return null;
     const n = Math.min(60, p.niveau || 60);
-    const w = poids(p);
+    const objectif = OBJECTIFS.includes(p.objectif) ? p.objectif : null;
+    const w = poidsObjectif(p);
     const horde = /horde/i.test(p.faction || '');
     const reputations = Array.isArray(p.reputations) ? p.reputations : null;
     const accessible = accessibleDans(r.tranche, horde, reputations);
@@ -696,20 +731,37 @@
     // donjon, les marchands sans réputation, les métiers et l'hôtel des ventes.
     const facile = (c) => accessible(c) && avantDonjon(c) && !(c.rang > 0)
       && (!c.reputation || !!(etatReputation(reputations, c.reputation) || {}).atteinte);
-    // Sans JcJ (p.jcj === false) : objets JcJ écartés, et plus de préférence pour la liste JcJ de la tranche
-    const sansJcj = p.jcj === false;
+    // Sans JcJ (p.jcj === false, et les onglets JcE) : objets JcJ écartés, et plus de préférence pour la liste JcJ de la
+    // tranche
+    const sansJcj = p.jcj === false || (!!objectif && objectif !== 'jcj');
+    // Onglets Raid et JcE global au niveau 60 : la liste raid de la spé, simulée, passe avant nos poids ; ses objets
+    // viennent dans leur ordre, et le reste, à sa valeur, comble les emplacements qu'elle ne remplit pas
+    const parListe = (objectif === 'raid' || objectif === 'jce') && r.listeRaid;
+    // Bijoux et reliques valent souvent par leur seul effet, que les stats ne disent pas : ceux d'une liste reçoivent la
+    // valeur d'un bijou à stats de même rang (à peu près 22 points au niveau 60, un peu moins à chaque rang)
+    const effet = (slot, c) => {
+      if (!['trinket', 'ranged'].includes(slot) || c.objet.arme || (slot === 'ranged' && c.objet.type !== 'RELIC')) return 0;
+      const max = 22 * (n + 10) / 70;
+      if (objectif === 'onyxia') return c.rangRaid ? Math.max(0, max * (1 - (c.rangRaid - 1) * 0.07)) : 0;
+      return objectif === 'jcj' && c.conseille ? max : 0;
+    };
     const porteOk = portable(r, p, n);
     // Les candidats portables au niveau du personnage, chacun avec sa valeur (calculée une fois), rangés du meilleur au
     // moins bon ; pour le BiS (bonus), l'objet de la liste JcJ de la tranche passe devant à 15 % près
     const score = (c, bonus) => c.valeur * (bonus && c.conseille && !sansJcj ? 1.15 : 1);
+    const note = (c) => (parListe && c.rangRaid ? 10000 - c.rangRaid : c.valeur);
     const rangs = { false: {}, true: {} };
     for (const [slot, liste] of Object.entries(r.parSlot)) {
       // Sans valeur pour la spé (hameçon de pêche, sifflet…) : écarté, sauf un bijou de ses propres listes, qui vaut par
       // son effet. Avec p.armureClasse, seul le type d'armure de la classe reste.
       const xs = [...liste.values()].filter((c) => porteOk(slot, c.objet) && !(sansJcj && estJcj(c)) && duRole(c.objet, p, w, c.propre)
         && !(p.armureClasse && armureLegere(c.objet, p.classe, n)))
-        .map((c) => ({ ...c, valeur: valeurObjet(c.objet, p, w) }))
-        .filter((c) => c.valeur >= 0.1 || (c.propre && slot === 'trinket'));
+        .map((c) => ({ ...c, valeur: valeurObjet(c.objet, p, w) + effet(slot, c) }))
+        .filter((c) => c.valeur >= 0.1 || (c.propre && slot === 'trinket') || (parListe && c.rangRaid));
+      if (parListe) {
+        rangs.false[slot] = rangs.true[slot] = xs.sort((a, b) => note(b) - note(a));
+        continue;
+      }
       rangs.false[slot] = xs.slice().sort((a, b) => b.valeur - a.valeur);
       rangs.true[slot] = xs.sort((a, b) => score(b, true) - score(a, true));
     }
@@ -719,13 +771,15 @@
       for (const c of rangs[bonus][slot] || []) if (filtre(c) && res.push(c) >= k) break;
       return res;
     };
-    const somme = (xs) => xs.reduce((s, x) => s + (x ? x.valeur : 0), 0);
+    const somme = (xs) => xs.reduce((s, x) => s + (x ? note(x) : 0), 0);
     // Armes : une arme à deux mains, ou une à une main et la main gauche, selon ce qui vaut le plus
     const armes = (filtre, bonus) => {
       const deux = meilleurs('weapon', (c) => c.objet.type === 'TWOHWEAPON' && filtre(c), 1, bonus)[0];
       const une = meilleurs('weapon', (c) => c.objet.type !== 'TWOHWEAPON' && filtre(c), 1, bonus)[0];
       const mg = meilleurs('offHand', (c) => (!une || c.objet.id !== une.objet.id) && filtre(c), 1, bonus)[0];
-      return deux && (deux.valeur >= somme([une, mg]) || !une) ? { weapon: deux, offHand: null } : { weapon: une || null, offHand: mg || null };
+      // (liste raid : la mieux classée des deux armes décide)
+      const listee = parListe && (deux?.rangRaid || une?.rangRaid);
+      return deux && (!une || (listee ? note(deux) >= note(une) : deux.valeur >= somme([une, mg]))) ? { weapon: deux, offHand: null } : { weapon: une || null, offHand: mg || null };
     };
     // Un jeu d'objets : le meilleur de chaque emplacement parmi les candidats qui passent le filtre, sauf les autres
     // récompenses d'une quête dont l'objet est déjà choisi (gardees : quête → objet). Le BiS ne fait jamais moins bien,
@@ -742,7 +796,7 @@
         SLOTS[slot].forEach((emp, i) => { res[emp] = xs[i] || null; });
       }
       let a = armes(ok, bonus);
-      if (bonus) { const ap = armes(okPre, false); if (somme([ap.weapon, ap.offHand]) > somme([a.weapon, a.offHand])) a = ap; }
+      if (bonus && !parListe) { const ap = armes(okPre, false); if (somme([ap.weapon, ap.offHand]) > somme([a.weapon, a.offHand])) a = ap; }
       return Object.assign(res, a);
     };
     // Une quête ne donne qu'une de ses récompenses : un jeu n'en prend qu'une par quête, celle qui laisse le meilleur
@@ -767,13 +821,15 @@
       }
       return jeu(filtre, bonus, gardees);
     };
-    const choix = { pre: choisir(avantDonjon, false), accessible: choisir(accessible, false), bis: choisir(null, true),
+    // Colonne de départ : sans donjon ; pour les raids et Onyxia, ce qui se prend avant les raids, donjons compris
+    const avantRaid = (c) => !c.raid && !(c.rang > 6);
+    const choix = { pre: choisir(objectif === 'raid' || objectif === 'onyxia' ? avantRaid : avantDonjon, false), accessible: choisir(accessible, false), bis: choisir(null, true),
       immediat: immediat ? choisir(immediat, false) : null, facile: choisir(facile, false) };
     // Le BiS fait moins bien que le pré-BiS à un emplacement parce qu'il prend ailleurs une autre récompense de la
     // quête de l'objet pré-BiS : queteAilleurs dit laquelle, et où
     const ailleurs = (emp) => {
       const pre = choix.pre[emp], bis = choix.bis[emp];
-      if (!pre || pre.quete == null || (bis && bis.valeur >= pre.valeur)) return null;
+      if (!pre || pre.quete == null || (bis && note(bis) >= note(pre))) return null;
       const e = ORDRE.find((x) => x !== emp && choix.bis[x] && choix.bis[x].quete === pre.quete && choix.bis[x].objet.id !== pre.objet.id);
       return e ? { emplacement: e, emplacementNom: NOMS_SLOTS[e], objet: choix.bis[e].objet } : null;
     };
@@ -782,8 +838,40 @@
     // Fiche des listes de chaque objet porté qu'elles connaissent (voir valeurPortee)
     const connus = {};
     for (const o of p.equipement || []) if (o.id != null && d.objets[o.id]) connus[o.id] = d.objets[o.id];
-    return { spec: r.cle, tranche: r.tranche, niveau: n, horde, sources: r.spec.sources, maj: d.maj, lignes,
+    return { spec: r.cle, tranche: r.tranche, niveau: n, horde, sources: r.spec.sources, maj: d.maj, lignes, objectif,
+      ...(objectif === 'onyxia' ? { feu: Object.values(choix.pre).reduce((t, c) => t + ((c && c.objet.stats && c.objet.stats.FIRE_RESISTANCE) || 0), 0),
+        butin: butinOnyxia(p, r, porteOk) } : {}),
       pre: choix.pre, accessible: choix.accessible, bis: choix.bis, immediat: choix.immediat, facile: choix.facile, connus };
+  }
+
+  // Ce qu'Onyxia laisse d'utile à la spé (onglet Onyxia de la page BiS), pour tous les raids et non pour elle seule : les
+  // objets de sa liste raid d'abord, dans leur ordre (`rangRaid` ; `meilleur` : le premier de son emplacement, ou l'un des deux
+  // premiers anneaux ou bijoux), puis les autres. gain : la valeur en plus du meilleur objet d'avant les raids au même
+  // emplacement (arme de la même famille), en part de celui-ci ; null sans point de comparaison ou quand l'objet vaut par
+  // son effet. Un objet loin dans la liste (après le 5ᵉ rang) ou hors liste n'est proposé que s'il fait mieux que cet
+  // objet-là, ou s'il est d'un ensemble T1.
+  const ONYXIA = "Onyxia's Lair";
+  function butinOnyxia(p, r, porteOk) {
+    const w = { ...poids(p), contre: null };
+    const res = new Map();
+    for (const [slot, liste] of Object.entries(r.parSlot)) {
+      const xs = [...liste.values()].filter((c) => porteOk(slot, c.objet) && !estJcj(c) && duRole(c.objet, p, w, c.propre)
+        && !(p.armureClasse && armureLegere(c.objet, p.classe, 60)));
+      const valeur = (c) => valeurObjet(c.objet, p, w);
+      for (const c of xs.filter((x) => x.raid && x.source.includes(ONYXIA))) {
+        const v = valeur(c), arme = ['weapon', 'offHand', 'ranged'].includes(slot);
+        const avant = xs.filter((x) => !x.raid && !(x.rang > 6) && (!arme || famille(x.objet.type) === famille(c.objet.type)))
+          .map((x) => ({ x, v: valeur(x) })).sort((a, b) => b.v - a.v)[SLOTS[slot].length - 1];
+        const gain = slot !== 'trinket' && avant && avant.v > 1 && v > 1 ? v / avant.v - 1 : null;
+        if (!(c.rangRaid && c.rangRaid <= 5) && !c.jeton && !(gain > 0.02)) continue;
+        // Une arme à une main compte pour les deux mains : on garde son meilleur emplacement
+        const deja = res.get(c.objet.id);
+        if (deja && (deja.rangRaid || 99) <= (c.rangRaid || 99)) continue;
+        res.set(c.objet.id, { ...c, valeur: v, emplacement: slot, emplacementNom: NOMS_SLOTS[slot] || NOMS_SLOTS[SLOTS[slot][0]],
+          meilleur: !!c.rangRaid && c.rangRaid <= SLOTS[slot].length, gain, avant: gain == null ? null : avant.x.objet });
+      }
+    }
+    return [...res.values()].sort((a, b) => (a.rangRaid || 99) - (b.rangRaid || 99) || (b.gain || 0) - (a.gain || 0));
   }
 
   // Le personnage rééquipé avec les objets d'un choix (« pre » ou « bis ») ; bijoux et reliques gardés
@@ -1346,7 +1434,7 @@
     choixBis, duRole, deLaClasse, armureDe, armureLegere, estJcj, sourceHtml, sourceDeFaction, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
-    poidsJcj, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,
+    poidsJcj, poidsObjectif, OBJECTIFS, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,
   };
   racine.Equipement = Equipement;
   if (typeof module !== 'undefined' && module.exports) module.exports = Equipement;

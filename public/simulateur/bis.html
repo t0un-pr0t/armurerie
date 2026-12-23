@@ -32,6 +32,15 @@ button:hover, select:hover { border-color: var(--gold); }
 .bloc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
 .titre-bloc { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
 
+/* Onglets : à quoi doit servir l'équipement */
+.onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.onglets button { flex: none; border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; background: none; color: var(--muted); padding: 10px 16px; font-weight: 600; }
+.onglets button:hover { color: var(--text); background: var(--panel); }
+.onglets button[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--gold); }
+.onglets button:focus-visible { outline-offset: -2px; }
+
+#panneau { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+
 /* Raccourcis : les personnages de l'armurerie */
 #raccourcis { display: grid; gap: 8px; min-width: 0; }
 .persos { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -43,6 +52,7 @@ button:hover, select:hover { border-color: var(--gold); }
 
 .filtres { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
 .filtres label, .groupe { display: grid; gap: 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; min-width: 0; }
+.filtres input:disabled { opacity: .55; cursor: not-allowed; }
 .filtres input[type=number] { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; width: 5em; }
 .bascule { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .bascule button { border: 0; border-radius: 0; text-transform: none; letter-spacing: 0; }
@@ -78,6 +88,16 @@ button:hover, select:hover { border-color: var(--gold); }
 .marque.donjon { color: var(--q-epique); border-color: currentColor; }
 .marque.classic { color: var(--mauvais); border-color: currentColor; }
 .marque.leger { color: var(--moyen); border-color: currentColor; }
+.marque.top { color: var(--q-legendaire); border-color: currentColor; }
+.marque.feu { color: var(--mauvais); border-color: currentColor; }
+.sous-titre { font-size: 1.05rem; }
+/* Butin d'Onyxia : une carte par objet utile à la spé */
+.butin { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.butin .carte { border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; display: grid; gap: 6px; align-content: start; }
+.butin .carte.top { border-color: var(--gold-line); background: var(--gold-soft); }
+.butin .tete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 13px; color: var(--muted); }
+.butin .tete b { color: var(--text); }
+.gain { font-size: 13px; color: var(--muted); } .gain b { color: var(--bon); }
 .priorites { font-size: 13px; color: var(--muted); }
 .priorites b { color: var(--text); font-weight: 600; }
 .q-mediocre { color: var(--q-mediocre); } .q-commun { color: var(--q-commun); } .q-inhabituel { color: var(--q-inhabituel); }
@@ -89,6 +109,7 @@ button:hover, select:hover { border-color: var(--gold); }
 .pied summary { cursor: pointer; color: var(--text); font-weight: 600; }
 .pied p { margin-top: 8px; }
 @media (max-width: 720px) {
+  .onglets button { padding: 10px 12px; }
   .ligne { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .ligne.entetes { display: none; }
   .case.large { grid-column: auto; }
@@ -106,6 +127,13 @@ button:hover, select:hover { border-color: var(--gold); }
     <h1>BiS et pré-BiS</h1>
   </header>
 
+  <div class="onglets" id="onglets" role="tablist" aria-label="À quoi sert l'équipement">
+    <button type="button" role="tab" data-v="jcj" id="onglet-jcj" aria-controls="panneau">Best JcJ</button>
+    <button type="button" role="tab" data-v="raid" id="onglet-raid" aria-controls="panneau">Best raid</button>
+    <button type="button" role="tab" data-v="jce" id="onglet-jce" aria-controls="panneau">Best JcE global</button>
+    <button type="button" role="tab" data-v="onyxia" id="onglet-onyxia" aria-controls="panneau">Spécial Onyxia</button>
+  </div>
+
   <section class="bloc">
     <div id="raccourcis" hidden>
       <div class="titre-bloc">Personnages de l'armurerie</div>
@@ -116,26 +144,40 @@ button:hover, select:hover { border-color: var(--gold); }
       <label>Spécialisation <select id="spec"></select></label>
       <label>Niveau <input id="niveau" type="number" min="10" max="60" step="1" value="60" inputmode="numeric"></label>
       <div class="groupe">Faction <div class="bascule" id="faction"><button type="button" data-v="alliance">Alliance</button><button type="button" data-v="horde">Horde</button></div></div>
-      <div class="groupe">Pièces JcJ <div class="bascule" id="jcj" title="Sans : ni rangs d'honneur, ni fournisseurs JcJ, ni réputations de champs de bataille"><button type="button" data-v="1">Avec</button><button type="button" data-v="0">Sans (JcE)</button></div></div>
       <div class="groupe">Armure <div class="bascule" id="armure" title="Celle de la classe : plaques, mailles, cuir ou tissu, le plus lourd qu'elle porte à ce niveau"><button type="button" data-v="0">La meilleure</button><button type="button" data-v="1" id="armure-classe">Celle de la classe</button></div></div>
+      <div class="groupe" id="groupe-feu" hidden>Résistance au feu <div class="bascule" id="feu" title="Équilibrée : comptée pour les dégâts qu'elle évite. Maximale : elle passe avant les autres statistiques"><button type="button" data-v="0">Équilibrée</button><button type="button" data-v="1">Maximale</button></div></div>
     </form>
   </section>
 
+  <div id="panneau" role="tabpanel">
+  <section class="bloc" id="bloc-butin" hidden>
+    <h2 class="sous-titre">Ce qu'Onyxia laisse pour toi</h2>
+    <p class="priorites" id="intro-butin"></p>
+    <div class="butin" id="butin"></div>
+  </section>
+
   <section class="bloc">
+    <h2 class="sous-titre" id="titre-liste" hidden>L'équipement pour la combattre</h2>
     <div class="resume">
       <p id="intro">Chargement…</p>
-      <label><input type="checkbox" id="differences"> Seulement les emplacements à améliorer en donjon</label>
+      <label id="label-differences"><input type="checkbox" id="differences"> <span id="texte-differences">Seulement les emplacements à améliorer</span></label>
     </div>
     <p class="priorites" id="priorites"></p>
+    <p class="priorites" id="ou-aller" hidden></p>
     <div class="liste" id="liste"></div>
   </section>
+  </div>
 
   <details class="pied">
     <summary>Comment c'est choisi</summary>
-    <p><b class="q-rare">Pré-BiS</b> : le meilleur objet de l'emplacement sans donjon, raid ni haut rang JcJ (quêtes, réputations, artisanat, hôtel des ventes, rangs 1 à 6). <b class="q-epique">BiS</b> : le meilleur objet, donjons et raids compris ; à valeur proche, celui de la liste JcJ du niveau passe en premier.</p>
+    <p><b>Best JcJ</b> : l'endurance et l'armure comptent davantage, car on encaisse les coups de plusieurs joueurs sans tank devant. Les pièces de rang et des champs de bataille sont comprises ; à valeur proche, l'objet de la liste JcJ du niveau passe en premier.</p>
+    <p><b>Best raid</b> (niveau 60) : à gauche, le meilleur objet qui se prend avant les raids, donjons compris ; à droite, le meilleur de tous, butin de Barrow Deeps, d'Hyjal et d'Onyxia compris.</p>
+    <p><b>Best JcE global</b> : à tout niveau, le meilleur objet sans donjon (<b class="q-rare">pré-BiS</b> : quêtes, réputations, artisanat, hôtel des ventes) et le meilleur de tous, donjons et raids compris (<b class="q-epique">BiS</b>).</p>
+    <p>Au niveau 60, Raid et JcE global suivent d'abord la liste raid de la spécialisation, simulée par WoWTBC.gg, dans son ordre. Nos poids comblent le reste, et font tout le choix avant le niveau 60.</p>
+    <p><b>Spécial Onyxia</b> (niveau 60) : son butin utile à la spécialisation, puis l'équipement d'avant les raids pour la combattre. Le feu fait plus de la moitié des dégâts qu'elle inflige. Blizzard conseille de porter de la résistance au feu sans donner de chiffre : ici, « équilibrée » compte un point de résistance comme un point de la statistique principale, « maximale » comme deux. Les bonus contre les draconiens comptent aussi.</p>
     <p><b>Pour la bonne classe et le bon rôle</b> : un objet que son infobulle réserve à d'autres classes n'est jamais proposé. Une pièce d'intelligence, d'esprit ou de soins ne l'est pas à un combattant ou à un tank, ni une pièce de force et d'agilité à un lanceur de sorts ; un objet sans valeur pour la spécialisation laisse l'emplacement vide. Les armes des combattants sont jugées sur leurs dégâts, quelles que soient leurs autres statistiques.</p>
     <p><b>Armure plus légère</b> : une classe peut porter moins lourd que son type d'armure (du cuir pour un guerrier), et c'est parfois le meilleur objet. Ces pièces portent une étiquette ; « Armure : celle de la classe » les écarte.</p>
-    <p><b>Sans pièces JcJ</b> : ni objets de rang d'honneur, ni fournisseurs JcJ, ni réputations de champs de bataille (goulet des Chanteguerres, bassin Arathi, vallée d'Alterac, Sombrelance).</p>
+    <p><b>Raid, JcE global et Onyxia sans pièces JcJ</b> : ni objets de rang d'honneur, ni fournisseurs JcJ, ni réputations de champs de bataille (goulet des Chanteguerres, bassin Arathi, vallée d'Alterac, Sombrelance).</p>
     <p>Les objets viennent des listes publiques de la classe (toutes spés) et du catalogue de Forever (« hors listes »), comparés avec leurs statistiques Forever pondérées pour la spécialisation. Un objet n'est proposé qu'à partir du niveau où il se porte.</p>
     <p id="sources"></p>
   </details>
