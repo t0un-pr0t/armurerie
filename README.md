@@ -444,7 +444,7 @@ de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer pa
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
 fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés, lecture de l'armurerie avec un faux Blizzard, tri et
-filtres).
+filtres, page cachée `/toun4me` : accès, parcours, cartes, tenues et maillages).
 
 ## Déploiement
 
@@ -453,9 +453,24 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
 - `docker compose up -d --build` : conteneur sur `127.0.0.1:3130`, données dans le volume `donnees` (`/data`) ;
 - Caddy (`/etc/caddy/sites/armurerie.caddy`) assure le HTTPS ; les requêtes de modification
   (`/api/*` hors GET) demandent un mot de passe, rangé dans `.env` (non versionné).
-- pages cachées `/toun4me` (stuff JcJ druide, cuir tribal) et `/goliathe` (plans de forge Armurier), dans
-  `prive/<nom>.html` : aucun lien n'y mène, et chacune demande son mot de passe de `.env` (`TOUN4ME_MOT_DE_PASSE`,
-  `GOLIATHE_MOT_DE_PASSE` ; identifiant au choix). Sans sa variable, la page répond 404 (`PAGES_CACHEES`, server.js).
+- pages cachées `/toun4me` (dressing 3D du druide et quêtes 55 → 60, voir plus bas) et `/goliathe` (plans de forge
+  Armurier), dans `prive/<nom>.html`, leurs fichiers `.js` et `.css` dans `prive/<nom>/` (`pages-cachees.js`) : aucun
+  lien n'y mène, et chacune demande son mot de passe de `.env` (`TOUN4ME_MOT_DE_PASSE`, `GOLIATHE_MOT_DE_PASSE` ;
+  identifiant au choix). Sans sa variable, la page et ses fichiers répondent 404.
+
+### Page `/toun4me`
+
+Deux parties, sans dépendance (`prive/toun4me/`) :
+
+- **Dressing** (`dressing.js`) : cinq spécialisations et sept tenues chacune (tenue actuelle lue par `/api/combattants`,
+  JcJ bleue et épique de `ensembles.js`, BiS JcJ, avant les raids, raid et Onyxia de `data/bis/druide.json`). La vue 3D est
+  dessinée par `scene.js` (WebGL2) ; mannequin, pièces et décor sont modelés par le code (`atelier.js`, `formes.js`,
+  `decor.js`, calculés dans un worker, `travail.js`), pas repris du jeu. La forme d'une pièce vient de son icône et de son
+  nom (`REGLES` de `formes.js`), ses teintes de l'icône. Sans WebGL2, la liste des pièces reste.
+- **Quêtes 55 → 60** (`carnet.js`) : les boucles de `quetes.js` (positions, XP, consignes) sur des cartes dessinées par
+  `cartes.js`. Les cases cochées restent dans le navigateur.
+
+`quetes.js` et `ensembles.js` sont des relevés de décembre 2026, à corriger à la main (une quête ou une pièce par ligne).
 
 ### Sauvegarde
 

@@ -212,6 +212,12 @@ test('sourceHtml : le nom de la quête en lien Wowhead, sa page si son numéro e
   for (const x of quetes) assert.match(E.sourceHtml(x.source, x.quete), /class="quete" href="https:\/\/www\.wowhead\.com\/forever\/(quest=\d+|search\?q=)/);
 });
 
+test('sourceFr : les mots des sites en français, sans toucher aux adresses des liens', () => {
+  assert.strictEqual(E.sourceFr('Crafted: Leatherworking, or the Auction House'), 'Artisanat : Travail du cuir ou hôtel des ventes');
+  assert.strictEqual(E.sourceFr('PvP rank 12 (Marshal)'), 'rang JcJ 12 (Marshal)');
+  assert.strictEqual(E.sourceFr('Quest: <a href="https://x/?q=Quest: Engineering">Engineering</a>'), 'Quête : <a href="https://x/?q=Quest: Engineering">Ingénierie</a>');
+});
+
 test('profilObjets : le druide rééquipé change de stats, le profil d\'origine est intact', () => {
   const avant = JSON.stringify(ohm);
   const c = E.choixBis(ohm, bis('druide'));

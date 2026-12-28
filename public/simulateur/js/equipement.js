@@ -331,6 +331,14 @@
       return `${escHtml(m[1])}<a class="quete" href="${url}" target="_blank" rel="noopener" title="La quête sur Wowhead">${escHtml(m[2])}</a>${escHtml(x.slice(m[0].length))}`;
     }).join(' · ');
   }
+  // Les mots courants des sources, écrites en anglais par les sites (les noms propres restent)
+  const MOTS = [[/\bQuest reward: /g, 'Récompense de quête : '], [/\bQuest: /g, 'Quête : '], [/\bCrafted: /g, 'Artisanat : '], [/\bDrop: /g, 'Butin : '],
+    [/\bVendor: /g, 'Marchand : '], [/, or the Auction House/g, ' ou hôtel des ventes'], [/\bPvP rank (\d+)/g, 'rang JcJ $1'], [/\bDrops in /g, 'Butin de '],
+    [/\bBlacksmithing\b/g, 'Forge'], [/\bLeatherworking\b/g, 'Travail du cuir'], [/\bTailoring\b/g, 'Couture'], [/\bEngineering\b/g, 'Ingénierie'],
+    [/, tier 1 token/g, ", contre un jeton d'ensemble T1"], [/\bTrash drop\b/g, 'monstres de la zone'], [/\bWorld drop\b/g, 'Butin rare de tout Azeroth'], [/, rare spawn\)/g, ', monstre rare)'],
+    [/, reputation vendor/g, ', intendant de la faction'], [/\bAlchemy\b/g, 'Alchimie'], [/\bEnchanting\b/g, 'Enchantement'], [/\bJewelcrafting\b/g, 'Joaillerie']];
+  // (hors des balises : les liens de quête gardent leur adresse)
+  const sourceFr = (html) => html.split(/(<[^>]*>)/).map((x, i) => (i % 2 ? x : MOTS.reduce((t, [de, vers]) => t.replace(de, vers), x))).join('');
   // Source donnée pour les deux factions (« Quest: For The Horde! (…) (Horde) · Quest: General Drakkisath's Demise (…)
   // (Alliance) ») : on garde les parties du côté du personnage, sans leur marque de faction
   function sourceDeFaction(source, horde) {
@@ -1431,7 +1439,7 @@
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, duRole, deLaClasse, armureDe, armureLegere, estJcj, sourceHtml, sourceDeFaction, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
+    choixBis, duRole, deLaClasse, armureDe, armureLegere, estJcj, sourceHtml, sourceFr, sourceDeFaction, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
     NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
     poidsJcj, poidsObjectif, OBJECTIFS, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,
