@@ -1,6 +1,7 @@
 // Hôtel des ventes : prix des objets suivis par l'instance (serveur : hv.js à la racine, données Umbral Market).
 // Le bloc est dans la grille des personnages (#list) : app.js le laisse en place quand il redessine les cartes,
-// le champ d'ajout garde le focus. Utilise esc, ago, api et INSTANCE d'app.js.
+// le champ d'ajout garde le focus. Une armurerie à part (a-part.js) lui donne sa propre page. Utilise esc, ago et api de
+// commun.js.
 'use strict';
 
 (() => {

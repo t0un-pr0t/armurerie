@@ -20,6 +20,8 @@
   const pause = () => new Promise((r) => setTimeout(r, 0));
   const moyenne = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
 
+  // Armurerie à part (nav.js) : son API est sous sa racine, et le titre porte son nom
+  const RACINE = window.APart?.racine || '';
   const N = 50;       // duels par spécialisation et par objet
   const GRAINE = 23;
 
@@ -44,12 +46,12 @@
     $('message').innerHTML = html;
     $('message').hidden = false;
   }
-  fetch('../api/combattants', { cache: 'no-store' })
+  fetch(`${RACINE}/api/combattants`, { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then((d) => {
       persos = (d.personnages || []).filter((p) => p && A.CLASSES[p.classe] && p.niveau && p.stats && p.stats.pv > 0 && Array.isArray(p.equipement))
         .sort((a, b) => b.niveau - a.niveau || a.nom.localeCompare(b.nom, 'fr'));
-      if (!persos.length) return message('Aucun personnage lisible dans l\'armurerie pour l\'instant. Ajoutez-en un sur <a href="/">la page de l\'armurerie</a>.');
+      if (!persos.length) return message(`Aucun personnage lisible dans l'armurerie pour l'instant. Ajoutez-en un sur <a href="${RACINE || '/'}">la page de l'armurerie</a>.`);
       $('choix').innerHTML = persos.map((p) => `<option value="${esc(p.cle)}">${esc(p.nom)} · ${esc(A.CLASSES[p.classe].nom)} · niv. ${p.niveau}</option>`).join('');
       const voulu = new URLSearchParams(location.search).get('perso');
       $('contenu').hidden = false;
@@ -88,7 +90,7 @@
     jeton++;
     moi = p;
     $('choix').value = p.cle;
-    document.title = `${p.nom} · Comparateur d'objets · Armurerie Forever`;
+    document.title = `${p.nom} · Comparateur d'objets · ${window.APart?.titre || 'Armurerie Forever'}`;
     // Emplacements portés (sans bijoux ni reliques, que le simulateur ne compte pas), l'arme en premier
     const portes = p.equipement.filter((o) => o.emplacement && !E.GARDES.includes(o.type));
     const emps = portes.map((o) => [o.emplacement, o.emplacementNom || o.emplacement]);
@@ -229,7 +231,7 @@
   function afficherDuels(objets, types, taux) {
     const ligne = (t, i) => {
       const a = taux.a[i], b = taux.b[i];
-      const icone = A.CLASSES[t.classe] ? `<img src="icones/${esc(A.CLASSES[t.classe].icone)}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '';
+      const icone = A.CLASSES[t.classe] ? `<img src="/simulateur/icones/${esc(A.CLASSES[t.classe].icone)}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '';
       if (a == null || b == null) return `<tr><td><div class="qui">${icone}${esc(t.nom)}</div></td><td class="n">…</td><td class="n">…</td><td class="n">…</td></tr>`;
       const d = a - b;
       return `<tr><td><div class="qui">${icone}${esc(t.nom)}</div></td>

@@ -17,6 +17,7 @@ const Tournoi = require('./tournoi.js');
 const Classements = require('./classements.js');
 const Metiers = require('./public/metiers.js');
 const { pageCachee, motDePasseOk } = require('./pages-cachees.js');
+const { A_PART, situer, habiller, refus } = require('./a-part.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -34,6 +35,9 @@ const INSTANCES = {
   'jcjally': 'characters-jcjally.json',
 };
 const INSTANCE_DEFAUT = 'labase';
+// Toutes les listes suivies : celles du site et celles des armureries à part (a-part.js), qui n'entrent ni dans le sélecteur ni
+// au tournoi
+const LISTES = { ...INSTANCES, ...Object.fromEntries(Object.entries(A_PART).map(([nom, a]) => [nom, a.fichier])) };
 // Instances renommées : ancien nom → nouveau. Les anciennes adresses, cookies et ?instance= y mènent ; leurs données
 // (liste, objets de l'hôtel des ventes, tournois, journal) sont reprises au démarrage (migrerRenommees).
 const RENOMMEES = { pvp: 'jcjh2' };
@@ -85,9 +89,9 @@ function migrerRenommees() {
 }
 migrerRenommees();
 
-const listes = Object.fromEntries(Object.entries(INSTANCES)
+const listes = Object.fromEntries(Object.entries(LISTES)
   .map(([nom, fichier]) => [nom, readJson(path.join(DATA_DIR, fichier), [])])); // nom -> [{ region, name, surname }]
-const enregistrer = (nom) => writeJson(path.join(DATA_DIR, INSTANCES[nom]), listes[nom]);
+const enregistrer = (nom) => writeJson(path.join(DATA_DIR, LISTES[nom]), listes[nom]);
 let cache = readJson(CACHE_FILE, {});     // key -> { status, error, fetchedAt, profile }
 // Fiches lues avant que les cartes montrent les trois arbres : on complète ceux que la fiche omettait faute de points
 const completerArbres = (profile) => {
@@ -126,6 +130,7 @@ const creneaux = Creneaux.creerCreneaux({
 // clé du personnage -> { <métier en anglais>: <clé de Metiers.SPECIALITES> }
 const FICHIER_SPECIALITES = path.join(DATA_DIR, 'specialites.json');
 const specialites = readJson(FICHIER_SPECIALITES, {});
+const cleSpecialites = (nom, key) => (Object.hasOwn(A_PART, nom) ? `${nom}:${key}` : key); // une armurerie à part a les siennes
 const tournois = Tournoi.creerTournois({ fichier: path.join(DATA_DIR, 'tournois.json'), readJson, writeJson });
 // Classements des spés (sources publiées, simulation, veille des correctifs Blizzard) ; un correctif nouveau va au journal
 const classements = Classements.creerClassements({ fichier: path.join(DATA_DIR, 'classements.json'), readJson, writeJson, journal });
@@ -371,7 +376,7 @@ async function lireFiche(c, key, { force = false } = {}) {
 const lastFullRefresh = {}; // instance -> date
 // Une instance, ou toutes (chaque personnage n'est lu qu'une fois même s'il est dans plusieurs listes)
 async function refreshAll(nom) {
-  const noms = nom ? [nom] : Object.keys(INSTANCES);
+  const noms = nom ? [nom] : Object.keys(LISTES);
   const vus = new Set();
   const aLire = noms.flatMap((n) => listes[n]).filter((c) => !vus.has(keyOf(c)) && vus.add(keyOf(c)));
   await Armurerie.parLots(aLire, Armurerie.PARALLELE, (c) => refreshOne(c));
@@ -384,7 +389,7 @@ async function refreshAll(nom) {
 function view(nom) {
   return {
     instance: nom,
-    instances: Object.keys(INSTANCES),
+    instances: Object.hasOwn(INSTANCES, nom) ? Object.keys(INSTANCES) : [], // une armurerie à part ne connaît pas les autres
     refreshMinutes: REFRESH_MINUTES,
     lastFullRefresh: lastFullRefresh[nom] || null,
     sources: { armurerie: lecteur.vue(), hv: suiviHv.etat(), classements: classements.etat() },
@@ -396,7 +401,7 @@ function view(nom) {
       ...sansCombattant(cache[keyOf(c)] || { status: 'pending' }),
       ameliorations: ameliorationsDe(cache[keyOf(c)]),
       jcj: jcjDe(cache[keyOf(c)]),
-      specialites: specialites[keyOf(c)] || {},
+      specialites: specialites[cleSpecialites(nom, keyOf(c))] || {},
     })),
   };
 }
@@ -474,7 +479,7 @@ function factionDe(nom) {
   const f = listes[nom].map((c) => cache[keyOf(c)]?.profile?.faction);
   return f.filter((x) => x === 'HORDE').length > f.filter((x) => x === 'ALLIANCE').length ? 'HORDE' : 'ALLIANCE';
 }
-const majHv = () => suiviHv.cycle(Object.keys(INSTANCES).map((n) => [n, factionDe(n)]));
+const majHv = () => suiviHv.cycle(Object.keys(LISTES).map((n) => [n, factionDe(n)]));
 
 // Les personnages d'une instance au format du simulateur générique. Lu canne à pêche en main, un personnage se bat
 // avec la dernière arme qu'on lui a vu porter (Sac.remplacerOutil : armesDuSac, ou outil sans arme connue).
@@ -556,7 +561,7 @@ function parseCharacter(body) {
   if (full && !surname) [name, surname] = String(full).trim().split(/[\s-]+/);
   name = String(name || '').trim();
   surname = String(surname || '').trim();
-  if (!name || !surname) throw new Error('Il faut un prénom et un nom (ex. « Ohm Let »).');
+  if (!name || !surname) throw new Error('Il faut un prénom et un nom (« Prénom Nom »).');
   if (!REGIONS.includes(region)) throw new Error(`Région inconnue : ${region}`);
   const cap = (s) => s.charAt(0).toLocaleUpperCase('fr') + s.slice(1).toLocaleLowerCase('fr');
   return { region, name: cap(name), surname: cap(surname) };
@@ -587,10 +592,19 @@ const MIME = {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  const p = url.pathname;
+  const lieu = situer(req.headers.host, url.pathname); // dans une armurerie à part (a-part.js) ; null : sur le site
+  const p = lieu ? lieu.chemin : url.pathname;
   try {
+    if (lieu?.page && req.method === 'GET') {
+      return fs.readFile(path.join(__dirname, lieu.page.fichier), 'utf8', (err, html) =>
+        err ? send(res, 500, 'Page absente', 'text/plain') : send(res, 200, habiller(html, lieu), MIME['.html']));
+    }
+    if (lieu && !lieu.api && !lieu.statique) return send(res, 404, 'Introuvable', 'text/plain');
+    const non = lieu?.api ? refus(req, lieu) : null;
+    if (non) return send(res, non.code, { error: non.error }, undefined, undefined, non.entetes);
+
     // Pages des instances, à /<nom> sans barre finale (/labase, /reroll…) ; / mène à la dernière visitée
-    if (req.method === 'GET' && !p.startsWith('/api/')) {
+    if (!lieu && req.method === 'GET' && !p.startsWith('/api/')) {
       let nom = null;
       try { nom = decodeURIComponent(p.slice(1).replace(/\/$/, '')); } catch { /* adresse mal encodée */ }
       const cachee = pageCachee(nom);
@@ -615,7 +629,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    const instance = p.startsWith('/api/') ? instanceDe(req, url) : null;
+    const instance = !p.startsWith('/api/') ? null : lieu ? lieu.nom : instanceDe(req, url);
     const characters = instance ? listes[instance] : [];
     if (p === '/api/characters' && req.method === 'GET') return send(res, 200, view(instance));
     if (p === '/api/combattants' && req.method === 'GET') return send(res, 200, combattants(instance));
@@ -655,9 +669,9 @@ const server = http.createServer(async (req, res) => {
       const { metier, specialite } = (await readBody(req)) || {};
       if (!Metiers.SPECIALITES[metier]) return send(res, 400, { error: "Ce métier n'a pas de spécialisation." });
       if (specialite != null && !Metiers.specialite(metier, specialite)) return send(res, 400, { error: 'Spécialisation inconnue.' });
-      const s = { ...specialites[key] };
+      const cle = cleSpecialites(instance, key), s = { ...specialites[cle] };
       if (specialite == null) delete s[metier]; else s[metier] = specialite;
-      if (Object.keys(s).length) specialites[key] = s; else delete specialites[key];
+      if (Object.keys(s).length) specialites[cle] = s; else delete specialites[cle];
       writeJson(FICHIER_SPECIALITES, specialites);
       return send(res, 200, view(instance));
     }

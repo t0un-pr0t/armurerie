@@ -1,9 +1,11 @@
 // Barre de navigation de toutes les pages, écrite à l'endroit du <script src="/nav.js"> : en tête du <body>, elle est
 // là dès le premier affichage. L'instance (page d'accueil, ou ?instance= d'une autre page) suit dans les liens ; sans
-// elle, le serveur prend la dernière visitée (cookie).
+// elle, le serveur prend la dernière visitée (cookie). Une armurerie à part (a-part.js du serveur) a son nom et son menu à
+// elle, posés sur <html> : ils remplacent ceux du site, et window.APart les donne aux autres scripts.
 'use strict';
 
 (() => {
+  const aPart = window.APart = JSON.parse(document.documentElement.dataset.aPart || 'null');
   const PAGES = [
     ['Personnages', '/'],
     ['Simulateur', '/simulateur/'],
@@ -22,10 +24,10 @@
     return href.startsWith('/simulateur/') ? `${href}?instance=${instance}` : `/${instance}${href.slice(1)}`;
   };
   const actuelle = (href) => (accueil ? href === '/' : href === ici);
-  document.currentScript.insertAdjacentHTML('beforebegin', `<div class="nav-site${accueil ? '' : ' pleine'}">
-    <a class="nav-nom" href="${lien('/')}">Armurerie<span> Forever</span></a>
-    <nav aria-label="Pages">${PAGES.map(([nom, href]) =>
-      `<a href="${lien(href)}"${actuelle(href) ? ' aria-current="page"' : ''}>${nom}</a>`).join('')}</nav></div>`);
+  const menu = aPart ? aPart.pages.map(([nom, href]) => [nom, href, href === aPart.ici]) : PAGES.map(([nom, href]) => [nom, lien(href), actuelle(href)]);
+  document.currentScript.insertAdjacentHTML('beforebegin', `<div class="nav-site${(aPart ? aPart.marges : !accueil) ? ' pleine' : ''}">
+    <a class="nav-nom" href="${menu[0][1]}">${aPart ? aPart.titre : 'Armurerie<span> Forever</span>'}</a>
+    <nav aria-label="Pages">${menu.map(([nom, href, la]) => `<a href="${href}"${la ? ' aria-current="page"' : ''}>${nom}</a>`).join('')}</nav></div>`);
   // Écran étroit : l'onglet de la page en vue, sans faire défiler la page elle-même
   const nav = document.currentScript.previousElementSibling.querySelector('nav');
   const a = nav.querySelector('[aria-current]');

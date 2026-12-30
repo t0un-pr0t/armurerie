@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hôtel des ventes</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* Seul sur sa page : à la largeur des autres pages, et non sur trois colonnes de cartes */
+    main { max-width: 1220px; margin: 0 auto; }
+    main .hv { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <script src="/nav.js"></script>
+  <main>
+    <section id="hv" class="card hv" aria-labelledby="hv-titre"></section>
+  </main>
+  <script src="/commun.js"></script>
+  <script src="/hv.js"></script>
+</body>
+</html>

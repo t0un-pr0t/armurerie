@@ -8,6 +8,8 @@ services:
       # Mots de passe des pages cachées /toun4me et /goliathe (dans .env ; absent : la page n'existe pas)
       TOUN4ME_MOT_DE_PASSE: ${TOUN4ME_MOT_DE_PASSE:-}
       GOLIATHE_MOT_DE_PASSE: ${GOLIATHE_MOT_DE_PASSE:-}
+      # Mot de passe pour modifier l'armurerie à part /in-memoria (dans .env ; absent : elle se lit, sans se modifier)
+      IN_MEMORIA_MOT_DE_PASSE: ${IN_MEMORIA_MOT_DE_PASSE:-}
       # Copie quotidienne des données, hors du volume (sauvegarde.js)
       SAUVEGARDE_DIR: /sauvegardes
     ports:

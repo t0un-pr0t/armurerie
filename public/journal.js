@@ -2,7 +2,7 @@
 // Journal d'activité : bandeau au-dessus des cartes, avec ce que les lectures de l'armurerie ont vu changer chez les
 // personnages de l'instance (journal.js du serveur, GET /api/journal, 7 jours). Replié : les 6 derniers événements des
 // 48 dernières heures ; déplié : les 7 jours, rangés par jour. Relu chaque minute, et à la fin de chaque réactualisation
-// (app.js appelle Journal.relire). Utilise esc, api et nombre d'app.js.
+// (app.js appelle Journal.relire). Utilise esc et api de commun.js, nombre d'app.js.
 window.Journal = (() => {
   const section = $('#journal');
   if (!section) return null;
@@ -78,7 +78,8 @@ window.Journal = (() => {
       }
       case 'correctif': {
         const jour = new Date(`${e.date}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-        return `Correctif Blizzard du ${esc(jour)} : <a href="/simulateur/classements.html#correctifs">${esc(e.titre)}</a>, à transposer dans le simulateur`;
+        const titre = (page) => `Correctif Blizzard du ${esc(jour)} : <a href="${page}#correctifs">${esc(e.titre)}</a>`;
+        return window.APart ? titre(`${window.APart.racine}/classements`) : `${titre('/simulateur/classements.html')}, à transposer dans le simulateur`;
       }
       default:
         return null;
@@ -101,7 +102,7 @@ window.Journal = (() => {
     let html;
     if (!evenements.length) {
       html = `<p class="vide">Le journal se remplit à chaque lecture de l'armurerie : niveaux, objets rares et épiques,
-        grades, métiers, réputations, VH et victoires en champ de bataille ; et chaque semaine, les vainqueurs du tournoi.</p>`;
+        grades, métiers, réputations, VH et victoires en champ de bataille${window.APart ? '' : ' ; et chaque semaine, les vainqueurs du tournoi'}.</p>`;
     } else if (!montres.length) {
       html = '<p class="vide">Rien de nouveau depuis 48 h.</p>';
     } else if (deplie) {

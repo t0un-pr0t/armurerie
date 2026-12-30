@@ -10,7 +10,7 @@
 <body>
   <script src="/nav.js"></script>
   <header class="outils">
-    <nav id="choix-instance" class="choix-instance" aria-label="Instances"></nav>
+    <!-- site --><nav id="choix-instance" class="choix-instance" aria-label="Instances"></nav><!-- /site -->
     <div class="actions">
       <div class="sources">
         <button type="button" id="status" aria-expanded="false" aria-controls="sources"><i class="voyant" aria-hidden="true"></i><span></span></button>
@@ -31,19 +31,22 @@
     <button type="reset" class="btn" hidden>Effacer</button>
   </form>
   <main id="list">
+    <!-- site -->
     <section id="hv" class="card hv" aria-labelledby="hv-titre"></section>
     <section id="creneaux" class="card creneaux" aria-labelledby="creneaux-titre"></section>
+    <!-- /site -->
   </main>
   <dialog id="ajout" aria-labelledby="ajout-titre">
     <form id="add">
       <h2 id="ajout-titre">Ajouter un personnage</h2>
-      <label>Prénom et nom <input id="full" placeholder="Ohm Let" required autocomplete="off"></label>
+      <label>Prénom et nom <input id="full" placeholder="Prénom Nom" required autocomplete="off"></label>
       <label>Région <select id="region">
         <option value="eu" selected>Europe</option>
         <option value="us">Amériques</option>
         <option value="kr">Corée</option>
         <option value="tw">Taïwan</option>
       </select></label>
+      <!-- à part <p class="msg">Le mot de passe de cette armurerie vous sera demandé (identifiant : au choix).</p> -->
       <p id="ajout-erreur" class="msg err" role="alert" hidden></p>
       <div class="boutons">
         <button type="button" class="btn" id="fermer-ajout">Annuler</button>
@@ -51,15 +54,20 @@
       </div>
     </form>
   </dialog>
+  <script src="/commun.js"></script>
+  <!-- site -->
   <script src="/traversees-dessins.js"></script>
   <script src="/traversees.js"></script>
+  <!-- /site -->
   <script src="/metiers.js"></script>
   <script src="/quetes-donnees.js"></script>
   <script src="/quetes.js"></script>
   <script src="/filtres.js"></script>
   <script src="/app.js"></script>
   <script src="/journal.js"></script>
+  <!-- site -->
   <script src="/hv.js"></script>
   <script src="/creneaux.js"></script>
+  <!-- /site -->
 </body>
 </html>

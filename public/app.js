@@ -1,6 +1,6 @@
 'use strict';
+// Page des personnages. Fonctions communes ($, esc, ago, api, INSTANCE) : commun.js
 
-const $ = (s) => document.querySelector(s);
 const list = $('#list');
 // Blocs de la grille placés après les personnages, dans cet ordre : les traversées de la faction (traversees.js, deux
 // dernières colonnes, en bas à droite des cartes), l'hôtel des ventes (hv.js, trois colonnes, première place libre
@@ -9,19 +9,7 @@ const list = $('#list');
 const BLOCS = [window.Traversees?.element, $('#hv'), $('#creneaux')].filter(Boolean);
 list.append(...BLOCS);
 const POLL_MS = 60 * 1000;
-// Instance : chaque adresse (/labase, /jcjh2) a sa propre liste de personnages
-const INSTANCE = (() => { try { return decodeURIComponent(location.pathname.slice(1).replace(/\/$/, '')); } catch { return ''; } })() || 'labase';
-const avecInstance = (url) => `${url}${url.includes('?') ? '&' : '?'}instance=${encodeURIComponent(INSTANCE)}`;
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ago = (iso) => {
-  if (!iso) return '—';
-  const s = Math.round((Date.now() - new Date(iso)) / 1000);
-  if (s < 60) return "à l'instant";
-  if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
-  if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
-  return new Date(iso).toLocaleString('fr-FR');
-};
 // Statut de l'en-tête (dernier passage complet du serveur) : jamais de date complète, sa largeur reste courte
 const relu = (iso) => {
   if (!iso) return 'Pas encore relu';
@@ -147,17 +135,6 @@ function showError(msg) {
   el.hidden = !msg;
 }
 
-async function api(method, url, body) {
-  const res = await fetch(avecInstance(url), {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
-  return data;
-}
-
 // Spécialisation d'un métier (Tribal, Armurier, Gnome…), saisie à la main : l'armurerie ne la donne pas. Menu proposé
 // dès la compétence qui permet de la choisir, ou quand une spécialisation est déjà notée.
 function choixSpecialite(c, x) {
@@ -196,7 +173,8 @@ function card(c) {
 
   const horde = p.faction === 'HORDE';
   const stale = c.status !== 'ok' ? `<div class="msg err">Dernière lecture en échec : ${esc(c.error)}</div>` : '';
-  const sim = p && p.level
+  // Une armurerie à part (nav.js) n'a pas le simulateur
+  const sim = p && p.level && !window.APart
     ? `<a class="btn simuler" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
   // Onglets de la carte, sur chaque face, sous l'en-tête
   const face = faceDe(c.key);
@@ -661,7 +639,7 @@ let state = null;
 // Sélecteur d'instance dans l'entête
 function renderInstances() {
   const nav = $('#choix-instance');
-  if (!state?.instances || nav.dataset.fait) return;
+  if (!nav || !state?.instances || nav.dataset.fait) return; // une armurerie à part n'a pas de sélecteur
   nav.dataset.fait = '1';
   nav.innerHTML = state.instances.map((n) => n === INSTANCE
     ? `<span class="instance actuelle" aria-current="page">${esc(n)}</span>`

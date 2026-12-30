@@ -35,6 +35,25 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
 - Le cache des fiches (`data/cache.json`) est commun. Un personnage présent dans plusieurs listes n'est lu
   qu'une fois. Retiré d'une liste, il garde sa fiche tant qu'une autre le suit.
 
+## In Memoria, une armurerie à part
+
+`/in-memoria` est une autre armurerie sur le même serveur (`a-part.js`) : son nom, sa liste
+(`data/characters-in-memoria.json`, vide au départ), ses objets suivis à l'hôtel des ventes, et un menu de quatre pages :
+Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne va du site à elle, ni l'inverse.
+
+- **Séparation** : elle n'est ni dans le sélecteur, ni au tournoi, ni dans le cookie `instance`, et l'API du site ne la
+  connaît pas (`?instance=in-memoria` répond 404). La sienne est sous `/in-memoria/api/`, sans tournoi ni créneaux de jeu.
+  Seule la lecture des sources est commune : un personnage des deux armureries n'est lu qu'une fois.
+- **Accès** : qui a l'adresse peut la voir. Ajouter, retirer, relire ou suivre un objet demande le mot de passe
+  `IN_MEMORIA_MOT_DE_PASSE` (identifiant au choix), que le navigateur garde ensuite. Sans cette variable, elle se lit mais
+  ne se modifie pas.
+- **Son propre domaine** : tout domaine qui commence par `in-memoria.` et mène au même port ne montre qu'elle, à la racine
+  (`in-memoria.exemple.fr/classements`), sans autre réglage. En local : http://in-memoria.localhost:3000.
+- **Pages** : celles du site, servies à son nom (`habiller`). Dans `public/index.html`, ce qui est entre `<!-- site -->` et
+  `<!-- /site -->` n'est que pour le site, `<!-- à part … -->` que pour elle. `nav.js` pose `window.APart`, d'où les scripts
+  tirent son nom et la racine de ses adresses. L'hôtel des ventes a sa page dans `a-part/`.
+- Une autre armurerie à part s'ajoute d'une ligne dans `A_PART`, et sa variable dans `docker-compose.yml`.
+
 ## Fonctionnement
 
 - Chaque liste de personnages se modifie depuis l'interface.
@@ -51,7 +70,8 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
 - Tri et filtres des cartes par nom, classe et niveau (`public/filtres.js`), retenus par instance dans le navigateur, sauf
   le nom cherché.
 - Apparence : `public/theme.css` (couleurs, menu, boutons) et `public/nav.js` (menu) sont communs à toutes les pages,
-  toujours en sombre. Une nouvelle page s'ajoute au menu dans `PAGES` de `nav.js`.
+  toujours en sombre. Une nouvelle page s'ajoute au menu dans `PAGES` de `nav.js`. `public/commun.js` : fonctions communes
+  à la page des personnages et à l'hôtel des ventes (appel à l'API, instance).
 - Champs de bataille : victoires et défaites par carte (Bassin d'Arathi, Goulet des Chanteguerres,
   Îles des Sombrelances), lues dans l'onglet JcJ (`…/character/<slug>/pvp.json`). L'armurerie ne liste que les
   cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin.
@@ -444,7 +464,8 @@ de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer pa
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
 fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés, lecture de l'armurerie avec un faux Blizzard, tri et
-filtres, page cachée `/toun4me` : accès, réputation des Grumegueules, parcours, cartes et plans, tenues et leurs images).
+filtres, armurerie à part : adresses, mot de passe et séparation sur un vrai serveur, page cachée `/toun4me` : accès,
+réputation des Grumegueules, parcours, cartes et plans, tenues et leurs images).
 
 ## Déploiement
 
@@ -458,6 +479,8 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
   `prive/<nom>/images/` (`pages-cachees.js`) : aucun lien n'y mène, et chacune demande son mot de passe de `.env`
   (`TOUN4ME_MOT_DE_PASSE`, `GOLIATHE_MOT_DE_PASSE` ; identifiant au choix). Sans sa variable, la page et ses fichiers
   répondent 404.
+- armurerie à part `/in-memoria` : son mot de passe de modification est dans `IN_MEMORIA_MOT_DE_PASSE` (`.env`, ou les
+  variables de la pile dans Portainer).
 
 ### Page `/toun4me`
 
