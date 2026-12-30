@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Ohm Let : dressing et parcours 55 → 60</title>
+<title>Ohm Let : dressing et parcours 58 → 60</title>
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/toun4me/style.css">
 </head>
@@ -12,46 +12,65 @@
 <header class="page-tete">
   <h1>Ohm Let</h1>
   <p id="qui">Druidesse elfe de la nuit</p>
-  <nav aria-label="Sur cette page"><a href="#dressing">Dressing</a><a href="#parcours">Quêtes 55 → 60</a><a href="/">Armurerie</a></nav>
+  <nav aria-label="Sur cette page"><a href="#dressing">Dressing</a><a href="#grumegueules">Grumegueules</a><a href="#parcours">Quêtes 58 → 60</a><a href="/">Armurerie</a></nav>
 </header>
 <main>
   <section id="dressing" aria-labelledby="titre-dressing">
-    <h2 id="titre-dressing">Dressing</h2>
+    <h2 id="titre-dressing" class="cache">Dressing</h2>
     <p id="erreurs" role="status" hidden></p>
     <div id="specs" role="tablist" aria-label="Spécialisation"></div>
     <div id="salle" role="tabpanel" aria-label="Tenues de la spécialisation">
-      <div class="scene">
-        <div class="vue">
-          <canvas id="toile" tabindex="0" role="img" aria-label="Le personnage en 3D dans la tenue choisie. Flèches&nbsp;: tourner. Plus et moins&nbsp;: zoom. Échap&nbsp;: vue d’ensemble."></canvas>
-          <div id="etiquettes" aria-hidden="true"></div>
-          <span id="bulle" aria-hidden="true" hidden></span>
-          <p id="attente" role="status">Préparation de la tenue…</p>
-          <p id="aide" hidden>Glisse pour tourner, touche une pièce</p>
-          <div id="outils" role="group" aria-label="Caméra">
-            <button type="button" data-a="gauche" aria-label="Tourner à gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h9a6 6 0 0 1 0 12h-3"/></svg></button>
-            <button type="button" data-a="droite" aria-label="Tourner à droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9h-9a6 6 0 0 0 0 12h3"/></svg></button>
-            <button type="button" data-a="pres" aria-label="Approcher"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-            <button type="button" data-a="loin" aria-label="Éloigner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-            <button type="button" data-a="tout" aria-label="Vue d’ensemble"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-          </div>
-        </div>
-        <div id="cintres" role="group" aria-label="Tenue"></div>
+      <div id="scene">
+        <div id="fond" aria-hidden="true"></div>
+        <div id="perso" role="img" aria-label="Ohm Let"><div id="figures"></div><canvas id="eclat"></canvas></div>
+        <div id="titre"></div>
+        <p id="mot" role="status" hidden></p>
+        <p id="aide" hidden>Touche une pièce pour la voir</p>
+        <button type="button" id="tourner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c0-2.8 3.6-5 8-5s8 2.2 8 5-3.6 5-8 5h-1.5M13 14l-3 3 3 3"/></svg><span>Voir de dos</span></button>
+        <div id="tenues" role="group" aria-label="Tenue"></div>
       </div>
+      <ol class="pieces" id="pieces-g" aria-label="De la tête à la taille"></ol>
+      <ol class="pieces" id="pieces-d" aria-label="Des jambes à l’idole"></ol>
       <div id="fiche"></div>
     </div>
     <div id="talents"></div>
   </section>
 
+  <section id="grumegueules" aria-labelledby="titre-grumegueules">
+    <h2 id="titre-grumegueules">Devenir neutre chez les Grumegueules</h2>
+    <p id="bilan-rep"></p>
+    <div id="rang" role="group" aria-label="Ta réputation chez les Grumegueules">
+      <label>Ton rang <select><option value="0">Hostile</option><option value="1">Inamical</option><option value="2">Neutre</option></select></label>
+      <label>Tes points <input type="number" inputmode="numeric" min="0" max="2999" placeholder="?"> sur 3&#8239;000</label>
+      <p>Dans le jeu&nbsp;: fenêtre du personnage, onglet Réputation.</p>
+    </div>
+    <div id="rep" class="jauge" aria-hidden="true"></div>
+    <p id="reste-rep" role="status"></p>
+    <p id="conseil"><b>Mon conseil.</b> Si tu as l’or, achète les bourses avant de retourner au Repaire des Noiregueules&nbsp;: trois de ses quêtes ne s’ouvrent qu’à Neutre. Une fois la suite de Hurlerage faite, un seul passage les rend toutes&nbsp;: 35&#8239;800&nbsp;XP et un anneau rare. Sans or&nbsp;: le Repaire avec un groupe, les Mort-bois en solo.</p>
+    <div id="voies">
+      <h3>Quatre façons d’y arriver</h3>
+      <p class="legende">Ce qu’il faut à chacune pour finir seule, d’après tes points. Durées en solo&nbsp;: deux monstres par minute.</p>
+      <div class="contenu">
+        <figure class="cartes"><div class="principale"></div><div class="encart"></div><figcaption>Azshara, et la pointe nord de Gangrebois en médaillon.</figcaption></figure>
+        <div><ol class="arrets" id="liste-voies"></ol><p id="uniques"></p></div>
+      </div>
+    </div>
+    <div class="rangs">
+      <div><h3>Ce que Neutre t’ouvre</h3><ul id="ouvre"></ul></div>
+      <div><h3>Et aux rangs suivants</h3><ol id="apres"></ol></div>
+    </div>
+  </section>
+
   <section id="parcours" aria-labelledby="titre-parcours">
-    <h2 id="titre-parcours">Quêtes, de 55 à 60</h2>
+    <h2 id="titre-parcours">Quêtes, de 58 à 60</h2>
     <p id="bilan-parcours"></p>
-    <div id="jauge" aria-hidden="true"></div>
+    <div id="jauge" class="jauge" aria-hidden="true"></div>
     <p id="avance" role="status"></p>
     <ul class="conseils">
-      <li><b>Repos à 200&nbsp;%.</b> Il ne double que l’XP des monstres, pas celle des quêtes. Dépense-le en donjon et sur les quêtes où l’on tue beaucoup.</li>
-      <li><b>Mont Hyjal.</b> Sur les 139 quêtes listées ici, 113 sont de niveau 57 à 60. Elles se prennent presque toutes à 55-56, mais les monstres y sont plus hauts que toi&nbsp;: commence par le sud et le centre.</li>
+      <li><b>Repos.</b> Tant qu’il t’en reste, les monstres donnent le double d’XP&nbsp;; les quêtes, non. Dépense-le en donjon.</li>
+      <li><b>Mont Hyjal.</b> Le niveau ne t’y ferme plus aucune quête. Entre deux groupes, commence par le sud et le centre, où les monstres sont les moins hauts.</li>
       <li><b>Avant de rendre.</b> Le sac de couchage donne 3&nbsp;% d’XP en plus pendant 2&nbsp;h. Un plat cuisiné donne 5&nbsp;% de plus sur les monstres pendant 15&nbsp;min.</li>
-      <li><b>Dons d’étoffe.</b> 60 de laine, de soie, de tisse-mage et d’étoffe runique font 12 200 XP par donneur, 48 800 pour les quatre&nbsp;: Hurlevent 54,82, Forgefer 43,32 et 74,48, Darnassus 64,23.</li>
+      <li><b>Dons d’étoffe.</b> 60 de laine, de soie, de tisse-mage et d’étoffe runique font 12&#8239;200&nbsp;XP par donneur, 48&#8239;800 pour les quatre&nbsp;: Hurlevent 54,82, Forgefer 43,32 et 74,48, Darnassus 64,23.</li>
     </ul>
     <div id="reglages" role="group" aria-label="Affichage des quêtes">
       <label><input type="checkbox" name="objectifs"> Objectifs</label>
@@ -62,17 +81,19 @@
   </section>
 </main>
 <footer class="page-pied">
-  <p>Quêtes, XP et positions&nbsp;: <a href="https://foreverdb.net/">ForeverDB</a> et Wowhead. Accès au mont Hyjal&nbsp;: <a href="https://conquestcapped.com/guides/wow-forever/how-to-get-to-mount-hyjal/">ConquestCapped</a>, <a href="https://timesaver.gg/blog/wow-forever-mount-hyjal-zone-guide">Timesaver</a> et <a href="https://games.gg/world-of-warcraft/guides/wow-forever-mount-hyjal-guide-level-quests-rewards-and-raids/">GAMES.GG</a>. Talents&nbsp;: <a href="https://www.warcrafttavern.com/forever/guides/restoration-druid/">Warcraft Tavern</a>.</p>
-  <p>Le mannequin est modelé pour cette page, d’après l’icône et le nom de chaque pièce&nbsp;: ce ne sont pas les modèles du jeu. Relevé du 28 décembre 2026.</p>
+  <p>Quêtes, XP et positions&nbsp;: <a href="https://foreverdb.net/">ForeverDB</a> et Wowhead. Bas du Pic Rochenoire&nbsp;: <a href="https://conquestcapped.com/guides/wow-forever/wow-forever-lower-blackrock-spire-guide/">ConquestCapped</a>. Accès au mont Hyjal&nbsp;: <a href="https://conquestcapped.com/guides/wow-forever/how-to-get-to-mount-hyjal/">ConquestCapped</a>, <a href="https://timesaver.gg/blog/wow-forever-mount-hyjal-zone-guide">Timesaver</a> et <a href="https://games.gg/world-of-warcraft/guides/wow-forever-mount-hyjal-guide-level-quests-rewards-and-raids/">GAMES.GG</a>. Talents&nbsp;: <a href="https://www.warcrafttavern.com/forever/guides/restoration-druid/">Warcraft Tavern</a>.</p>
+  <p>Réputation des Grumegueules&nbsp;: <a href="https://conquestcapped.com/guides/fr/wow-forever/wow-forever-timbermaw-hold-reputation/">ConquestCapped</a>, <a href="https://bald.gg/wow-forever/blog/wow-forever-blackmaw-hold-reputation">Bald.gg</a>, <a href="https://www.method.gg/wow-forever/timbermaw-hold-reputation-guide-wow-forever-how-to-earn-rep-all-items">Method</a>, <a href="https://epiccarry.com/blogs/timbermaw-hold-reputation/">EpicCarry</a>, <a href="https://www.warcrafttavern.com/forever/guides/blackmaw-hold-quests/">Warcraft Tavern</a> et <a href="https://warcraft.wiki.gg/wiki/Encroaching_Corruption">Warcraft Wiki</a>. Rang demandé par Fourze&nbsp;: <a href="https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-8-2026/2403040">Blizzard</a>. Points par quête recoupés sur <a href="https://everlookdb.com/quest/86752">EverlookDB</a>, prix lus sur <a href="https://umbralmarket.com/forever" rel="noreferrer">Umbral Market</a>.</p>
+  <p>Ohm Let est dessinée avec les modèles et les textures de WoW Forever, lus sur <a href="https://wago.tools/">wago.tools</a>&nbsp;: son visage, sa marque et la couleur de ses cheveux sont ceux de l’armurerie. « Ma tenue » passe à l’image officielle dès que tu changes de pièce&nbsp;; Blizzard la refait avec un peu de retard. Personnages, armures et peintures&nbsp;: © Blizzard Entertainment. Quêtes relevées le 28 décembre 2026, plans du Pic Rochenoire le 29, réputation et Ursolan le 30.</p>
 </footer>
 <script src="/simulateur/js/equipement.js"></script>
 <script src="/toun4me/ensembles.js"></script>
 <script src="/toun4me/quetes.js"></script>
 <script src="/toun4me/cartes.js"></script>
+<script src="/toun4me/plans.js"></script>
 <script src="/toun4me/carnet.js"></script>
-<script src="/toun4me/atelier.js"></script>
-<script src="/toun4me/formes.js"></script>
-<script src="/toun4me/decor.js"></script>
+<script src="/toun4me/grumegueules.js"></script>
+<script src="/toun4me/tenues.js"></script>
+<script src="/toun4me/rendus.js"></script>
 <script src="/toun4me/scene.js"></script>
 <script src="/toun4me/dressing.js"></script>
 </body>

@@ -582,7 +582,7 @@ const cookieDe = (nom) => `${COOKIE}=${encodeURIComponent(nom)}; Path=/; Max-Age
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2',
 };
 
 const server = http.createServer(async (req, res) => {
@@ -600,8 +600,10 @@ const server = http.createServer(async (req, res) => {
         if (!motDePasseOk(req, attendu)) {
           return send(res, 401, 'Mot de passe requis', 'text/plain; charset=utf-8', 'no-store', { 'WWW-Authenticate': `Basic realm="${cachee.nom}", charset="UTF-8"` });
         }
+        // Les images portent leur version dans l'adresse (?v=) : le navigateur les garde, lui seul (private)
+        const type = path.extname(cachee.fichier), garde = type === '.webp' && url.searchParams.has('v') ? 'private, max-age=31536000, immutable' : 'no-store';
         return fs.readFile(cachee.fichier, (err, buf) => (err ? send(res, 404, 'Introuvable', 'text/plain')
-          : send(res, 200, buf, MIME[path.extname(cachee.fichier)], 'no-store', { 'X-Robots-Tag': 'noindex, nofollow' })));
+          : send(res, 200, buf, MIME[type], garde, { 'X-Robots-Tag': 'noindex, nofollow' })));
       }
       if (p === '/') { res.writeHead(302, { Location: `/${instanceDe(req, url)}`, 'Cache-Control': 'no-store' }); return res.end(); }
       if (nom !== nomActuel(nom)) { res.writeHead(301, { Location: `/${encodeURIComponent(nomActuel(nom))}${url.search}` }); return res.end(); }

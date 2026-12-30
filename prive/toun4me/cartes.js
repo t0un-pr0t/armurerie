@@ -3,7 +3,9 @@
  * épingles par-dessus. Dessins maison : les coordonnées sont celles du jeu (0 à 100 en largeur et en hauteur, format 3:2),
  * le relief est simplifié. Un cadre [x0, y0, x1, y1] montre une partie de la zone, au même trait de plume.
  *
- * Cartes.dessiner(conteneur, { carte, cadre, arrets, surArret(arret) })
+ * Les plans de donjon (plans.js) suivent le même repère : des salles à l'encre dans la roche hachurée, étage par étage.
+ *
+ * Cartes.dessiner(conteneur, { carte, cadre, arrets, surArret(numéro), route }) ; route: false laisse les arrêts sans les relier
  */
 (function () {
   'use strict';
@@ -43,7 +45,7 @@
     gangrebois: {
       nom: 'Gangrebois, pointe nord', monts: 'partout', roche: '#9a8a5c', cadre: [48, -4, 75, 18],
       sols: [{ c: '#8d9c46', s: 'mort', p: [[38, 16], [46, 10], [53, 6], [59, 2.5], [66, 1], [69, 6], [68, 14], [63, 20], [58, 26], [52, 30], [42, 38], [37, 30]] }], routes: [[[64.8, 6.2], [62.5, 9.6], [57, 13.6], [51, 14], [47, 18], [43, 25], [40, 37]]], eaux: [[61.8, 12.4, 0.6, 1.1]],
-      signes: [['grotte', 65.6, 3.6], ['chaudron', 60.2, 5.9], ['terrier', 56.6, 10.6]], noms: [['Tunnel des Grumegueules', 67, 9.2], ['Chaudron', 59.6, 9.2], ['Mort-bois', 55.6, 7.2]],
+      signes: [['grotte', 65.6, 3.6], ['chaudron', 60.2, 5.9], ['terrier', 56.6, 10.6]], noms: [['Tunnel des Grumegueules', 67, 9.2], ['Chaudron', 58.6, 5.2], ['Village de Gangrepatte', 58.4, 16]],
     },
     reflet: {
       nom: 'Reflet-de-Lune', monts: 'partout', roche: '#83876b', cadre: [28, 21, 76, 66],
@@ -52,12 +54,12 @@
     },
     azshara: {
       nom: 'Azshara', roche: '#a77d4e', rose: [80, 60], cadre: [0, 7, 82, 91],
-      terre: '#cf9352', monts: [[[8, 3], [44, 3], [43, 14], [36, 18], [35, 28], [31, 38], [24, 47], [8, 46]], [[17, 72], [26, 64], [36, 64.5], [41, 74], [43, 93], [28, 97], [14, 96]], [[56, 13], [72, 12], [80, 18], [80, 25], [60, 26]]],
-      sols: [{ c: '#cf9352', s: 'automne', p: [[8, 78], [18, 68], [27, 57], [33, 46], [40, 36], [40, 22], [46, 14], [56, 27], [48, 36], [43, 46], [40, 58], [30, 62], [20, 72], [12, 84]] }],
+      terre: '#cf9352', monts: [[[8, 3], [44, 3], [43, 14], [36, 18], [35, 28], [31, 38], [24, 47], [8, 46]], [[17, 72], [26, 64], [36, 64.5], [41, 74], [43, 93], [28, 97], [14, 96]], [[71.5, 11], [79, 13], [84, 20], [82, 28], [74, 25]]],
+      sols: [{ c: '#cf9352', s: 'automne', p: [[8, 78], [18, 68], [27, 57], [33, 46], [40, 36], [40, 22], [46, 14], [56, 27], [48, 36], [43, 46], [40, 58], [30, 62], [20, 72], [12, 84]] }, { c: '#b9684a', s: 'mort', p: [[53, 15], [62, 12.5], [70, 11], [71, 21], [66, 25.5], [57, 27], [52, 23]] }],
       mers: [[[42, 0], [40.5, 15.5], [47, 12.5], [58, 9.5], [70, 6.5], [79, 8], [86, 16], [89, 26], [90, 36], [86, 36.5], [82, 33], [78, 38], [71, 34], [64, 27.5], [57, 32], [51.5, 38], [46, 46], [42, 57], [43.5, 68], [48, 76], [55, 72], [60, 78], [70, 74.5], [76, 84], [74, 92], [62, 92.5], [49, 90], [46, 101], [101, 101], [101, 0]]], iles: [[58, 53, 1.2], [76, 43, 3], [54, 62, 0.8], [62, 46, 0.7], [66, 62, 0.9], [57, 40, 0.7]],
       rivieres: [[[13.5, 45], [16, 55], [15.6, 63], [12, 71], [8, 78], [7, 96]]], routes: [[[7, 77], [14, 76], [22, 67], [28, 58], [34, 53], [39, 47]], [[39, 47], [41.6, 42], [41.6, 36], [38.6, 33]], [[41.6, 36], [43.6, 28], [42.4, 21]]],
-      signes: [['ruine', 36.6, 50.6], ['ruine', 40, 54.6], ['donjon', 37.6, 31.4], ['terrier', 44.4, 19.4], ['maisons', 12.6, 80.6], ['bateau', 66, 48, 0]], vols: [[11.9, 75.4]],
-      noms: [['Ruines d’Eldarath', 34, 58.6], ['Ursolan', 47.6, 22.6], ['Halte de Talrendis', 15.4, 85], ['Repaire des Noiregueules', 30.6, 35.4], ['Baie des Tempêtes', 55, 57.6, 2]],
+      signes: [['ruine', 36.6, 50.6], ['ruine', 40, 54.6], ['donjon', 37.6, 31.4], ['terrier', 39.4, 18.2], ['maisons', 12.6, 80.6], ['chaudron', 59.4, 23.8], ['tente', 55.2, 18.2], ['ruine', 68.2, 18.4], ['bateau', 66, 48, 0]], vols: [[11.9, 75.4]],
+      noms: [['Ruines d’Eldarath', 34, 58.6], ['Ursolan', 47.6, 22.6], ['Halte de Talrendis', 15.4, 85], ['Repaire des Noiregueules', 30.6, 35.4], ['Campement legashi', 56.4, 29], ['Bastion legashi', 69, 24], ['Baie des Tempêtes', 55, 57.6, 2]],
     },
     feralas: {
       nom: 'Féralas', roche: '#8c8652', rose: [90, 82], cadre: [16, 13, 94, 84],
@@ -104,6 +106,14 @@
   const lisse = (p, ferme, n = 7) => { const o = [], N = p.length, q = (i) => (ferme ? p[(i + N) % N] : p[max(0, min(N - 1, i))]); for (let i = 0; i < (ferme ? N : N - 1); i++) { const [a, b, c, d] = [q(i - 1), q(i), q(i + 1), q(i + 2)]; for (let k = 0; k < n; k++) { const t = k / n; o.push([0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t))); } } if (!ferme) o.push(p[N - 1]); return o; };
   let grainPapier = null;
   function papier() { if (grainPapier) return grainPapier; const c = document.createElement('canvas'), n = 220, h = graine(5); c.width = c.height = n; const x = c.getContext('2d'), d = x.createImageData(n, n); for (let i = 0; i < n * n; i++) { const v = 118 + h() * 70 + 26 * sin(i * 0.051 + (i % n) * 0.4) * h(); d.data.set([v * 0.8, v * 0.62, v * 0.4, h() < 0.35 ? 34 : 14], i * 4); } x.putImageData(d, 0, 0); x.strokeStyle = 'rgba(95,68,34,.16)'; x.lineWidth = 0.6; for (let i = 0; i < 26; i++) { x.beginPath(); const a = h() * n, b = h() * n; x.moveTo(a, b); x.quadraticCurveTo(a + h() * 16 - 8, b + h() * 16 - 8, a + h() * 30 - 15, b + h() * 30 - 15); x.stroke(); } return (grainPapier = c); }
+
+  // Grain du papier, bords brunis et déchirés
+  function vieillir(g, W, H, h) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; const e = max(1, W / 900); g.save(); g.scale(e, e); g.fillStyle = g.createPattern(papier(), 'repeat'); g.fillRect(0, 0, W / e, H / e); g.restore();
+    for (const [a, b, c, d] of [[0, 0, W * 0.07, 0], [W, 0, W * 0.93, 0], [0, 0, 0, H * 0.1], [0, H, 0, H * 0.9]]) { const q = g.createLinearGradient(a, b, c, d); q.addColorStop(0, 'rgba(120,74,28,.62)'); q.addColorStop(0.35, 'rgba(150,100,48,.24)'); q.addColorStop(1, 'rgba(150,100,48,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; const dents = (n, f) => { g.beginPath(); f(0, -4, 1); for (let i = 0; i <= n; i++) f(i / n, (1.5 + h() * 3 + (h() < 0.05 ? 7 * h() : 0)) * e); f(1, -4); g.closePath(); g.fill(); }; // bords déchirés
+    dents(110, (t, d, m) => g[m ? 'moveTo' : 'lineTo'](t * W, d)); dents(110, (t, d, m) => g[m ? 'moveTo' : 'lineTo'](t * W, H - d)); dents(76, (t, d, m) => g[m ? 'moveTo' : 'lineTo'](d, t * H)); dents(76, (t, d, m) => g[m ? 'moveTo' : 'lineTo'](W - d, t * H)); g.globalCompositeOperation = 'source-over';
+  }
 
   // ─── Peinture du terrain ───
   function peindre(canvas, id, cadre) {
@@ -192,11 +202,61 @@
     l2.sort((a, b) => a[0] - b[0]); for (const [, f] of l2) f();
     if (C.rose && C.rose[0] > x0 + 4 && C.rose[0] < x1 - 4 && C.rose[1] > y0 + 6 && C.rose[1] < y1 - 6) { g.save(); g.translate(X(C.rose[0]), C.rose[1]); const r = 6.2 * z; g.scale(r, r); g.globalAlpha = 0.8; for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * PI / 4); const L = i % 2 ? 0.55 : 1; pl([[0, 0], [0.13, -0.2], [0, -L]], ENCRE, 0.02); pl([[0, 0], [-0.13, -0.2], [0, -L]], '#f1e3bd', 0.02); g.restore(); } g.beginPath(); g.arc(0, 0, 0.62, 0, 7); g.strokeStyle = ENCRE; g.lineWidth = 0.03; g.stroke(); g.restore(); }
 
-    // grain du papier, bords brunis
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; const e = max(1, W / 900); g.save(); g.scale(e, e); g.fillStyle = g.createPattern(papier(), 'repeat'); g.fillRect(0, 0, W / e, H / e); g.restore();
-    for (const [a, b, c, d] of [[0, 0, W * 0.07, 0], [W, 0, W * 0.93, 0], [0, 0, 0, H * 0.1], [0, H, 0, H * 0.9]]) { const q = g.createLinearGradient(a, b, c, d); q.addColorStop(0, 'rgba(120,74,28,.62)'); q.addColorStop(0.35, 'rgba(150,100,48,.24)'); q.addColorStop(1, 'rgba(150,100,48,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
-    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; const dents = (n, f) => { g.beginPath(); f(0, -4, 1); for (let i = 0; i <= n; i++) f(i / n, (1.5 + h() * 3 + (h() < 0.05 ? 7 * h() : 0)) * e); f(1, -4); g.closePath(); g.fill(); }; // bords déchirés
-    dents(110, (t, d, m) => g[m ? 'moveTo' : 'lineTo'](t * W, d)); dents(110, (t, d, m) => g[m ? 'moveTo' : 'lineTo'](t * W, H - d)); dents(76, (t, d, m) => g[m ? 'moveTo' : 'lineTo'](d, t * H)); dents(76, (t, d, m) => g[m ? 'moveTo' : 'lineTo'](W - d, t * H)); g.globalCompositeOperation = 'source-over';
+    vieillir(g, W, H, h);
+  }
+
+  // ─── Plan d'un donjon : des salles à l'encre dans la roche hachurée, du plus bas étage au plus haut ───
+  function peindrePlan(canvas, id, cadre) {
+    const C = CARTES[id], [x0, y0, x1, y1] = cadre, W = canvas.width, H = canvas.height, g = canvas.getContext('2d'), L = (x1 - x0) * 1.5, k = W / L, z = L / 100, h = graine(id.length * 733 + Math.round(x0 * 7 + y0 * 13)); // z : un centième de la largeur du dessin
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.lineCap = g.lineJoin = 'round'; g.fillStyle = css(PAPIER); g.fillRect(0, 0, W, H); g.setTransform(k, 0, 0, k, -x0 * 1.5 * k, -y0 * k);
+    // Contour tracé à la main : arêtes coupées en petits pas, à peine décalés
+    const main = (p) => p.flatMap(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length], a = ax * 1.5, dx = bx * 1.5 - a, dy = by - ay, n = max(1, Math.round(hypot(dx, dy) / (1.6 * z))); return Array.from({ length: n }, (_, j) => [a + dx * j / n + (h() - 0.5) * 0.2 * z, ay + dy * j / n + (h() - 0.5) * 0.2 * z]); });
+    const etages = C.plan.map((e) => ({ ...e, salles: e.salles.map(main), trous: (e.trous || []).map(main) })), formes = etages.flatMap((e) => e.salles), chemin = (l) => { g.beginPath(); for (const p of l) { p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); } };
+    const trait = (p, w = 0.2, c = ENCRE) => { g.strokeStyle = c; g.lineWidth = w * z; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }, forme = (p, c, w = 0.2) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = c; g.fill(); if (w) { g.strokeStyle = ENCRE; g.lineWidth = w * z; g.stroke(); } };
+
+    // La roche : lavis bruni, puis de petits faisceaux de hachures le long des murs
+    g.globalCompositeOperation = 'multiply'; for (let i = 0; i < 26; i++) { const x = x0 * 1.5 + h() * L, y = y0 + h() * (y1 - y0), r = (9 + h() * 20) * z, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(150,104,62,.17)'); q.addColorStop(1, 'rgba(150,104,62,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    chemin(formes); g.strokeStyle = 'rgba(120,78,44,.2)'; for (const w of [9, 5.4]) { g.lineWidth = w * z; g.stroke(); } g.globalCompositeOperation = 'source-over';
+    const pas = 1.75 * z; for (let y = y0 - pas; y < y1 + pas; y += pas) for (let x = x0 * 1.5 - pas; x < x1 * 1.5 + pas; x += pas) {
+      const a = x + (h() - 0.5) * pas * 0.7, b = y + (h() - 0.5) * pas * 0.7; if (formes.some((p) => dans(p, a, b))) continue; const d = min(...formes.map((p) => loin([...p, p[0]], a, b))); if (d > (2.7 + h() * 1.5) * z) continue;
+      const t = h() * PI, c = cos(t), s = sin(t), l = (0.75 + h() * 0.35) * z; for (const q of [-0.58, 0, 0.58]) { const u = a - s * q * z, v = b + c * q * z; trait([[u - c * l, v - s * l], [u + c * l, v + s * l]], 0.15, 'rgba(61,42,26,.62)'); }
+    }
+
+    for (const [n, e] of etages.entries()) {
+      const bas = Boolean(e.profond), tout = [...e.salles, ...e.trous], sol = bas ? [203, 180, 137] : [247, 236, 206];
+      if (n && !etages[n - 1].profond) { g.save(); g.shadowColor = 'rgba(40,20,8,.75)'; g.shadowBlur = 2.6 * z * k; g.shadowOffsetY = 0.7 * z * k; chemin(e.salles); g.fillStyle = css(sol); g.fill(); g.restore(); }
+      chemin(tout); g.strokeStyle = bas ? '#5d432b' : ENCRE; g.lineWidth = (bas ? 0.7 : 1.15) * z; g.stroke(); g.fillStyle = css(sol); g.fill('evenodd');
+      g.save(); chemin(tout); g.clip('evenodd');
+      g.strokeStyle = 'rgba(110,74,38,.13)'; g.lineWidth = 0.12 * z; const m = 3.1 * z; for (let x = Math.ceil(x0 * 1.5 / m) * m; x < x1 * 1.5; x += m) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); } for (let y = Math.ceil(y0 / m) * m; y < y1; y += m) { g.beginPath(); g.moveTo(x0 * 1.5, y); g.lineTo(x1 * 1.5, y); g.stroke(); }
+      chemin(tout); for (const [w, a] of [[4.4, 0.08], [2.6, 0.12], [1.3, 0.2]]) { g.strokeStyle = `rgba(104,66,30,${a})`; g.lineWidth = w * z; g.stroke(); }
+      if (bas) { g.strokeStyle = 'rgba(61,42,26,.16)'; g.lineWidth = 0.14 * z; for (let x = x0 * 1.5 - (y1 - y0); x < x1 * 1.5; x += 1.5 * z) { g.beginPath(); g.moveTo(x, y1); g.lineTo(x + y1 - y0, y0); g.stroke(); } }
+      g.restore();
+      for (const p of e.trous) { g.save(); chemin([p]); g.clip(); g.fillStyle = 'rgba(56,34,18,.5)'; g.fill(); chemin([p]); g.strokeStyle = 'rgba(30,14,6,.4)'; for (const w of [3.4, 1.8]) { g.lineWidth = w * z; g.stroke(); } g.restore(); chemin([p]); g.strokeStyle = ENCRE; g.lineWidth = 0.42 * z; g.stroke(); }
+      // Marches et ponts : des traits serrés, en travers de la marche
+      for (const [l, pont] of [[e.marches || [], false], [e.ponts || [], true]]) for (const [ax, ay, bx, by, sens] of l) {
+        const a = ax * 1.5, b = bx * 1.5, v = sens === 'v', long = v ? b - a : by - ay, q = Math.round(long / ((pont ? 0.95 : 0.8) * z)); if (pont) { g.fillStyle = 'rgba(176,124,66,.55)'; g.fillRect(a, ay, b - a, by - ay); }
+        for (let i = 0; i <= q; i++) { const t = i / q, d = (h() - 0.5) * 0.14 * z; trait(v ? [[a + long * t + d, ay + 0.1 * z], [a + long * t - d, by - 0.1 * z]] : [[a + 0.1 * z, ay + long * t + d], [b - 0.1 * z, ay + long * t - d]], pont ? 0.2 : 0.24, 'rgba(61,42,26,.78)'); }
+        if (pont) for (const s of [0, 1]) trait(v ? [[a, s ? by : ay], [b, s ? by : ay]] : [[s ? b : a, ay], [s ? b : a, by]], 0.42);
+      }
+      for (const [ax, ay, bx, by] of e.passages || []) { g.fillStyle = css(sol); g.fillRect(ax * 1.5 + 0.55 * z, ay, (bx - ax) * 1.5 - 1.1 * z, by - ay); }
+      for (const [x, y, r] of e.eboulis || []) for (let i = 0; i < 6; i++) { const t = i * 2.4 + h(), d = r * (0.25 + h() * 0.75), s = r * (0.3 + h() * 0.22), cx = x * 1.5 + cos(t) * d, cy = y + sin(t) * d; forme(Array.from({ length: 6 }, (_, j) => [cx + cos(j * 1.05) * s * (0.75 + h() * 0.4), cy + sin(j * 1.05) * s * (0.7 + h() * 0.4)]), i % 2 ? '#cdb487' : '#bda277', 0.18); }
+    }
+
+    // Repères : dessinés autour de (0, 0), dans un carré d'une unité
+    const pl = (p, c, w = 0.07) => { g.beginPath(); p.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fillStyle = c; g.fill(); if (w) { g.strokeStyle = ENCRE; g.lineWidth = w; g.stroke(); } }, li = (p, w = 0.08, c = ENCRE) => { g.beginPath(); p.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }, rond = (x, y, a, b, c, w = 0.07) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fillStyle = c; g.fill(); if (w) { g.strokeStyle = ENCRE; g.lineWidth = w; g.stroke(); } };
+    const crane = (x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); pl([[-0.2, 0.2], [-0.2, 0.42], [0.2, 0.42], [0.2, 0.2]], '#efe5c8', 0.09); rond(0, 0, 0.36, 0.32, '#efe5c8', 0.09); for (const d of [-0.14, 0.14]) rond(d, 0.03, 0.09, 0.1, ENCRE, 0); g.restore(); };
+    const OBJETS = {
+      portail() { const q = g.createRadialGradient(0, 0, 0.05, 0, 0, 1); q.addColorStop(0, '#f3d3ff'); q.addColorStop(0.45, '#9b55c9'); q.addColorStop(1, '#3f1d5c'); rond(0, 0, 0.62, 0.9, q, 0.09); for (const s of [0.36, 0.62]) { g.beginPath(); g.ellipse(0, 0, 0.62 * s, 0.9 * s, 0.5, 0.4, 5.4); g.strokeStyle = 'rgba(250,226,255,.8)'; g.lineWidth = 0.07; g.stroke(); } },
+      rateau() { for (const x of [-0.4, 0, 0.4]) { li([[x, 0.75], [x + 0.12, -0.55]], 0.11, '#6b4a2a'); pl([[x + 0.02, -0.5], [x + 0.14, -1], [x + 0.26, -0.48]], '#c9c2b4', 0.07); } li([[-0.62, 0.2], [0.72, 0.1]], 0.12); },
+      coffre() { pl([[-0.62, 0.45], [-0.62, -0.1], [0.62, -0.1], [0.62, 0.45]], '#c98f3c', 0.1); g.beginPath(); g.moveTo(-0.66, -0.1); g.quadraticCurveTo(0, -0.85, 0.66, -0.1); g.closePath(); g.fillStyle = '#e2b25a'; g.fill(); g.strokeStyle = ENCRE; g.lineWidth = 0.1; g.stroke(); rond(0, 0.04, 0.13, 0.15, '#f6e6b4', 0.08); },
+      oeufs() { for (const [x, y, c] of [[-0.42, 0.1, '#e9dfe6'], [0.42, 0.08, '#dccfda'], [0, 0.32, '#f4edf0']]) rond(x, y, 0.33, 0.44, c, 0.09); },
+      toile() { const c = 'rgba(61,42,26,.5)'; for (let i = 0; i < 7; i++) { const t = i * PI * 2 / 7; li([[0, 0], [cos(t), sin(t)]], 0.05, c); } for (const r of [0.35, 0.65, 0.92]) li(Array.from({ length: 8 }, (_, i) => [cos(i * PI * 2 / 7) * r, sin(i * PI * 2 / 7) * r]), 0.05, c); },
+      cranes() { for (const [x, y, s] of [[-0.5, 0.25, 0.85], [0.5, 0.28, 0.85], [0, 0.42, 0.9], [-0.24, -0.2, 0.8], [0.27, -0.2, 0.8], [0, -0.62, 0.8]]) crane(x, y, s); },
+      os() { for (const t of [0.5, -0.6]) { const c = cos(t) * 0.55, s = sin(t) * 0.55; li([[-c, -s], [c, s]], 0.27); li([[-c, -s], [c, s]], 0.15, '#efe5c8'); for (const d of [-1, 1]) for (const n of [-1, 1]) rond(c * d - s * 0.18 * n, s * d + c * 0.18 * n, 0.13, 0.13, '#efe5c8', 0.05); } },
+      caisses() { for (const [x, y, s] of [[-0.42, 0.2, 0.8], [0.45, 0.25, 0.7], [0, -0.4, 0.7]]) { const a = 0.45 * s; pl([[x - a, y + a], [x - a, y - a], [x + a, y - a], [x + a, y + a]], '#c49a5c', 0.08); li([[x - a, y + a], [x + a, y - a]], 0.06); li([[x - a, y - a], [x + a, y + a]], 0.06); } },
+    };
+    for (const [t, x, y, s] of C.objets || []) { const e = s * z * 1.25; g.save(); g.translate(x * 1.5, y); g.scale(e, e); OBJETS[t]?.(); g.restore(); }
+    vieillir(g, W, H, h);
   }
 
   // ─── Par-dessus : étiquettes, route et épingles ───
@@ -217,19 +277,20 @@
   function dessiner(conteneur, { carte, cadre, arrets = [], surArret, route = true }) {
     const C = CARTES[carte], c = cadre || C.cadre || [0, 0, 100, 100], L = (c[2] - c[0]) * 1.5, H = c[3] - c[1], z = L / 150, px = (x) => (x - c[0]) * 1.5 / z, py = (y) => (y - c[1]) / z, vu = (x, y) => x > c[0] && x < c[2] && y > c[1] && y < c[3];
     const pts = arrets.filter((a) => a.x != null && a.n != null && vu(a.x, a.y)), uniques = pts.filter((a, i) => pts.findIndex((b) => b.x === a.x && b.y === a.y) === i), hv = H / z;
-    const etapes = uniques.flatMap((a) => [...(a.via || []), [a.x, a.y]]).map(([x, y]) => [px(x), py(y)]), ligne = route && uniques.length > 1 ? lisse(etapes, false, 10) : [];
-    const trajet = ligne.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-    const noms = placer((C.noms || []).filter(([, x, y]) => vu(x, y)).map(([t, x, y, g]) => ({ t, x: px(x), y: py(y), g })), [...uniques.map((a) => [px(a.x), py(a.y), 3.1]), ...(C.vols || []).map(([x, y]) => [px(x), py(y), 2.8])], ligne, hv, conteneur.clientWidth < 520 ? 1.45 : 1);
+    // Une carte relie ses arrêts dans l'ordre ; un plan de donjon a ses propres trajets
+    const etapes = C.trajets || (route && uniques.length > 1 ? [uniques.flatMap((a) => [...(a.via || []), [a.x, a.y]])] : []), lignes = etapes.map((l) => lisse(l.map(([x, y]) => [px(x), py(y)]), false, C.trajets ? 6 : 10));
+    const trajet = lignes.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')).join('');
+    const noms = placer((C.noms || []).filter(([, x, y]) => vu(x, y)).map(([t, x, y, g]) => ({ t, x: px(x), y: py(y), g })), [...uniques.map((a) => [px(a.x), py(a.y), 3.1]), ...(C.vols || []).map(([x, y]) => [px(x), py(y), 2.8])], lignes.flat(), hv, conteneur.clientWidth < 520 ? 1.45 : 1);
     const n = conteneur.dataset.id = `m${Math.random().toString(36).slice(2, 8)}`;
-    conteneur.classList.add('mini-carte'); conteneur.style.aspectRatio = `${L} / ${H}`;
+    conteneur.classList.add('mini-carte'); conteneur.style.aspectRatio = `${L} / ${H}`; if (C.plan) conteneur.style.maxWidth = `${Math.round((C.haut || 600) * L / H)}px`;
     conteneur.innerHTML = `<canvas aria-hidden="true"></canvas><svg viewBox="0 0 150 ${hv.toFixed(1)}" aria-hidden="true"><defs><mask id="${n}"><path d="${trajet}" pathLength="1" class="voile"/></mask></defs>
       ${trajet ? `<g mask="url(#${n})"><path d="${trajet}" class="route-fond"/><path d="${trajet}" class="route"/></g>` : ''}
       ${noms.map((e) => `<text x="${e.x.toFixed(1)}" y="${e.y.toFixed(1)}" class="lieu${e.g === 1 ? ' grand' : e.g === 2 ? ' eau' : ''}">${esc(e.t)}</text>`).join('')}
       ${(C.vols || []).filter(([x, y]) => vu(x, y)).map(([x, y]) => `<g class="vol" transform="translate(${px(x).toFixed(1)} ${py(y).toFixed(1)})"><circle r="2.5"/><path d="${AILE}"/></g>`).join('')}</svg>
-      ${uniques.map((a) => `<button type="button" class="epingle${a.donjon ? ' donjon' : ''}" data-n="${a.n}" style="left:${(px(a.x) / 1.5).toFixed(2)}%;top:${(py(a.y) / hv * 100).toFixed(2)}%" aria-label="Arrêt ${a.n} : ${esc(a.lieu)}"><span>${a.n}</span></button>`).join('')}`;
+      ${uniques.map((a) => `<button type="button" class="epingle${a.donjon ? ' donjon' : ''}" data-n="${a.n}" style="left:${(px(a.x) / 1.5).toFixed(2)}%;top:${(py(a.y) / hv * 100).toFixed(2)}%" aria-label="${C.plan ? 'Étape' : 'Arrêt'} ${a.n} : ${esc(a.lieu)}"><span>${a.n}</span></button>`).join('')}`;
     for (const b of conteneur.querySelectorAll('.epingle')) b.addEventListener('click', () => surArret?.(+b.dataset.n));
     const toile = conteneur.firstElementChild; let fait = 0;
-    const peint = () => { const w = Math.round(conteneur.clientWidth * min(2, devicePixelRatio || 1)); if (!w || abs(w - fait) < 24) return; fait = w; toile.width = w; toile.height = Math.round(w * H / L); peindre(toile, carte, c); };
+    const peint = () => { const w = Math.round(conteneur.clientWidth * min(2, devicePixelRatio || 1)); if (!w || abs(w - fait) < 24) return; fait = w; toile.width = w; toile.height = Math.round(w * H / L); (C.plan ? peindrePlan : peindre)(toile, carte, c); };
     let att; conteneur._veille?.disconnect(); conteneur._veille = new ResizeObserver(() => { clearTimeout(att); att = setTimeout(peint, fait ? 180 : 0); }); conteneur._veille.observe(conteneur); peint();
   }
   window.Cartes = { dessiner, nom: (id) => CARTES[id]?.nom, CARTES };

@@ -1,15 +1,16 @@
 /*
- * Pages cachées /<nom> : prive/<nom>.html, et ses fichiers /<nom>/<fichier>.js ou .css, dans prive/<nom>/. Hors de
- * public/ (pas de lien, pas d'accès direct), derrière un mot de passe HTTP propre à chacune (identifiant au choix),
- * le même pour la page et ses fichiers. Sans sa variable d'environnement, la page n'existe pas (404).
+ * Pages cachées /<nom> : prive/<nom>.html, et ses fichiers, dans prive/<nom>/ : /<nom>/<fichier>.js ou .css, et
+ * /<nom>/images/<fichier>.webp. Hors de public/ (pas de lien, pas d'accès direct), derrière un mot de passe HTTP propre à
+ * chacune (identifiant au choix), le même pour la page et ses fichiers. Sans sa variable d'environnement, la page
+ * n'existe pas (404).
  */
 'use strict';
 const crypto = require('crypto');
 const path = require('path');
 
 const PAGES_CACHEES = { toun4me: 'TOUN4ME_MOT_DE_PASSE', goliathe: 'GOLIATHE_MOT_DE_PASSE' };
-// Un seul niveau de dossier et aucun point hors de l'extension : rien ne peut remonter hors de prive/<nom>/
-const CHEMIN = /^([a-z0-9]+)(?:\/([a-z0-9-]+\.(?:js|css)))?$/;
+// Dossiers fixes et aucun point hors de l'extension : rien ne peut remonter hors de prive/<nom>/
+const CHEMIN = /^([a-z0-9]+)(?:\/([a-z0-9-]+\.(?:js|css)|images\/[a-z0-9-]+\.webp))?$/;
 
 // Le chemin demandé, sans sa première barre (« toun4me », « toun4me/scene.js ») → { nom, variable, fichier } ou null
 function pageCachee(chemin) {

@@ -444,7 +444,7 @@ de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer pa
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
 fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés, lecture de l'armurerie avec un faux Blizzard, tri et
-filtres, page cachée `/toun4me` : accès, parcours, cartes, tenues et maillages).
+filtres, page cachée `/toun4me` : accès, réputation des Grumegueules, parcours, cartes et plans, tenues et leurs images).
 
 ## Déploiement
 
@@ -453,22 +453,38 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
 - `docker compose up -d --build` : conteneur sur `127.0.0.1:3130`, données dans le volume `donnees` (`/data`) ;
 - Caddy (`/etc/caddy/sites/armurerie.caddy`) assure le HTTPS ; les requêtes de modification
   (`/api/*` hors GET) demandent un mot de passe, rangé dans `.env` (non versionné).
-- pages cachées `/toun4me` (dressing 3D du druide et quêtes 55 → 60, voir plus bas) et `/goliathe` (plans de forge
-  Armurier), dans `prive/<nom>.html`, leurs fichiers `.js` et `.css` dans `prive/<nom>/` (`pages-cachees.js`) : aucun
-  lien n'y mène, et chacune demande son mot de passe de `.env` (`TOUN4ME_MOT_DE_PASSE`, `GOLIATHE_MOT_DE_PASSE` ;
-  identifiant au choix). Sans sa variable, la page et ses fichiers répondent 404.
+- pages cachées `/toun4me` (dressing du druide et quêtes jusqu'au 60, voir plus bas) et `/goliathe` (plans de forge
+  Armurier), dans `prive/<nom>.html`, leurs fichiers `.js` et `.css` dans `prive/<nom>/`, leurs images `.webp` dans
+  `prive/<nom>/images/` (`pages-cachees.js`) : aucun lien n'y mène, et chacune demande son mot de passe de `.env`
+  (`TOUN4ME_MOT_DE_PASSE`, `GOLIATHE_MOT_DE_PASSE` ; identifiant au choix). Sans sa variable, la page et ses fichiers
+  répondent 404.
 
 ### Page `/toun4me`
 
-Deux parties, sans dépendance (`prive/toun4me/`) :
+Trois parties, sans dépendance (`prive/toun4me/`) :
 
-- **Dressing** (`dressing.js`) : cinq spécialisations et sept tenues chacune (tenue actuelle lue par `/api/combattants`,
-  JcJ bleue et épique de `ensembles.js`, BiS JcJ, avant les raids, raid et Onyxia de `data/bis/druide.json`). La vue 3D est
-  dessinée par `scene.js` (WebGL2) ; mannequin, pièces et décor sont modelés par le code (`atelier.js`, `formes.js`,
-  `decor.js`, calculés dans un worker, `travail.js`), pas repris du jeu. La forme d'une pièce vient de son icône et de son
-  nom (`REGLES` de `formes.js`), ses teintes de l'icône. Sans WebGL2, la liste des pièces reste.
-- **Quêtes 55 → 60** (`carnet.js`) : les boucles de `quetes.js` (positions, XP, consignes) sur des cartes dessinées par
-  `cartes.js`. Les cases cochées restent dans le navigateur.
+- **Dressing** (`dressing.js`) : Ohm Let, avec son vrai visage, dans cinq spécialisations et sept tenues chacune
+  (`tenues.js` : tenue actuelle lue par `/api/combattants`, JcJ bleue et épique de `ensembles.js`, BiS JcJ, avant les
+  raids, raid et Onyxia de `data/bis/druide.json`). `scene.js` montre l'image de la tenue, de face ou de dos, devant une
+  peinture du jeu ; l'image des zones dit quelle pièce est sous la souris.
+- **Images** (`images/`, `rendus.js`) : dessinées d'avance par `outils/dressing/images.js` avec les modèles et les
+  textures du jeu (wago.tools), dans la pose et le cadrage de l'image officielle de l'armurerie. `rendus.js` note les
+  objets que montre chaque image. Quand Ohm Let change de pièce, « Ma tenue » passe à l'image officielle (la page en
+  donne la date : Blizzard la refait après la fiche), et les autres tenues disent ce qui a changé. Pour tout redessiner (deux minutes, avec `ffmpeg` et le site en marche) :
+  `ARMURERIE=http://127.0.0.1:3130 node outils/dressing/images.js <dossier de cache>`, suivi au besoin des
+  spécialisations à refaire. L'apparence (visage, marque, coiffure) est dans `LOOK`. À relancer aussi quand les listes
+  BiS du druide changent.
+- **Grumegueules** (`grumegueules.js`) : ce qui manque à Ohm Let pour être Neutre, par quel moyen le gagner, et ce que
+  ce rang ouvre. Rang et points se saisissent (gardés dans le navigateur) ; dès Neutre, `/api/characters` prend la suite,
+  l'armurerie ne montrant pas les rangs plus bas. Prix lus sur Umbral Market par le navigateur, une fois par heure au plus,
+  aux mêmes conditions que `hv.js`. Les quêtes que ce rang ouvre portent `"neutre":1` dans `quetes.js` ; un test vérifie
+  que la section annonce les mêmes.
+- **Quêtes** (`carnet.js`) : les boucles de `quetes.js` (positions, XP, consignes) sur des cartes dessinées par
+  `cartes.js`, dans l'ordre du fichier ; la première est « Maintenant ». Un donjon peut avoir ses étapes (`dedans`) sur
+  les plans de `plans.js`, tracés d'après les étages du jeu : pour l'instant le bas du Pic Rochenoire. Les cases cochées
+  restent dans le navigateur ; `#parcours/<boucle>` et `#parcours/<boucle>/dedans` mènent droit au bon endroit.
+- **Quand Ohm Let avance** : `depart` dans `quetes.js` est son niveau, à reporter dans les titres de `toun4me.html` (un
+  test le vérifie). `"finie": "AAAA-MM-JJ"` sur une boucle coche ses quêtes une fois et la range dans « Terminé ».
 
 `quetes.js` et `ensembles.js` sont des relevés de décembre 2026, à corriger à la main (une quête ou une pièce par ligne).
 

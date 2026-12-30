@@ -1,11 +1,118 @@
-/* Parcours 55 → 60 : boucles, arrêts numérotés et quêtes, toutes de niveau 55 ou plus. Relevé en décembre 2026 sur ForeverDB
- * (XP de base, sans le bonus de 3 % du sac de couchage), complété par ConquestCapped ; noms français de Wowhead. Se corrige à
- * la main : les totaux sont calculés par carnet.js. Positions en pourcentage de la carte du jeu ; via : détours de la route.
- * quête = { id, nom, xp (null : jamais relevée), t: 'élite' | 'donjon' | 'jcj', r: niveau requis au-delà de 55, suite: s'ouvre après la précédente, a: où la rendre, o: objectif } */
+/* Parcours jusqu'au 60, à partir du niveau de départ : boucles dans l'ordre conseillé, arrêts numérotés et quêtes, toutes de niveau 53
+ * ou plus (une quête rend tout son XP jusqu'à cinq niveaux au-dessus du sien). Relevé en décembre 2026 sur ForeverDB (XP de base, sans le
+ * bonus de 3 % du sac de couchage), complété par ConquestCapped ; noms français de Wowhead. Se corrige à la main : les totaux sont
+ * calculés par carnet.js.
+ * depart : niveau annoncé, d'où part la barre (l'armurerie prend la suite dès qu'elle le dépasse) ; paliers : XP de 55 à 56, 56 à 57…
+ * boucle : finie, date où elle a été annoncée terminée, ses quêtes sont cochées d'avance ; dedans, les étapes d'un donjon sur ses
+ * plans (plans.js) : pour, les quêtes que l'étape fait avancer. Positions en pourcentage de la carte du jeu ; via : détours de la route.
+ * quête = { id, nom, xp (null : jamais relevée), t: 'élite' | 'donjon' | 'jcj', r: niveau requis au-delà de 55, neutre: demande
+ * d'être Neutre chez les Grumegueules (grumegueules.js), suite: s'ouvre après la précédente, a: où la rendre, o: objectif } */
 window.PARCOURS = {
+  depart: 58,
   paliers: [180800, 187900, 195000, 202300, 209800],
   boucles: [
-    {"id":"berceau","titre":"Berceau-de-l’Hiver","niveau":"55","carte":"berceau","texte":"Tout part de Long-guet, qui est aussi la seule porte du mont Hyjal. Prends d’abord la quête d’Evie : sa potion cache des démons de la gorge, au sud.","arrets":[
+    {"id":"lbrs","titre":"Bas du Pic Rochenoire","niveau":"55-60","carte":"steppes","donjon":1,"texte":"Donjon à cinq. Passe d’abord aux deux camps : beaucoup de ces quêtes ne se partagent pas. Un premier passage rapporte déjà près de la moitié d’un niveau en quêtes. Compte un second passage pour la mission de Maxwell, et souvent un troisième pour les gemmes du Sceau.","arrets":[
+      {"x":85.2,"y":69,"lieu":"Veille de Morgan, le vol","qui":"Helendis","note":"Maxwell n’a encore rien pour toi : sa mission s’ouvre quand tu lui apportes le message de Bijou.","n":1,"quetes":[
+        {"id":4701,"nom":"Abattez-la","xp":12500,"t":"donjon","o":"Allez au pic Rochenoire et anéantir la menace worg à sa source. Tandis que vous quittiez Helendis, il a crié un nom : Halycon. C’est ce que disent les orcs en parlant des worgs."}]},
+      {"x":65.2,"y":23,"via":[[80,65],[73,52],[65,46],[62.6,38],[63,30]],"lieu":"Corniche des flammes","qui":"Kibler, John le Loqueteux","note":"John veut te voir revenir avec le poison de la Matriarche : en sortant, commence par lui.","n":2,"quetes":[
+        {"id":4866,"nom":"Le lait matriarcal","xp":18900,"t":"donjon","o":"Vous trouverez la Matriarche Couveuse au coeur du pic Rochenoire. Attaquez-la et poussez-la à vous empoisonner. Vous devrez sans doute la tuer."},
+        {"id":4862,"nom":"Mauvais","xp":12500,"t":"donjon","o":"Aller au pic Rochenoire et ramasser 15 Oeuf d’araignée du pic pour Kibler. Ces oeufs peuvent être trouvés à proximité des araignées."},
+        {"id":4729,"nom":"Les animaux exotiques de Kibler","xp":12500,"t":"donjon","o":"Aller au pic Rochenoire et trouver de Jeunes worgs Bloodaxe. Utiliser la cage pour transporter ces petites bêtes féroces. Rapporter un Jeune worg en cage à Kibler."}]},
+      {"x":29.5,"y":33,"via":[[63.4,30],[62,40],[59,48.6],[45,49.8],[31,51],[29.6,43]],"lieu":"Bas du Pic","qui":"dedans, Warosh, Vaelan, Bijou","donjon":1,"n":3,"quetes":[
+        {"id":4867,"nom":"Urok Hurleruine","xp":18900,"t":"donjon","a":"Warosh, dedans","o":"Lire le Parchemin de Warosh. Apporter le Mojo de Warosh à Warosh."},
+        {"id":4742,"nom":"Le sceau de l'ascension","xp":16200,"t":"donjon","r":57,"a":"Vaelan, dedans","o":"Trouver les trois gemmes de commandement : la Gemme de Smolderthorn, la Gemme de Pierre-du-pic et la Gemme de Bloodaxe. Rapportez-les, ainsi que le Sceau d’ascension non décoré, à Vaelan."},
+        {"id":5001,"nom":"Les effets de Bijou","xp":12875,"t":"donjon","a":"Bijou, dedans","o":"Retrouver les Affaires de Bijou et les lui rapporter. Bonne chance !"},
+        {"id":5002,"nom":"Message à Maxwell","xp":6400,"t":"donjon","suite":1,"a":"Maxwell, arrêt 1","o":"Se rendre dans les Steppes ardentes et confier les Renseignements de Bijou au maréchal Maxwell."},
+        {"id":5089,"nom":"Ordres du général Drakkisath","xp":12850,"t":"donjon","a":"Maxwell, arrêt 1","o":"Remettre les Ordres du général Drakkisath au maréchal Maxwell dans les Steppes ardentes."}]},
+      {"x":85.2,"y":69,"n":1,"lieu":"Retour à la Veille de Morgan","qui":"Maxwell","note":"Omokk, Voone et Wyrmthalak ne comptent qu’une fois la quête prise : c’est pour le second passage. Pour tout faire en un seul, sors porter le message avant de tuer le premier des trois.","quetes":[
+        {"id":5081,"nom":"Mission de Maxwell","xp":16200,"t":"donjon","o":"Se rendre au pic Rochenoire et tuer le maître de guerre Voone, le généralissime Omokk, et le seigneur Wyrmthalak. Retourner auprès du maréchal Maxwell quand la tâche a été accomplie."}]}],
+      "dedans":{"sortie":"En sortant : le mojo à Warosh, puis à Vaelan les trois gemmes et le sceau, si tu as le tout. Dehors, John le Loqueteux d’abord, tant que le poison agit.","etages":[
+        {"plan":"lbrs-ogres","titre":"L’entrée et les ogres","etapes":[
+          {"n":1,"x":43.2,"y":44,"nom":"Warosh","pour":[4867],"o":"Il marche dans la première salle d’Hordemar. Prends sa quête : il attend le mojo que porte Urok."},
+          {"n":2,"x":46.9,"y":40.8,"nom":"Vaelan","pour":[4742],"o":"Sur la corniche, au-dessus de la porte que tu viens de passer : monte la rampe de gravats, à gauche. Il a l’air d’un Infiltrateur du Bouclier balafré et se dévoile quand tu approches. Il ne te parle que si tu portes le Sceau d’ascension non décoré, qui tombe au hasard des monstres."},
+          {"n":3,"x":66.8,"y":57.5,"nom":"Pique de fortune","pour":[4867],"o":"Après le pont, contre le mur, derrière les orcs. Prends-en une : sans elle, pas d’Urok."},
+          {"n":4,"x":38.3,"y":58.8,"boss":1,"nom":"Généralissime Omokk","pour":[4867,4742,5081],"o":"Il projette en arrière : le tank se met dos au mur. Ramasse sa tête, elle fait venir Urok. Gemme de Pierre-du-pic : 27 %."}]},
+        {"plan":"lbrs-trolls","titre":"Les trolls, par la galerie","etapes":[
+          {"n":5,"x":55.5,"y":69.4,"boss":1,"nom":"Chasseresse des ombres Vosh’gajin","pour":[],"o":"Elle frappe fort au corps à corps et maudit le groupe : passe Délivrance de la malédiction sur chacun. Aucune quête ici."},
+          {"n":6,"x":63.2,"y":53.7,"nom":"Bijou","pour":[5001],"o":"Sur un rebord au-dessus de Tazz’Alaor : une des rampes y monte. Prends sa quête avant de descendre."}]},
+        {"plan":"lbrs-fond","titre":"Tout en bas, puis les araignées","etapes":[
+          {"n":7,"x":52.4,"y":55.4,"boss":1,"nom":"Maître de guerre Voone","pour":[4742,5081],"o":"Vide la salle avant de l’attaquer. Après sa Frappe mortelle, le tank ne reçoit que la moitié de tes soins pendant 5 s : remonte-le aussitôt après. Gemme de Smolderthorn : 35 %."},
+          {"signe":"coffre","nom":"Affaires de Bijou","pour":[5001,5002],"o":"Un coffre dans un recoin, à l’une des dix places du plan. Remonte tout de suite chez Bijou : elle te confie le message pour Maxwell."},
+          {"n":8,"x":61.8,"y":74.2,"boss":1,"nom":"Matriarche Couveuse","pour":[4862,4866],"o":"Il te faut 15 œufs, les sacs en donnent 1 à 3. Laisse-lui le temps de t’empoisonner avant de la tuer, puis garde ce poison : ni Guérison du poison ni Abolir le poison sur toi, et préviens le groupe. Il t’immobilise par moments, et ceux qui sont près de toi aussi."}]},
+        {"plan":"lbrs-orcs","titre":"La remontée","etapes":[
+          {"n":9,"x":45.3,"y":55.4,"boss":1,"nom":"Urok Hurleruine","pour":[4867],"o":"La pique dans ton sac, clic droit sur la tête d’Omokk devant le tas de crânes. Plusieurs vagues d’ogres arrivent, puis Urok ; se resservir de la tête toutes les 30 s environ blesse ses ogres. Ramasse le mojo."},
+          {"n":10,"x":54,"y":84.5,"boss":1,"nom":"Intendant Zigris","pour":[],"o":"Vide l’entrepôt avant de l’attaquer. Ses bombes étourdissent, et il boit une potion de soins : il faut l’interrompre. Aucune quête ici."},
+          {"n":11,"x":38,"y":83.7,"boss":1,"nom":"Halycon, puis Gizrul","pour":[4701,4729],"o":"Gizrul accourt dès qu’elle meurt : garde de la mana pour ce second combat. Après, mets un jeune worg de l’antre dans la cage de Kibler."},
+          {"n":12,"x":57.6,"y":60.7,"boss":1,"nom":"Seigneur Wyrmthalak","pour":[4742,5081,5089],"o":"Il projette ceux qui sont devant lui : le tank se met dos au mur, la mêlée derrière lui. À la moitié de sa vie, deux gardes montent la rampe. Gemme de Bloodaxe : 41 %. Ordres du général : 25 %, un clic droit dessus donne la quête."}]}]}},
+    {"id":"ubrs","titre":"Haut du Pic Rochenoire","niveau":"57-60","carte":"steppes","donjon":1,"texte":"Même entrée, derrière la porte scellée, jusqu’à dix joueurs. Il suffit d’un joueur avec le Sceau de l’ascension, et d’un dépeceur pour Pépin.","arrets":[
+      {"lieu":"Brandeguerre, tourbière du Ver, Âprefange 52,75","qui":"Vaelan, après les trois gemmes","hors":1,"note":"Seulement si tu veux ta propre clé.","quetes":[
+        {"id":4743,"nom":"Le sceau de l'ascension","xp":9950,"t":"élite","r":57,"a":"Vaelan, bas du Pic","o":"Allez à la tourbière du Ver dans le marécage d’Âprefange. Trouvez l’ancien drake, Brandeguerre, et frappez-le sans merci jusqu’à ce que sa volonté soit brisée."}]},
+      {"x":85.2,"y":69,"lieu":"Veille de Morgan, le vol","qui":"Maxwell, Mayara","note":"Maxwell donne la sienne une fois les Ordres du général rendus. Le coffre du fermoir est dans la colonie.","n":1,"quetes":[
+        {"id":5102,"nom":"La reddition du général Drakkisath","xp":26600,"t":"donjon","o":"Rendez-vous au pic Rochenoire et tuez le général Drakkisath, puis retournez voir le maréchal Maxwell."},
+        {"id":4764,"nom":"Le fermoir de Doomrigger","xp":4400,"t":"donjon","r":57,"o":"Apporter le Fermoir de Doomrigger à Mayara Brightwing, dans les Steppes ardentes."},
+        {"id":4765,"nom":"La livraison à Ridgewell","xp":6600,"r":57,"suite":1,"a":"comte Ridgewell, Hurlevent 77,48","o":"Apporter la Caisse de Ridgewell à Remington Ridgewell, à Hurlevent."}]},
+      {"x":65.2,"y":23,"via":[[80,65],[73,52],[65,46],[62.6,38],[63,30]],"lieu":"Corniche des flammes","qui":"Tinkee","note":"Il faut avoir fait ses premières quêtes : L’essence de rejeton ici, puis Felnok à Long-guet.","n":2,"quetes":[
+        {"id":4734,"nom":"Un œuf congelé","xp":8300,"t":"donjon","r":57,"o":"Utiliser le Prototype d’Oeufilloscope sur un oeuf dans la Colonie."},
+        {"id":4735,"nom":"La collecte d'œufs","xp":9950,"t":"donjon","r":57,"suite":1,"o":"Apporter 8 Oeufs de dragon collectés et le Module collectronique à Tinkee Steamboil à la Corniche des flammes dans les Steppes Ardentes."}]},
+      {"x":29.5,"y":33,"via":[[63.4,30],[62,40],[59,48.6],[45,49.8],[31,51],[29.6,43]],"lieu":"Haut du Pic","qui":"dedans, Awbee et Pépin","donjon":1,"note":"Awbee est sur une petite corniche, dans la salle après Rend. Pépin apparaît quand on dépèce la Bête.","n":3,"quetes":[
+        {"id":5160,"nom":"Le Protectorat de la matrone","xp":17650,"t":"donjon","r":57,"a":"Haleh, Berceau-de-l’Hiver 55,51","o":"Aller jusqu’au Berceau-de-l’Hiver et trouver Haleh. Lui donner l’Ecaille d’Awbee."},
+        {"id":5047,"nom":"Pépin Preste-Jugeote, à votre service !","xp":17650,"t":"donjon","r":57,"a":"Malyfous, Long-guet","o":"Parler à Malyfous Darkhammer à Long-guet."}]}]},
+    {"id":"scholomance","titre":"Scholomance et les Maleterres de l’Ouest","niveau":"55","carte":"maleouest","donjon":1,"texte":"Barov au camp, Eva Sarkhoff à la porte du donjon : Krastinov et le sac d’abord, ressors les rendre, puis Kirtonos. Tout tient en un passage.","arrets":[
+      {"x":43.4,"y":83.8,"lieu":"Camp du Noroît, le vol","qui":"Weldon Barov","n":1,"quetes":[
+        {"id":5343,"nom":"Fortune de la famille Barov","xp":15700,"t":"donjon","o":"S’aventurer jusqu’à la Scholomance et récupérer la fortune de la famille Barov."},
+        {"id":5344,"nom":"Le dernier Barov","xp":8300,"t":"jcj","suite":1,"o":"Voyager jusqu’à la Barricade - territoire de la Horde - et assassiner Alexi Barov. Prendre sa tête et revenir auprès de Weldon Barov."}]},
+      {"x":70.2,"y":73.8,"lieu":"Caer Darrow","qui":"Eva Sarkhoff, devant Scholomance","note":"Brûle aussi les deux dépouilles des Sarkhoff, dans la salle de Krastinov.","n":2,"quetes":[
+        {"id":5382,"nom":"Docteur Theolen Krastinov, le boucher","xp":15700,"t":"donjon","o":"Trouver le docteur Theolen Krastinov à l’intérieur de la Scholomance. Le tuer, puis brûler le Cadavre d’Eva Sarkhoff et le Cadavre de Lucien Sarkhoff."},
+        {"id":5515,"nom":"Sac des horreurs de Krastinov","xp":15700,"t":"donjon","suite":1,"o":"Trouver Jandice Barov dans Scholomance et la tuer. Sur son cadavre, récupérer le Sac des horreurs de Krastinov. Rapporter le sac à Eva Sarkhoff."},
+        {"id":5384,"nom":"Kirtonos le héraut","xp":19700,"t":"donjon","suite":1,"o":"Revenir à Scholomance avec le Sang des innocents. Trouver le porche et placer le Sang des innocents dans le brasero. Kirtonos viendra dévorer votre âme."}]},
+      {"x":51.9,"y":28.2,"via":[[66,58],[60,55.4],[50.4,56],[49.6,46],[53,37]],"lieu":"Kirsta Deepshadow","qui":"Kirsta","note":"En solo, sauf la dernière.","n":3,"quetes":[
+        {"id":6004,"nom":"Un travail inachevé","xp":5800,"o":"Tuer deux Médecins écarlates, deux Chasseurs écarlates, deux Magi écarlates et deux Chevaliers écarlates avant de revenir vers Krista Deepshadow dans les Maleterres de l’ouest."},
+        {"id":6023,"nom":"Un travail inachevé","xp":6000,"suite":1,"o":"Tuer le veneur Radley et le cavalier Durgen, avant de retourner voir Kirsta Deepshadow, dans les Maleterres de l’ouest."},
+        {"id":6025,"nom":"Un travail inachevé","xp":6200,"t":"élite","suite":1,"o":"Aller dans Âtreval, et trouver un poste d’observation élevé d’où voir la ville et jauger les forces de la Croisade écarlate, puis retourner voir Kirsta Deepshadow, dans les Maleterres de l’ouest."}]},
+      {"x":50.8,"y":77.8,"via":[[54,35],[50.4,41],[50.6,57],[52,69]],"lieu":"Myranda","qui":"Myranda","note":"Fin de la suite de Tirion, commencée dans les Maleterres de l’Est.","n":4,"quetes":[
+        {"id":5862,"nom":"Le subterfuge écarlate","xp":6600,"t":"élite","a":"Taelan, Âtreval 42,15","o":"Retrouver Taelan Fordring à Âtreval, sous un déguisement écarlate."},
+        {"id":5944,"nom":"En rêves","xp":9950,"t":"élite","suite":1,"a":"Tirion","o":"Escorter Taelan Fordring hors d’Âtreval."}]}]},
+    {"id":"stratholme","titre":"Stratholme et les Maleterres de l’Est","niveau":"55","carte":"maleest","donjon":1,"texte":"La chapelle réunit cinq donneurs, dont un pour Scholomance. Egan, sur la route de Stratholme, donne l’objet qui libère les fantômes.","arrets":[
+      {"x":71.6,"y":49.4,"lieu":"Chapelle de l’Espoir de Lumière, le vol","qui":"Betina, Leonid, Zverenhoff, Smokey","note":"Portée contaminée se fait à Scholomance, les autres à Stratholme.","n":1,"quetes":[
+        {"id":5529,"nom":"Portée contaminée","xp":14750,"t":"donjon","o":"Tuer 20 Jeunes pestiférés, puis retourner auprès de Betina Bigglezink à la Chapelle de l’Espoir de Lumière."},
+        {"id":5212,"nom":"La chair ne ment pas","xp":14500,"t":"donjon","o":"Récupérer 20 Echantillons de chair pestiférée à Stratholme puis les rapporter à Betina Bigglezink. Vous pensez que toutes les créatures de Stratholme possèdent de tels échantillons de chair."},
+        {"id":5213,"nom":"L'agent actif","xp":6600,"t":"donjon","suite":1,"o":"Se rendre jusqu’à Stratholme et fouiller les ziggourats. Trouver et ramener de nouvelles informations sur le Fléau à Betina Bigglezink."},
+        {"id":5243,"nom":"Les demeures du Sacré","xp":14500,"t":"donjon","o":"Se rendre à Stratholme, au nord. Fouiller les caisses de fournitures qui encombrent la cité et récupérer 5 Eaux sacrées de Stratholme."},
+        {"id":5251,"nom":"L'archiviste","xp":17450,"t":"donjon","o":"Voyager jusqu’à Stratholme et trouver l’Archiviste Galford de la Croisade écarlate. L’abattre et brûler les Archives écarlates."},
+        {"id":5262,"nom":"La vérité vient du ciel","xp":17450,"t":"donjon","suite":1,"o":"Apporter la Tête de Balnazzar au duc Nicholas Zverenhoff dans les Maleterres de l’est."},
+        {"id":5263,"nom":"Au-dessus et au-delà","xp":null,"t":"donjon","suite":1,"o":"S’aventurer dans Stratholme et tuer le baron Rivendare. Prendre sa tête et retourner auprès du duc Nicholas Zverenhoff."},
+        {"id":5214,"nom":"Le grand Ezra Grimm","xp":17450,"t":"donjon","o":"Trouver le magasin de tabac d’Ezra Grimm à Stratholme et récupérer une boîte de Tabac d’Ezra. Retourner auprès de Smokey LaRue quand ce sera fait."}]},
+      {"x":69.9,"y":53.7,"lieu":"Conservateur Alen","qui":"Alen","n":2,"quetes":[
+        {"id":5281,"nom":"Âmes tourmentées","xp":6600,"t":"donjon","a":"Egan, arrêt 3","o":"Trouver Egan. Vous savez seulement qu’on l’a vu pour la dernière fois aux alentours de Stratholme."}]},
+      {"x":11.4,"y":26.6,"via":[[64,51],[56,50],[55,40],[50,27],[40,23],[27,20.4]],"lieu":"Egan","qui":"Egan","n":3,"quetes":[
+        {"id":5282,"nom":"Âmes tourmentées","xp":17450,"t":"donjon","o":"Se servir du Libérateur d’Egan sur les citoyens fantomatiques et spectraux de Stratholme."}]},
+      {"x":27,"y":12.5,"via":[[26,20.6]],"lieu":"Stratholme","qui":"dedans, Aurius","donjon":1,"note":"Côté mort-vivant. Il attend le Médaillon de foi, dans le coffre de Malor, puis se bat avec toi contre le baron.","n":4,"quetes":[
+        {"id":5125,"nom":"L'estimation d'Aurius","xp":21900,"t":"donjon","o":"Rapporter à Aurius le Médaillon de foi, pris dans le coffre de Malor."}]},
+      {"x":5.1,"y":35.6,"via":[[24,21],[10,28]],"lieu":"Tirion Fordring","qui":"Tirion","note":"En solo : bon endroit pour dépenser le repos en attendant un groupe.","n":5,"quetes":[
+        {"id":5542,"nom":"Chiens-démons","xp":5800,"o":"Tuer 20 Chiens pestiférés chétifs, 5 Chiens pestiférés et 5 Chiens pestiférés frénétiques. Retourner voir Tirion Fordring, quand la mission sera terminée."},
+        {"id":5543,"nom":"Ciel couleur de sang","xp":5800,"o":"Tuer 30 Chauves-souris pestiférées, puis retourner voir Tirion Fordring."},
+        {"id":5544,"nom":"Larve putride","xp":5800,"o":"Chercher les Larves putrides et les Dévoreurs de la région. Les tuer et récupérer leur viande. Retourner voir Tirion Fordring quand 15 pièces de Chair de Ver putride auront été récupérées."},
+        {"id":5742,"nom":"Rédemption","xp":575,"suite":1,"o":"Écouter ce que Tirion Fordring a à dire."},
+        {"id":5781,"nom":"Aux mémoires perdues","xp":6000,"suite":1,"o":"Aller au caveau de Zaeldarr - situé dans la section la plus au sud des Maleterres de l’est - et récupérer le Marteau de Taelan. Retourner auprès de Tirion Fordring après avoir accompli la mission."},
+        {"id":5845,"nom":"De l'honneur perdu","xp":6200,"suite":1,"o":"Se rendre à Valnord, dans la région nord-est des Maleterres de l’est, et récupérer le Symbole de l’honneur perdu. Revenir auprès de Tirion Fordring quand la tâche est accomplie."},
+        {"id":5846,"nom":"L'amour et la famille","xp":6200,"suite":1,"a":"Renfray, arrêt 6","o":"Voyager jusqu’à l’île de Caer Darrow, dans la région centre-sud des Maleterres, et chercher un indice de l’emplacement du tableau."},
+        {"id":5861,"nom":"Trouver Myranda","xp":4950,"a":"Myranda, Maleterres de l’Ouest","o":"Se rendre au tombeau d’Uther, au sud des Maleterres. Montrer à Myranda la Mégère le Don de Tirion."}]},
+      {"x":65.7,"y":75.3,"via":[[7,53],[13,63.6],[32,68],[44,63.4],[52,57.4],[60,65]],"lieu":"Renfray","qui":"Artiste Renfray","n":6,"quetes":[
+        {"id":5848,"nom":"De l'amour et de la famille","xp":13850,"t":"donjon","a":"Tirion","o":"À Stratholme, dans le Bastion écarlate : trouver le tableau caché derrière une autre peinture."}]}]},
+    {"id":"hachetripes","titre":"Hache-Tripes, ouest et nord","niveau":"56","carte":"feralas","encart":"reflet","donjon":1,"texte":"Dehors, une seule quête pour ces ailes : Légendes elfiques, à Pennelune. Les autres se prennent dedans. Fais l’ouest avant le nord : le gantelet des Gordok s’y trouve.","arrets":[
+      {"x":51.7,"y":45,"lieu":"Rabine Saturna","qui":"Havrenuit, Reflet-de-Lune","encart":1,"note":"Aile est : le fragment est sur Alzzin.","n":1,"quetes":[
+        {"id":5527,"nom":"Un reliquaire de pureté","xp":6600,"r":56,"a":"le reliquaire est en Silithus 63,55","o":"Rendez-vous en Silithus et cherchez un Reliquaire de pureté dans les ruines du village de Sudevent. Si vous parvenez à le trouver, ramenez-le à Rabine Saturna à Havrenuit, Reflet-de-Lune."},
+        {"id":5526,"nom":"Fragment de la Gangrevigne","xp":22200,"t":"donjon","r":56,"suite":1,"o":"Trouvez la Gangrevigne à Hache-tripes et prenez-en un fragment. Il est probable que vous ne pourrez vous en emparer qu’après la mort d’Alzzin le Modeleur."}]},
+      {"x":31.2,"y":44.2,"lieu":"Pennelune (Feathermoon)","qui":"Erudite Runethorn","note":"Aile ouest : le squelette est dans l’Athenaeum.","n":2,"quetes":[
+        {"id":7482,"nom":"Légendes elfiques","xp":19700,"t":"donjon","o":"Fouillez Hache-tripes à la recherche de Telmius Cherche-Rêve. Lorsque vous aurez des informations, donnez-les à l’Erudite Runethorn, à Feathermoon."}]},
+      {"x":60,"y":42.5,"via":[[40,43.4],[48,45.4],[55,51.6],[59,48]],"lieu":"Aile ouest","qui":"dedans, une ancienne de Shen’dralar","donjon":1,"note":"Cinq pylônes, Immol’thar, puis le prince Tortheldrin.","n":3,"quetes":[
+        {"id":7461,"nom":"Folie intérieure","xp":23650,"t":"donjon","r":56,"o":"Vous devez détruire les gardiens qui protègent les 5 Pylônes qui alimentent la Prison d’Immol’thar. Une fois que les Pylônes seront coupés, le champ de force qui entoure Immol’thar se dissipera."},
+        {"id":7877,"nom":"Le trésor des Shen'dralar","xp":1550,"t":"donjon","r":56,"suite":1,"o":"Ouvrir le trésor caché de la bibliothèque, l’Athenaeum : trois récompenses au choix."}]},
+      {"x":63.4,"y":39.6,"lieu":"Aile nord","qui":"dedans, Knot et le capitaine Kromcrush","donjon":1,"note":"La tenue d’abord : 4 rouleaux d’étoffe runique, 8 cuirs robustes, 2 fils runiques. Une fois libéré, Knot s’en va.","n":4,"quetes":[
+        {"id":5518,"nom":"La tenue d'ogre gordok","xp":17650,"t":"donjon","r":56,"o":"Apportez 4 Rouleaux d’étoffe runique, 8 Cuirs robustes, 2 Fils runiques et du Tanin ogre à Knot Thimblejack. Il est actuellement enchaîné dans l’aile Gordok de Hache-tripes."},
+        {"id":5525,"nom":"Libérez Knot !","xp":17650,"t":"donjon","r":56,"o":"C’est la Clé des menottes gordok – en tous cas, c’est comme ça que l’appellent ces patapoufs. Je ne sais pas qui l’a. Ils le peuvent tous, j’imagine."},
+        {"id":7703,"nom":"Affaires inachevées chez les Gordok","xp":null,"t":"donjon","r":56,"o":"Trouvez le Gantelet de Puissance Gordok et rendez-le au capitaine Kromcrush à Hache-tripes."}]}]},
+    {"id":"berceau","titre":"Berceau-de-l’Hiver","niveau":"55","carte":"berceau","finie":"2026-12-30","texte":"Tout part de Long-guet, qui est aussi la seule porte du mont Hyjal. Prends d’abord la quête d’Evie : sa potion cache des démons de la gorge, au sud.","arrets":[
       {"x":61.1,"y":38.2,"lieu":"Long-guet","qui":"Evie, Umi, Meggi, Harlo, Mau’ari, Umaron","note":"Géants de Mau’ari et d’Umaron : au sud-est, vers 66,69 et 68,59. À deux, c’est mieux.","n":1,"quetes":[
         {"id":92859,"nom":"Le voile des étendues sauvages hivernales","xp":3300,"o":"Rapportez 5 fourrures de chimère du Berceau-de-l’Hiver et 5 plumes de chouette du Berceau-de-l’Hiver à Evie Tourbouillon."},
         {"id":3783,"nom":"Yéti ? Y es-tu ?","xp":4350,"o":"Collecter 10 Fourrures épaisses de yéti pour Umi Rumplesnicker, à Long-guet."},
@@ -19,7 +126,7 @@ window.PARCOURS = {
         {"id":5244,"nom":"Les ruines de Kel'Theril","xp":575,"a":"Jaron, à côté","o":"Parler à Jaron Stoneshaper au village de Pluie-d’Etoiles"},
         {"id":5245,"nom":"Les Esprits troublés de Kel'Theril","xp":5800,"suite":1,"a":"Aurora, Maleterres de l’Est 46,16","o":"Utiliser la Pique de Jaron pour trouver les quatre Fragments de relique des Bien-nés. Les apporter à Aurora Skycaller dans les Maleterres de l’est."},
         {"id":4861,"nom":"Les Indomptables enragés","xp":3200,"a":"la caisse, arrêt 5","o":"Localiser le camp démoli et les fournitures de Jaron Stoneshaper, au sud du Berceau-de-l’Hiver."}]},
-      {"x":31.3,"y":45.2,"via":[[52.6,35],[48,39.5],[38,41.8]],"lieu":"Sources chaudes","qui":"Donova Snowden","note":"L’eau de feu se ramasse sur les Tombe-hiver. La gelée se prend au chaudron, en Gangrebois : garde-la pour la boucle Noiregueule.","n":3,"quetes":[
+      {"x":31.3,"y":45.2,"via":[[52.6,35],[48,39.5],[38,41.8]],"lieu":"Sources chaudes","qui":"Donova Snowden","note":"L’eau de feu se ramasse sur les Tombe-hiver. La gelée se prend au chaudron, en Gangrebois : garde-la pour ton passage chez Gorn.","n":3,"quetes":[
         {"id":5082,"nom":"La menace des Tombe-hiver","xp":5800,"o":"Donova Snowden du Berceau-de-l’Hiver veut que vous tuiez 8 Guides, 8 Protecteurs et 8 Totémiques de la tribu Tombe-hiver."},
         {"id":4842,"nom":"Sources étranges","xp":5800,"o":"Suivre les instructions de Donova Snowden, puis faire un rapport."},
         {"id":5083,"nom":"L'eau de feu de Tombe-hiver","xp":2900,"suite":1,"o":"Apporter le Flacon d’eau de feu vide à Donova Snowden du Berceau-de-l’Hiver."},
@@ -36,6 +143,40 @@ window.PARCOURS = {
       {"x":62.2,"y":60.2,"lieu":"Chariot de Jaron, Ranshalla","qui":"au sol, puis Ranshalla","note":"Ranshalla se protège pendant son rituel.","n":6,"quetes":[
         {"id":4864,"nom":"Les Indomptables enragés","xp":6400,"a":"Jaron, arrêt 2","o":"Ramasser les Fournitures de Jaron dans la neige, puis trouver l’Indomptable qui a volé l’amulette dont Jaron a parlé."},
         {"id":4901,"nom":"Les gardiens de l'autel","xp":4800,"a":"Erelas, Rut’theran 55,92","o":"Protéger Ranshalla pendant qu’elle s’efforce de réactiver l’Autel d’Elune. Faire un rapport de vos découvertes à Erelas Ambersky, au village de Rut’theran."}]}]},
+    {"id":"ursolan","titre":"Ursolan, en Azshara","niveau":"53-60","carte":"azshara","cadre":[32,7,74,42],"encart":"gangrebois","texte":"Le camp des Grumegueules, au nord d’Azshara, et ses deux suites. À faire avant le niveau 59 : les quêtes de niveau 53 rapportent ensuite un cinquième de moins. Garde le Repaire des Noiregueules pour la fin, un seul passage en termine trois.","arrets":[
+      {"x":42,"y":38.9,"lieu":"Ruines d’Eldarath","qui":"Ekkal","note":"Les satyres sont à l’est, vers 59,22.","n":1,"quetes":[
+        {"id":86746,"nom":"La menace legashi","xp":5250,"o":"Tuez 5 satyres, 5 voleurs et 5 prêtres noirs legashi pour Ekkal, dans les ruines d’Eldarath."},
+        {"id":86752,"nom":"Rapport à Hurlerage","xp":525,"neutre":1,"suite":1,"a":"Hurlerage, arrêt 2","o":"Parlez au portier Hurlerage à Ursolan."}]},
+      {"x":41.7,"y":20,"via":[[41.6,35],[43.6,28]],"lieu":"Ursolan","qui":"Hurlerage, Nok","n":2,"quetes":[
+        {"id":86791,"nom":"Des éclaireurs noiregueules manquent à l’appel","xp":525,"neutre":1,"a":"Korsa, arrêt 5","o":"Trouvez l’unité de reconnaissance noiregueule près des camps legashi à l’est d’Ursolan."},
+        {"id":92066,"nom":"Les ours jumeaux","xp":11300,"t":"donjon","neutre":1,"o":"Trouvez le totem d’Ursoc et le totem d’Ursol dans le repaire des Noiregueules, puis retournez voir le gardien du savoir Nok à Ursolan."}]},
+      {"x":45.3,"y":22.3,"lieu":"Fourze","qui":"à l’est du camp","note":"Blizzard parle du rang Amical, d’autres sources de Neutre. S’il n’a rien pour toi, passe à Korsa, arrêt 5, et reviens à Amical.","n":3,"quetes":[
+        {"id":86799,"nom":"Corruption envahissante","xp":525,"neutre":1,"a":"Claqueronces, à Ursolan","o":"Parlez à l’ancienne Claqueronces de la maladie de Fourze."}]},
+      {"x":41.7,"y":20,"lieu":"Ursolan","qui":"Claqueronces","n":2,"quetes":[
+        {"id":86804,"nom":"Une source improbable","xp":3950,"neutre":1,"a":"le chaudron, arrêt 4","o":"Trouvez un moyen d’obtenir de l’eau-de-feu des Legashi dans le campement Legashi."}]},
+      {"x":57.7,"y":21,"lieu":"Chaudron legashi","qui":"au milieu du campement","n":4,"quetes":[
+        {"id":86925,"nom":"Peine et trouble","xp":5250,"neutre":1,"o":"Obtenez une recette d’eau-de-feu des Legashi sur les satyres du campement Legashi."},
+        {"id":86926,"nom":"Gangrefeu, brûle et chaudron, bouillonne","xp":5250,"neutre":1,"suite":1,"o":"Apportez 5 satyriennes et un gangregranule au chaudron legashi, dans le campement Legashi."},
+        {"id":86927,"nom":"Course à l’eau-de-feu","xp":5250,"neutre":1,"suite":1,"a":"Claqueronces, à Ursolan","o":"Apportez l’eau-de-feu des Legashi à l’ancienne Claqueronces à Ursolan."}]},
+      {"x":63,"y":21.5,"lieu":"Devant le bastion Legashi","qui":"Korsa","n":5,"quetes":[
+        {"id":86777,"nom":"Le maître Trouilleffroi","xp":5250,"neutre":1,"o":"Tuez le maître Trouilleffroi, vers 60,25, et apportez son amulette à Korsa."},
+        {"id":86792,"nom":"Décimer leurs troupes","xp":5450,"neutre":1,"o":"Tuez 6 agitateurs, 4 voleurs d’âmes et 2 canailles legashi pour Korsa, à l’extérieur du bastion Legashi."}]},
+      {"x":66.6,"y":14.6,"lieu":"Dans le bastion","qui":"Graal","note":"C’est une escorte : dégage le chemin de la sortie avant de la lancer.","n":6,"quetes":[
+        {"id":86796,"nom":"Je me tire, Satyre","xp":5450,"neutre":1,"a":"Korsa, arrêt 5","o":"Aidez Graal à s’échapper du bastion Legashi, puis informez Korsa à l’extérieur."}]},
+      {"x":63,"y":21.5,"lieu":"Devant le bastion Legashi","qui":"Korsa","n":5,"quetes":[
+        {"id":86797,"nom":"Retour auprès de Hurlerage","xp":525,"neutre":1,"a":"Hurlerage, à Ursolan","o":"Retournez voir le portier Hurlerage à Ursolan."}]},
+      {"x":41.7,"y":20,"lieu":"Ursolan","qui":"Hurlerage, Claqueronces","n":2,"quetes":[
+        {"id":86798,"nom":"Renforts grumegueules","xp":550,"neutre":1,"a":"Gorn, arrêt 7","o":"Parlez à Gorn le Borgne au repaire des Grumegueules et demandez-lui de fournir des renforts."},
+        {"id":86812,"nom":"Transmuted Tincture","xp":3950,"neutre":1,"o":"Affaiblissez 3 coursiers Sabots-de-mousse ou tempêtueux Tête-tonnerre, puis utilisez la teinture de satyrienne sur eux."},
+        {"id":86813,"nom":"Potential Panacea","xp":2650,"neutre":1,"suite":1,"a":"Claqueronces","o":"Administrez la panacée de Claqueronces à Fourze."}]},
+      {"x":65.2,"y":2.7,"lieu":"Tunnel des Grumegueules","qui":"Gorn le Borgne, Kernda","encart":1,"note":"Saignegueule est au village de Gangrepatte, juste à côté, vers 63,8. Les totems tombent dès maintenant sur les Mort-bois et les Tombe-hiver : garde-les.","n":7,"quetes":[
+        {"id":87346,"nom":"Le chef de clan Saignegueule","xp":5650,"neutre":1,"o":"Tuez le chef de clan Saignegueule et apportez sa masse à Gorn le Borgne au repaire des Grumegueules."},
+        {"id":86814,"nom":"Contre-offensive noiregueule","xp":7050,"t":"élite","neutre":1,"suite":1,"a":"Hurlerage, arrêt 2","o":"Plantez la bannière de guerre des Grumegueules dans le bastion Legashi, en Azshara, vers 66,19. Tuez le prince Halanox et rapportez votre victoire au portier Hurlerage à Ursolan."},
+        {"id":8470,"nom":"Le totem rituel des Mort-bois","xp":5650,"neutre":1,"o":"Apportez le totem rituel mort-bois à Kernda, dans le repaire des Grumegueules."},
+        {"id":8471,"nom":"Le totem rituel des Tombe-hiver","xp":5800,"neutre":1,"o":"Apportez le totem rituel tombe-hiver à Kernda, dans le repaire des Grumegueules."}]},
+      {"x":41.7,"y":20,"lieu":"Ursolan, puis le Repaire","qui":"Hurlerage, Unele","note":"Hurlerage n’a cette quête qu’après Contre-offensive noiregueule. Le collier d’Unele tombe dans le donjon, à partir de Neutre.","n":2,"quetes":[
+        {"id":92065,"nom":"Récupération de l’héritage des Noiregueules","xp":13200,"t":"donjon","neutre":1,"o":"Apportez la tête de Varrox Mornesabot au portier Hurlerage à Ursolan."},
+        {"id":92070,"nom":"Un souvenir perdu","xp":11300,"t":"donjon","neutre":1,"a":"Unele, 43,18","o":"Trouvez le propriétaire du collier de charmes ornés de plumes."}]}]},
     {"id":"sud","titre":"Hyjal, le sud","niveau":"55-56","carte":"hyjal","cadre":[33,52,89,97],"encart":"reflet","texte":"On sort de la gorge au sud-est. Suis la route vers l’ouest et prends d’abord le vol (55,83). Fais ensuite les trois camps. La suite d’ouverture part de Vélician et passe par Reflet-de-Lune : téléporte-toi, puis reviens en vol.","arrets":[
       {"x":75.3,"y":77.4,"lieu":"Rouage au sol","qui":"à ramasser au sol","n":1,"quetes":[
         {"id":94479,"nom":"Ça peut toujours servir","xp":575,"a":"Ketharas, arrêt 2","o":"Arpentez les contreforts Souillés à la recherche d’une personne intéressée par la pièce métallique que vous avez trouvée."}]},
@@ -222,101 +363,15 @@ window.PARCOURS = {
         {"id":93444,"nom":"L’appât et la bête","xp":8300,"t":"élite","r":56,"o":"Tuez un sabre-de-nuit gardien. Avec sa carcasse, appâtez Ghansurok vers l’extrémité nord du pic et abattez-la. Revenez avec le cœur de la chimère."}]},
       {"x":76.9,"y":35.4,"lieu":"Étagère","qui":"au sol, près de l’arbre","n":5,"quetes":[
         {"id":93521,"nom":"Le provocateur des dieux","xp":1700,"r":57,"a":"Tiala, arrêt 1","o":"Rapportez les notes de recherche de Ve’han à Tiala Blanchetête."}]}]},
-    {"id":"noiregueule","titre":"Repaire des Noiregueules","niveau":"55-60","carte":"azshara","encart":"gangrebois","donjon":1,"texte":"Six quêtes se prennent autour de l’entrée, en Azshara. Gorn, chez les Grumegueules, ouvre la plus grosse ; deux autres viennent des capitales, à prendre en passant.","arrets":[
-      {"x":65.2,"y":2.7,"lieu":"Gorn le Borgne","qui":"Gangrebois, tunnel des Grumegueules","encart":1,"note":"Il faut avoir fait ses premières quêtes chez les Grumegueules.","n":1,"quetes":[
-        {"id":87346,"nom":"Le chef de clan Saignegueule","xp":5650,"o":"Tuez le chef de clan Saignegueule et apportez sa masse à Gorn le Borgne au repaire des Grumegueules."},
-        {"id":86814,"nom":"Contre-offensive noiregueule","xp":7050,"t":"élite","suite":1,"a":"Hurlerage, arrêt 5","o":"Plantez la bannière de guerre des Grumegueules dans le bastion Legashi, en Azshara. Tuez le prince Halanox et rapportez votre victoire au portier Hurlerage à Ursolan."}]},
-      {"x":11.8,"y":78.3,"lieu":"Halte de Talrendis","qui":"Commandante Chantevrai","note":"Mathrengyl donne la seconde, à Darnassus. Téléportation, puis bateau : prends-la quand tu passes.","n":2,"quetes":[
+    {"id":"noiregueule","titre":"Repaire des Noiregueules","niveau":"55-60","carte":"azshara","donjon":1,"finie":"2026-12-29","texte":"Les quêtes du donjon qui ne demandent aucun rang. Les trois autres sont dans la boucle d’Ursolan, dès Neutre.","arrets":[
+      {"x":11.8,"y":78.3,"lieu":"Halte de Talrendis","qui":"Commandante Chantevrai","note":"Mathrengyl donne la seconde, à Darnassus. Téléportation, puis bateau : prends-la quand tu passes.","n":1,"quetes":[
         {"id":92345,"nom":"Sous Nordrassil","xp":550,"a":"Mathrengyl, Darnassus 35,8","o":"Parlez à Mathrengyl Pasdelours à l’enclave Cénarienne, à Darnassus."},
-        {"id":92344,"nom":"Remonter jusqu’aux racines","xp":11300,"t":"donjon","suite":1,"o":"Récoltez 10 coiffes racinaires de Nordrassil dans le repaire des Noiregueules pour Mathrengyl Pasdelours à Darnassus."}]},
-      {"x":42.4,"y":42.7,"lieu":"Ogtinc","qui":"Ogtinc","n":3,"quetes":[
+        {"id":92344,"nom":"Remonter jusqu’aux racines","xp":11300,"t":"donjon","suite":1,"o":"Récoltez 10 coiffes racinaires de Nordrassil dans le repaire des Noiregueules pour Mathrengyl Pasdelours à Darnassus."}]},
+      {"x":42.4,"y":42.7,"lieu":"Ogtinc","qui":"Ogtinc","n":2,"quetes":[
         {"id":92069,"nom":"Les griffes qui pourfendent, les défenses qui étripent","xp":12400,"t":"donjon","o":"Apportez les griffes du Grand ours et les défenses de l’Indompté à Ogtinc en Azshara."}]},
-      {"x":42,"y":38.9,"lieu":"Ruines d’Eldarath","qui":"Ekkal","n":4,"quetes":[
-        {"id":97327,"nom":"Bourses noiregueules","xp":13200,"t":"donjon","o":"Entrez dans le repaire des Noiregueules et récupérez 5 bourses noiregueules pour Ekkal, qui se trouve dans les ruines d’Eldarath en Azshara."}]},
-      {"x":42,"y":20,"lieu":"Ursolan","qui":"Hurlerage, Nok","note":"Hurlerage n’a de quête qu’après Contre-offensive noiregueule, donnée par Gorn.","n":5,"quetes":[
-        {"id":92066,"nom":"Les ours jumeaux","xp":11300,"t":"donjon","o":"Trouvez le totem d’Ursoc et le totem d’Ursol dans le repaire des Noiregueules, puis retournez voir le gardien du savoir Nok à Ursolan."},
-        {"id":92065,"nom":"Récupération de l’héritage des Noiregueules","xp":13200,"t":"donjon","o":"Apportez la tête de Varrox Mornesabot au portier Hurlerage à Ursolan."}]},
-      {"x":43.2,"y":18.2,"lieu":"Unele","qui":"collier ramassé dans le donjon","n":6,"quetes":[
-        {"id":92070,"nom":"Un souvenir perdu","xp":11300,"t":"donjon","a":"Unele","o":"Trouvez le propriétaire du collier de charmes ornés de plumes."}]},
+      {"x":42,"y":38.9,"lieu":"Ruines d’Eldarath","qui":"Ekkal","n":3,"quetes":[
+        {"id":97327,"nom":"Bourses noiregueules","xp":13200,"t":"donjon","o":"Entrez dans le repaire des Noiregueules et récupérez 5 bourses noiregueules pour Ekkal, qui se trouve dans les ruines d’Eldarath en Azshara."}]},
       {"lieu":"Dalaran, Alterac 15,74","qui":"Archimage Timear","hors":1,"note":"À prendre avant de quitter les royaumes de l’Est.","quetes":[
-        {"id":97173,"nom":"Magie noiregueule","xp":12800,"t":"donjon","o":"Récupérez un totem rituel noiregueule au repaire des Noiregueules."}]}]},
-    {"id":"hachetripes","titre":"Hache-Tripes, ouest et nord","niveau":"56","carte":"feralas","encart":"reflet","donjon":1,"texte":"Dehors, une seule quête pour ces ailes : Légendes elfiques, à Pennelune. Les autres se prennent dedans et demandent le niveau 56. Fais l’ouest avant le nord : le gantelet des Gordok s’y trouve.","arrets":[
-      {"x":51.7,"y":45,"lieu":"Rabine Saturna","qui":"Havrenuit, Reflet-de-Lune","encart":1,"note":"Aile est : le fragment est sur Alzzin.","n":1,"quetes":[
-        {"id":5527,"nom":"Un reliquaire de pureté","xp":6600,"r":56,"a":"le reliquaire est en Silithus 63,55","o":"Rendez-vous en Silithus et cherchez un Reliquaire de pureté dans les ruines du village de Sudevent. Si vous parvenez à le trouver, ramenez-le à Rabine Saturna à Havrenuit, Reflet-de-Lune."},
-        {"id":5526,"nom":"Fragment de la Gangrevigne","xp":22200,"t":"donjon","r":56,"suite":1,"o":"Trouvez la Gangrevigne à Hache-tripes et prenez-en un fragment. Il est probable que vous ne pourrez vous en emparer qu’après la mort d’Alzzin le Modeleur."}]},
-      {"x":31.2,"y":44.2,"lieu":"Pennelune (Feathermoon)","qui":"Erudite Runethorn","note":"Aile ouest : le squelette est dans l’Athenaeum.","n":2,"quetes":[
-        {"id":7482,"nom":"Légendes elfiques","xp":19700,"t":"donjon","o":"Fouillez Hache-tripes à la recherche de Telmius Cherche-Rêve. Lorsque vous aurez des informations, donnez-les à l’Erudite Runethorn, à Feathermoon."}]},
-      {"x":60,"y":42.5,"via":[[40,43.4],[48,45.4],[55,51.6],[59,48]],"lieu":"Aile ouest","qui":"dedans, une ancienne de Shen’dralar","donjon":1,"note":"Cinq pylônes, Immol’thar, puis le prince Tortheldrin.","n":3,"quetes":[
-        {"id":7461,"nom":"Folie intérieure","xp":23650,"t":"donjon","r":56,"o":"Vous devez détruire les gardiens qui protègent les 5 Pylônes qui alimentent la Prison d’Immol’thar. Une fois que les Pylônes seront coupés, le champ de force qui entoure Immol’thar se dissipera."},
-        {"id":7877,"nom":"Le trésor des Shen'dralar","xp":1550,"t":"donjon","r":56,"suite":1,"o":"Ouvrir le trésor caché de la bibliothèque, l’Athenaeum : trois récompenses au choix."}]},
-      {"x":63.4,"y":39.6,"lieu":"Aile nord","qui":"dedans, Knot et le capitaine Kromcrush","donjon":1,"note":"La tenue d’abord : 4 rouleaux d’étoffe runique, 8 cuirs robustes, 2 fils runiques. Une fois libéré, Knot s’en va.","n":4,"quetes":[
-        {"id":5518,"nom":"La tenue d'ogre gordok","xp":17650,"t":"donjon","r":56,"o":"Apportez 4 Rouleaux d’étoffe runique, 8 Cuirs robustes, 2 Fils runiques et du Tanin ogre à Knot Thimblejack. Il est actuellement enchaîné dans l’aile Gordok de Hache-tripes."},
-        {"id":5525,"nom":"Libérez Knot !","xp":17650,"t":"donjon","r":56,"o":"C’est la Clé des menottes gordok – en tous cas, c’est comme ça que l’appellent ces patapoufs. Je ne sais pas qui l’a. Ils le peuvent tous, j’imagine."},
-        {"id":7703,"nom":"Affaires inachevées chez les Gordok","xp":null,"t":"donjon","r":56,"o":"Trouvez le Gantelet de Puissance Gordok et rendez-le au capitaine Kromcrush à Hache-tripes."}]}]},
-    {"id":"pic","titre":"Pic Rochenoire, bas et haut","niveau":"55-57","carte":"steppes","donjon":1,"texte":"Deux camps à visiter, puis la montagne. Le bas demande 55, le haut 57. Il faut un joueur avec le Sceau de l’ascension pour ouvrir le haut.","arrets":[
-      {"x":85.2,"y":69,"lieu":"Veille de Morgan, le vol","qui":"Helendis, Maxwell, Mayara","note":"Mission de Maxwell s’ouvre avec Message à Maxwell. Mayara demande 57.","n":1,"quetes":[
-        {"id":4701,"nom":"Abattez-la","xp":12500,"t":"donjon","o":"Allez au pic Rochenoire et anéantir la menace worg à sa source. Tandis que vous quittiez Helendis, il a crié un nom : Halycon. C’est ce que disent les orcs en parlant des worgs."},
-        {"id":5081,"nom":"Mission de Maxwell","xp":16200,"t":"donjon","o":"Se rendre au pic Rochenoire et tuer le maître de guerre Voone, le généralissime Omokk, et le seigneur Wyrmthalak. Retourner auprès du maréchal Maxwell quand la tâche a été accomplie."},
-        {"id":5102,"nom":"La reddition du général Drakkisath","xp":26600,"t":"donjon","suite":1,"o":"Rendez-vous au pic Rochenoire et tuez le général Drakkisath, puis retournez voir le maréchal Maxwell."},
-        {"id":4764,"nom":"Le fermoir de Doomrigger","xp":4400,"t":"donjon","r":57,"o":"Apporter le Fermoir de Doomrigger à Mayara Brightwing, dans les Steppes ardentes."},
-        {"id":4765,"nom":"La livraison à Ridgewell","xp":6600,"r":57,"suite":1,"a":"comte Ridgewell, Hurlevent 77,48","o":"Apporter la Caisse de Ridgewell à Remington Ridgewell, à Hurlevent."}]},
-      {"x":65.2,"y":23,"via":[[80,65],[73,52],[65,46],[62.6,38],[63,30]],"lieu":"Corniche des flammes","qui":"Kibler, John le Loqueteux, Tinkee","note":"Le lait matriarcal : fais-toi empoisonner par Matriarche Couveuse et rentre sans dissiper le poison. Tinkee s’ouvre avec sa suite, commencée à Long-guet.","n":2,"quetes":[
-        {"id":4729,"nom":"Les animaux exotiques de Kibler","xp":12500,"t":"donjon","o":"Aller au pic Rochenoire et trouver de Jeunes worgs Bloodaxe. Utiliser la cage pour transporter ces petites bêtes féroces. Rapporter un Jeune worg en cage à Kibler."},
-        {"id":4862,"nom":"Mauvais","xp":12500,"t":"donjon","o":"Aller au pic Rochenoire et ramasser 15 Oeuf d’araignée du pic pour Kibler. Ces oeufs peuvent être trouvés à proximité des araignées."},
-        {"id":4866,"nom":"Le lait matriarcal","xp":18900,"t":"donjon","o":"Vous trouverez la Matriarche Couveuse au coeur du pic Rochenoire. Attaquez-la et poussez-la à vous empoisonner. Vous devrez sans doute la tuer."},
-        {"id":4734,"nom":"Un œuf congelé","xp":8300,"t":"donjon","r":57,"o":"Utiliser le Prototype d’Oeufilloscope sur un oeuf dans la Colonie."},
-        {"id":4735,"nom":"La collecte d'œufs","xp":null,"t":"donjon","r":57,"suite":1,"o":"Apporter 8 Oeufs de dragon collectés et le Module collectronique à Tinkee Steamboil à la Corniche des flammes dans les Steppes Ardentes."}]},
-      {"x":29.5,"y":33,"via":[[63.4,30],[62,40],[59,48.6],[45,49.8],[31,51],[29.6,43]],"lieu":"Bas du Pic","qui":"dedans, Bijou, Warosh, Vaelan","donjon":1,"note":"Les ordres tombent sur le seigneur Wyrmthalak, pas à chaque fois.","n":3,"quetes":[
-        {"id":5001,"nom":"Les effets de Bijou","xp":12875,"t":"donjon","o":"Retrouver les Affaires de Bijou et les lui rapporter. Bonne chance !"},
-        {"id":5002,"nom":"Message à Maxwell","xp":6400,"t":"donjon","suite":1,"a":"Maxwell","o":"Se rendre dans les Steppes ardentes et confier les Renseignements de Bijou au maréchal Maxwell."},
-        {"id":4867,"nom":"Urok Hurleruine","xp":18900,"t":"donjon","o":"Lire le Parchemin de Warosh. Apporter le Mojo de Warosh à Warosh."},
-        {"id":4742,"nom":"Le sceau de l'ascension","xp":16200,"t":"donjon","r":57,"o":"Trouver les trois gemmes de commandement : la Gemme de Smolderthorn, la Gemme de Pierre-du-pic et la Gemme de Bloodaxe. Rapportez-les, ainsi que le Sceau d’ascension non décoré, à Vaelan."},
-        {"id":4743,"nom":"Le sceau de l'ascension","xp":9950,"t":"donjon","r":57,"suite":1,"o":"Allez à la tourbière du Ver dans le marécage d’Âprefange. Trouvez l’ancien drake, Brandeguerre, et frappez-le sans merci jusqu’à ce que sa volonté soit brisée."},
-        {"id":5089,"nom":"Ordres du général Drakkisath","xp":12850,"t":"donjon","a":"Maxwell","o":"Remettre les Ordres du général Drakkisath au maréchal Maxwell dans les Steppes ardentes."}]},
-      {"x":34.5,"y":27.5,"lieu":"Haut du Pic","qui":"dedans, Awbee et Finkle","donjon":1,"note":"Finkle apparaît quand on dépèce la Bête.","n":4,"quetes":[
-        {"id":5160,"nom":"Le Protectorat de la matrone","xp":17650,"t":"donjon","r":57,"a":"Haleh, Berceau-de-l’Hiver 55,51","o":"Aller jusqu’au Berceau-de-l’Hiver et trouver Haleh. Lui donner l’Ecaille d’Awbee."},
-        {"id":5047,"nom":"Pépin Preste-Jugeote, à votre service !","xp":17650,"t":"donjon","r":57,"a":"Malyfous, Long-guet","o":"Parler à Malyfous Darkhammer à Long-guet."}]}]},
-    {"id":"scholomance","titre":"Scholomance et les Maleterres de l’Ouest","niveau":"55","carte":"maleouest","donjon":1,"texte":"Barov au camp, Eva Sarkhoff à la porte du donjon : Krastinov et le sac d’abord, ressors les rendre, puis Kirtonos. Tout tient en un passage.","arrets":[
-      {"x":43.4,"y":83.8,"lieu":"Camp du Noroît, le vol","qui":"Weldon Barov","n":1,"quetes":[
-        {"id":5343,"nom":"Fortune de la famille Barov","xp":15700,"t":"donjon","o":"S’aventurer jusqu’à la Scholomance et récupérer la fortune de la famille Barov."},
-        {"id":5344,"nom":"Le dernier Barov","xp":8300,"t":"jcj","suite":1,"o":"Voyager jusqu’à la Barricade - territoire de la Horde - et assassiner Alexi Barov. Prendre sa tête et revenir auprès de Weldon Barov."}]},
-      {"x":70.2,"y":73.8,"lieu":"Caer Darrow","qui":"Eva Sarkhoff, devant Scholomance","note":"Brûle aussi les deux dépouilles des Sarkhoff, dans la salle de Krastinov.","n":2,"quetes":[
-        {"id":5382,"nom":"Docteur Theolen Krastinov, le boucher","xp":15700,"t":"donjon","o":"Trouver le docteur Theolen Krastinov à l’intérieur de la Scholomance. Le tuer, puis brûler le Cadavre d’Eva Sarkhoff et le Cadavre de Lucien Sarkhoff."},
-        {"id":5515,"nom":"Sac des horreurs de Krastinov","xp":15700,"t":"donjon","suite":1,"o":"Trouver Jandice Barov dans Scholomance et la tuer. Sur son cadavre, récupérer le Sac des horreurs de Krastinov. Rapporter le sac à Eva Sarkhoff."},
-        {"id":5384,"nom":"Kirtonos le héraut","xp":19700,"t":"donjon","suite":1,"o":"Revenir à Scholomance avec le Sang des innocents. Trouver le porche et placer le Sang des innocents dans le brasero. Kirtonos viendra dévorer votre âme."}]},
-      {"x":51.9,"y":28.2,"via":[[66,58],[60,55.4],[50.4,56],[49.6,46],[53,37]],"lieu":"Kirsta Deepshadow","qui":"Kirsta","note":"En solo, sauf la dernière.","n":3,"quetes":[
-        {"id":6004,"nom":"Un travail inachevé","xp":5800,"o":"Tuer deux Médecins écarlates, deux Chasseurs écarlates, deux Magi écarlates et deux Chevaliers écarlates avant de revenir vers Krista Deepshadow dans les Maleterres de l’ouest."},
-        {"id":6023,"nom":"Un travail inachevé","xp":6000,"suite":1,"o":"Tuer le veneur Radley et le cavalier Durgen, avant de retourner voir Kirsta Deepshadow, dans les Maleterres de l’ouest."},
-        {"id":6025,"nom":"Un travail inachevé","xp":6200,"t":"élite","suite":1,"o":"Aller dans Âtreval, et trouver un poste d’observation élevé d’où voir la ville et jauger les forces de la Croisade écarlate, puis retourner voir Kirsta Deepshadow, dans les Maleterres de l’ouest."}]},
-      {"x":50.8,"y":77.8,"via":[[54,35],[50.4,41],[50.6,57],[52,69]],"lieu":"Myranda","qui":"Myranda","note":"Fin de la suite de Tirion, commencée dans les Maleterres de l’Est.","n":4,"quetes":[
-        {"id":5862,"nom":"Le subterfuge écarlate","xp":6600,"t":"élite","a":"Taelan, Âtreval 42,15","o":"Retrouver Taelan Fordring à Âtreval, sous un déguisement écarlate."},
-        {"id":5944,"nom":"En rêves","xp":9950,"t":"élite","suite":1,"a":"Tirion","o":"Escorter Taelan Fordring hors d’Âtreval."}]}]},
-    {"id":"stratholme","titre":"Stratholme et les Maleterres de l’Est","niveau":"55","carte":"maleest","donjon":1,"texte":"La chapelle réunit cinq donneurs, dont un pour Scholomance. Egan, sur la route de Stratholme, donne l’objet qui libère les fantômes.","arrets":[
-      {"x":71.6,"y":49.4,"lieu":"Chapelle de l’Espoir de Lumière, le vol","qui":"Betina, Leonid, Zverenhoff, Smokey","note":"Portée contaminée se fait à Scholomance, les autres à Stratholme.","n":1,"quetes":[
-        {"id":5529,"nom":"Portée contaminée","xp":14750,"t":"donjon","o":"Tuer 20 Jeunes pestiférés, puis retourner auprès de Betina Bigglezink à la Chapelle de l’Espoir de Lumière."},
-        {"id":5212,"nom":"La chair ne ment pas","xp":14500,"t":"donjon","o":"Récupérer 20 Echantillons de chair pestiférée à Stratholme puis les rapporter à Betina Bigglezink. Vous pensez que toutes les créatures de Stratholme possèdent de tels échantillons de chair."},
-        {"id":5213,"nom":"L'agent actif","xp":6600,"t":"donjon","suite":1,"o":"Se rendre jusqu’à Stratholme et fouiller les ziggourats. Trouver et ramener de nouvelles informations sur le Fléau à Betina Bigglezink."},
-        {"id":5243,"nom":"Les demeures du Sacré","xp":14500,"t":"donjon","o":"Se rendre à Stratholme, au nord. Fouiller les caisses de fournitures qui encombrent la cité et récupérer 5 Eaux sacrées de Stratholme."},
-        {"id":5251,"nom":"L'archiviste","xp":17450,"t":"donjon","o":"Voyager jusqu’à Stratholme et trouver l’Archiviste Galford de la Croisade écarlate. L’abattre et brûler les Archives écarlates."},
-        {"id":5262,"nom":"La vérité vient du ciel","xp":17450,"t":"donjon","suite":1,"o":"Apporter la Tête de Balnazzar au duc Nicholas Zverenhoff dans les Maleterres de l’est."},
-        {"id":5263,"nom":"Au-dessus et au-delà","xp":null,"t":"donjon","suite":1,"o":"S’aventurer dans Stratholme et tuer le baron Rivendare. Prendre sa tête et retourner auprès du duc Nicholas Zverenhoff."},
-        {"id":5214,"nom":"Le grand Ezra Grimm","xp":17450,"t":"donjon","o":"Trouver le magasin de tabac d’Ezra Grimm à Stratholme et récupérer une boîte de Tabac d’Ezra. Retourner auprès de Smokey LaRue quand ce sera fait."}]},
-      {"x":69.9,"y":53.7,"lieu":"Conservateur Alen","qui":"Alen","n":2,"quetes":[
-        {"id":5281,"nom":"Âmes tourmentées","xp":6600,"t":"donjon","a":"Egan, arrêt 3","o":"Trouver Egan. Vous savez seulement qu’on l’a vu pour la dernière fois aux alentours de Stratholme."}]},
-      {"x":11.4,"y":26.6,"via":[[64,51],[56,50],[55,40],[50,27],[40,23],[27,20.4]],"lieu":"Egan","qui":"Egan","n":3,"quetes":[
-        {"id":5282,"nom":"Âmes tourmentées","xp":17450,"t":"donjon","o":"Se servir du Libérateur d’Egan sur les citoyens fantomatiques et spectraux de Stratholme."}]},
-      {"x":27,"y":12.5,"via":[[26,20.6]],"lieu":"Stratholme","qui":"dedans, Aurius","donjon":1,"note":"Côté mort-vivant. Il attend le Médaillon de foi, dans le coffre de Malor, puis se bat avec toi contre le baron.","n":4,"quetes":[
-        {"id":5125,"nom":"L'estimation d'Aurius","xp":21900,"t":"donjon","o":"Rapporter à Aurius le Médaillon de foi, pris dans le coffre de Malor."}]},
-      {"x":5.1,"y":35.6,"via":[[24,21],[10,28]],"lieu":"Tirion Fordring","qui":"Tirion","note":"En solo : bon endroit pour dépenser le repos en attendant un groupe.","n":5,"quetes":[
-        {"id":5542,"nom":"Chiens-démons","xp":5800,"o":"Tuer 20 Chiens pestiférés chétifs, 5 Chiens pestiférés et 5 Chiens pestiférés frénétiques. Retourner voir Tirion Fordring, quand la mission sera terminée."},
-        {"id":5543,"nom":"Ciel couleur de sang","xp":5800,"o":"Tuer 30 Chauves-souris pestiférées, puis retourner voir Tirion Fordring."},
-        {"id":5544,"nom":"Larve putride","xp":5800,"o":"Chercher les Larves putrides et les Dévoreurs de la région. Les tuer et récupérer leur viande. Retourner voir Tirion Fordring quand 15 pièces de Chair de Ver putride auront été récupérées."},
-        {"id":5742,"nom":"Rédemption","xp":575,"suite":1,"o":"Écouter ce que Tirion Fordring a à dire."},
-        {"id":5781,"nom":"Aux mémoires perdues","xp":6000,"suite":1,"o":"Aller au caveau de Zaeldarr - situé dans la section la plus au sud des Maleterres de l’est - et récupérer le Marteau de Taelan. Retourner auprès de Tirion Fordring après avoir accompli la mission."},
-        {"id":5845,"nom":"De l'honneur perdu","xp":6200,"suite":1,"o":"Se rendre à Valnord, dans la région nord-est des Maleterres de l’est, et récupérer le Symbole de l’honneur perdu. Revenir auprès de Tirion Fordring quand la tâche est accomplie."},
-        {"id":5846,"nom":"L'amour et la famille","xp":6200,"suite":1,"a":"Renfray, arrêt 6","o":"Voyager jusqu’à l’île de Caer Darrow, dans la région centre-sud des Maleterres, et chercher un indice de l’emplacement du tableau."},
-        {"id":5861,"nom":"Trouver Myranda","xp":4950,"a":"Myranda, Maleterres de l’Ouest","o":"Se rendre au tombeau d’Uther, au sud des Maleterres. Montrer à Myranda la Mégère le Don de Tirion."}]},
-      {"x":65.7,"y":75.3,"via":[[7,53],[13,63.6],[32,68],[44,63.4],[52,57.4],[60,65]],"lieu":"Renfray","qui":"Artiste Renfray","n":6,"quetes":[
-        {"id":5848,"nom":"De l'amour et de la famille","xp":13850,"t":"donjon","a":"Tirion","o":"À Stratholme, dans le Bastion écarlate : trouver le tableau caché derrière une autre peinture."}]}]}
+        {"id":97173,"nom":"Magie noiregueule","xp":12800,"t":"donjon","o":"Récupérez un totem rituel noiregueule au repaire des Noiregueules."}]}]}
   ],
 };
