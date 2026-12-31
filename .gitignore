@@ -10,6 +10,7 @@ data/sac.json
 data/creneaux.json
 data/tournois.json
 data/specialites.json
+data/reputations.json
 data/classements.json
 data/*-in-memoria.json
 data/*.tmp

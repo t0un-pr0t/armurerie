@@ -105,8 +105,8 @@ function sourceHtml(source, quete) {
 // Insigne officiel d'un rang JcJ (icônes achievement_pvp_a_01 à _14 pour l'Alliance, _h_ pour la Horde)
 const insigne = (horde, r) => `https://render.worldofwarcraft.com/eu/icons/56/achievement_pvp_${horde ? 'h' : 'a'}_${String(r).padStart(2, '0')}.jpg`;
 const pct = (v, n) => (n ? Math.round((100 * v) / n) : 0);
-// Face montrée de chaque carte : '' (équipement), 'jcj' ou 'quetes', retenue dans ce navigateur (relue d'abord ici,
-// au cas où le stockage manque). '1', valeur d'avant le verso Quêtes, vaut 'jcj'.
+// Face montrée de chaque carte : '' (équipement), 'jcj' ou 'quetes' (les réputations au niveau 60), retenue dans ce
+// navigateur (relue d'abord ici, au cas où le stockage manque). '1', valeur d'avant le verso Quêtes, vaut 'jcj'.
 const JCJ = 'armurerie:jcj:';
 const retournees = new Map();
 const faceDe = (cle) => {
@@ -117,7 +117,7 @@ const retourner = (cle, face) => {
   retournees.set(cle, face);
   try { if (face) localStorage.setItem(JCJ + cle, face); else localStorage.removeItem(JCJ + cle); } catch { /* stockage indisponible */ }
 };
-// Blocs dépliés du verso Quêtes (donjon, suite de quêtes) : clé de la carte + bloc → ouvert ou non, gardé au redessin
+// Blocs dépliés des versos Quêtes et Réputations (donjon, suite de quêtes, faction) : clé de la carte + bloc → ouvert ou non, gardé au redessin
 const deplies = new Map();
 // Bulle du « ! » ouverte, une à la fois : { cle, slot }, gardée quand les cartes sont redessinées
 let ouverte = null;
@@ -231,7 +231,7 @@ function card(c) {
     ? `<a class="btn simuler" href="/simulateur/?perso=${encodeURIComponent(c.key)}&instance=${encodeURIComponent(INSTANCE)}" title="Duels contre chaque spécialisation et contre les joueurs de votre niveau">Simuler</a>` : '';
   // Onglets de la carte, sur chaque face, sous l'en-tête
   const face = faceDe(c.key);
-  const onglets = `<div class="onglets-carte" role="group" aria-label="Partie de la fiche">${[['', 'Équipement'], ['jcj', 'JcJ'], ['quetes', 'Quêtes']]
+  const onglets = `<div class="onglets-carte" role="group" aria-label="Partie de la fiche">${[['', 'Équipement'], ['jcj', 'JcJ'], ['quetes', p.level >= 60 ? 'Réputations' : 'Quêtes']]
     .map(([f, nom]) => `<button type="button" data-act="face" data-key="${esc(c.key)}" data-face="${f}" aria-pressed="${face === f}">${nom}</button>`).join('')}</div>`;
 
   // Talents : une seule pastille, les trois arbres dans l'ordre du jeu (« 2/11/26 »), chacun avec son icône ; l'arbre
@@ -438,7 +438,7 @@ function card(c) {
   if (!face) return article('', recto);
   // Carte retournée : le verso se pose sur le recto, gardé dessous, invisible et inerte, qui donne sa taille à la
   // carte. Changer d'onglet ne change donc rien à la grille ; le détail du verso défile dans la carte.
-  const dos = (face === 'quetes' ? versoQuetes : verso)(c, { horde, onglets, pied: `${stale}${foot(sim)}` });
+  const dos = (face !== 'quetes' ? verso : p.level >= 60 ? versoReputations : versoQuetes)(c, { horde, onglets, pied: `${stale}${foot(sim)}` });
   return article(face === 'quetes' ? ' verso verso-quetes' : ' verso', `${dos}
     <div class="face cachee" inert>${recto}</div>`);
 }
@@ -631,10 +631,19 @@ const ouCommence = (x) => {
   return [qui, lieu].filter(Boolean).join(qui && lieu ? ', ' : '');
 };
 const niveauQuete = (x) => (x.niv ? `<small class="niv">${x.niv}</small>` : '');
+const plie = (cle, defaut) => (deplies.has(cle) ? deplies.get(cle) : defaut);
+const enTeteQuetes = ({ profile: p, armoryUrl }, titre, horde) => `<div class="top">
+      <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
+      <div class="who">
+        <h2><a href="${esc(armoryUrl)}" target="_blank" rel="noopener">${esc(p.name)} ${esc(p.surname)}</a></h2>
+        <div class="grade-jcj titre-quetes">${titre}</div>
+        <div class="sub"><span>${p.level >= 60 ? 'Niveau maximal' : `Niveau ${esc(p.level || 1)}`}</span> · <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
+      </div>
+      <div class="coin"><div class="lvl">${esc(p.level || 1)}<small>niveau</small></div></div>
+    </div>`;
 function versoQuetes(c, { horde, onglets, pied }) {
   const p = c.profile, n = p.level || 1;
   const { zones, donjons } = Quetes.pour(n, { horde, classe: p.classSlug });
-  const plie = (cle, defaut) => (deplies.has(cle) ? deplies.get(cle) : defaut);
   const nouveau = '<span class="nouveau" title="Absent de Classic, ajouté par Forever">Nouveau</span>';
 
   const listeZones = zones.map((z) => `<li${z.nouveau ? ' class="neuve"' : ''}>
@@ -662,29 +671,83 @@ function versoQuetes(c, { horde, onglets, pied }) {
     </details>`;
   }).join('');
 
-  const fin = n >= 60;
   return `<div class="face dos">
-    <div class="top">
-      <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
-      <div class="who">
-        <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${esc(p.name)} ${esc(p.surname)}</a></h2>
-        <div class="grade-jcj titre-quetes">Quêtes</div>
-        <div class="sub"><span>${fin ? 'Niveau maximal' : `Niveau ${esc(n)}`}</span> · <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
-      </div>
-      <div class="coin"><div class="lvl">${esc(n)}<small>niveau</small></div></div>
-    </div>
+    ${enTeteQuetes(c, 'Quêtes', horde)}
     ${onglets}
     <div class="body">
-      ${fin ? '<p class="note">Plus d\'expérience à gagner : restent les donjons de fin et leurs quêtes, qui ouvrent les clés et l\'équipement.</p>' : `<div>
+      <div>
         <div class="label">Où gagner de l'expérience</div>
         <ul class="zones-xp">${listeZones || '<li>Aucune zone connue à ce niveau.</li>'}</ul>
-      </div>`}
+      </div>
       ${listeDonjons ? `<div>
         <div class="label">Donjons de votre niveau et leurs quêtes</div>
         ${listeDonjons}
       </div>` : ''}
       <p class="note">Niveaux des zones et quêtes d'après Wowhead (Classic et Forever) ; donneurs, coordonnées et suites de quêtes des
         donjons d'origine d'après la base de pfQuest. Coordonnées arrondies, sur la carte de la zone.</p>
+    </div>
+    ${pied}</div>`;
+}
+
+// Texte des données : milliers et ponctuation double ne passent pas seuls à la ligne
+const insecables = (s) => esc(s).replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u202f').replace(/ (?=[:;?!%»])/g, '\u00a0').replace(/« /g, '«\u00a0');
+// Verso Réputations, à la place des Quêtes au niveau 60 : les factions à monter, dans l'ordre le plus utile aux métiers du
+// personnage (Reputations.pour), avec, pour chacune, ce qui la fait passer avant la suivante, ce qu'elle vend rang par rang et
+// comment la gagner. Blizzard ne publie pas ces réputations : le rang atteint se note à la main. Même face que le verso Quêtes.
+function versoReputations(c, { horde, onglets, pied }) {
+  const p = c.profile, spes = groupesDeSpes(c, c.ameliorations?.specs, (s) => s.role);
+  const r = Reputations.pour({ horde, classe: p.classSlug, role: spes.groupe?.resultat, metiers: p.professions, specialites: c.specialites, rangs: c.rangsNotes });
+  const points = (n, f) => `${nombre(n)} points${f.note ? ' au plus' : ''}`;
+
+  // Ce que vend un rang : ce qui sert à ce personnage, puis ce qui se vend, replié à partir de quatre
+  const objet = (g) => {
+    const metier = g.metier && Metiers.nom(g.metier);
+    const etat = [g.spe && `<b>spécialisation ${esc(Metiers.specialite(g.metier, g.spe))}</b>`, g.sert === false && 'à vendre', g.prix && esc(g.prix), g.manque && `encore ${g.manque} points de ${esc(metier)}`].filter(Boolean).join(' · ');
+    return `<li><a class="${esc(g.qualite)}" ${Wowhead.lien(g)}><img src="https://render.worldofwarcraft.com/eu/icons/56/${esc(g.icone)}.jpg" alt="" loading="lazy"
+      onerror="this.style.visibility='hidden'"><span>${esc(g.nom)}</span></a><small>${insecables(g.effet)}</small>${etat ? `<small class="etat">${etat}</small>` : ''}</li>`;
+  };
+  const palier = (f, x) => {
+    const autres = x.gains.filter((g) => g.sert === false && !g.reservee), siens = autres.length > 3 ? x.gains.filter((g) => !autres.includes(g)) : x.gains;
+    const cle = `${c.key}|r|${f.id}|${x.rang}`;
+    return `<div class="palier"><div class="label">${x.nom} · ${x.atteint ? '<b class="ok">atteint</b>' : points(x.points, f)}</div>
+      ${siens.length ? `<ul class="conseils">${siens.map(objet).join('')}</ul>` : ''}
+      ${siens.length < x.gains.length ? `<details data-pli="${esc(cle)}"${plie(cle, false) ? ' open' : ''}><summary>${autres.length} ${siens.length ? 'autres ' : ''}recettes, à vendre</summary>
+        <ul class="conseils">${autres.map(objet).join('')}</ul></details>` : ''}</div>`;
+  };
+  const rang = (f) => `<span class="chip spe-metier${f.note ? '' : ' vide'}" title="Saisi à la main">Rang atteint : ${f.note ? Reputations.RANGS[f.note][0] : 'non noté'} ▾
+      <select data-key="${esc(c.key)}" data-faction="${esc(f.id)}" aria-label="${esc(`Rang atteint : ${f.nom} (saisi à la main)`)}">
+      <option value="">Non noté</option>${Object.entries(Reputations.RANGS).map(([id, [nom]]) => `<option value="${id}"${id === f.note ? ' selected' : ''}>${nom}</option>`).join('')}</select></span>`;
+  const bloc = (f, numero) => {
+    const cle = `${c.key}|r|${f.id}`, loin = f.paliers.filter((x) => x.facultatif);
+    const combien = [f.recettes ? `${f.recettes} recette${f.recettes > 1 ? 's' : ''}` : '', f.fait ? '' : points(f.points, f)].filter(Boolean).join(' · ');
+    return `<details class="donjon reputation" data-pli="${esc(cle)}"${plie(cle, false) ? ' open' : ''}>
+      <summary><b>${numero ? `${numero}. ` : ''}${esc(f.nom)}</b> <small class="combien">${f.fait ? `<b class="ok">✓</b> ${f.vise.nom} atteint` : `jusqu'à ${f.vise.nom}`}${combien ? ` · ${combien}` : ''}</small>
+        ${f.plutotQue ? `<span class="plutot"><b>Avant ${esc(f.plutotQue.nom)}</b>${insecables(` : ${f.plutotQue.avantages.join(' ; ')}`)}.</span>` : ''}</summary>
+      ${f.raisons.map((x) => `<p>${x.metier && f.raisons.length > 1 ? `<b>${esc(Metiers.nom(x.metier))} :</b> ` : ''}${insecables(x.texte)}</p>`).join('')}
+      ${f.aMonter.map((x) => `<p>Encore ${x.manque} points de ${esc(Metiers.nom(x.metier))} avant la première recette.</p>`).join('')}
+      <div class="chips">${rang(f)}</div>
+      ${f.paliers.filter((x) => !x.facultatif).map((x) => palier(f, x)).join('')}
+      ${loin.length ? `<details data-pli="${esc(`${cle}|loin`)}"${plie(`${cle}|loin`, false) ? ' open' : ''}><summary>Plus tard, au-delà de ${f.vise.nom}</summary>${loin.map((x) => palier(f, x)).join('')}</details>` : ''}
+      <p class="camp"><b>Comment :</b> ${insecables(f.comment)}</p>
+      <p class="camp"><b>Où acheter :</b> ${insecables(f.vendeur)}</p>
+    </details>`;
+  };
+  const partie = (titre, contenu) => (contenu ? `<div><div class="label">${titre}</div>${contenu}</div>` : '');
+
+  return `<div class="face dos">
+    ${enTeteQuetes(c, 'Réputations', horde)}
+    ${onglets}
+    <div class="body">
+      ${pilulesSpes(c, spes, { id: `spes-rep-${c.key}`.replace(/[^\w-]/g, '-'), label: 'Réputations pour', titre: () => 'Réputations' })}
+      ${r.metiers.length ? `<div class="chips">${r.metiers.map((x) => `<span class="chip">${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}${esc(Metiers.nom(x.name))} ${x.skill ?? 0}</span>${
+        x.name === 'Engineering' ? '' : choixSpecialite(c, x)}`).join('')}</div>` : '<p class="note">Aucun métier de fabrication : pas de recette à chercher, seulement de quoi s\'équiper.</p>'}
+      ${r.aNoter.map((x) => `<p class="note">${insecables(x)}</p>`).join('')}
+      ${partie('À monter, dans cet ordre', r.ordre.map((f, i) => bloc(f, i + 1)).join(''))}
+      ${partie('En raid', r.raid.map((f) => bloc(f)).join(''))}
+      ${partie('Rang utile atteint', r.faites.map((f) => bloc(f)).join(''))}
+      ${partie('À laisser de côté', r.ecartees.length ? `<ul class="zones-xp">${r.ecartees.map((x) => `<li><b>${esc(x.nom)}</b><div class="camp">${insecables(x.raison)}.</div></li>`).join('')}</ul>` : '')}
+      <p class="note">L'armurerie de Blizzard ne publie pas ces réputations : notez le rang atteint dans chaque bloc, l'ordre et les points s'y adaptent. Recettes
+        d'après les tables du jeu et Wowhead, points d'après les guides de ConquestCapped et RankedBoost, au 31 décembre 2026.</p>
     </div>
     ${pied}</div>`;
 }
@@ -700,10 +763,16 @@ function renderInstances() {
     : `<a class="instance" href="/${esc(n)}">${esc(n)}</a>`).join('');
   document.title = `Armurerie Forever · ${INSTANCE}`;
 }
-// Bouton qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé, « ! », onglet de la carte ou
-// pastille VH. Jamais dans le recto caché sous un verso (inerte), qui porte les mêmes boutons.
+// Ce qui a le focus clavier, retrouvé dans les cartes redessinées : pastille de spé, « ! », onglet de la carte, pastille VH,
+// titre d'un bloc dépliable ou menu d'une pastille. Jamais dans le recto caché sous un verso (inerte), qui a les mêmes.
 const VISIBLE = ':not([inert] *)';
 const focusDe = (el) => {
+  const pli = el?.matches?.('summary') && el.parentElement.dataset.pli;
+  if (pli) return `details[data-pli="${CSS.escape(pli)}"] > summary${VISIBLE}`;
+  if (el?.matches?.('.spe-metier select')) {
+    const quoi = el.dataset.faction ? 'faction' : 'metier';
+    return `.spe-metier select[data-key="${CSS.escape(el.dataset.key)}"][data-${quoi}="${CSS.escape(el.dataset[quoi])}"]${VISIBLE}`;
+  }
   if (!el?.matches?.('button:is([data-act="spe"], [data-act="ameliorer"], [data-act="face"], [data-act="jcj"], [data-act="ouvrir"], [data-act="fermer"])')) return null;
   const base = `button[data-act="${el.dataset.act}"][data-key="${CSS.escape(el.dataset.key)}"]`;
   const propre = { spe: 'spe', ameliorer: 'slot', face: 'face' }[el.dataset.act];
@@ -924,17 +993,19 @@ list.addEventListener('click', async (e) => {
   } catch (err) { showError(err.message); b.disabled = false; }
 });
 
-// Menu de spécialisation d'un métier : enregistré aussitôt (choix vide : effacée)
+// Menus de spécialisation d'un métier et de rang atteint avec une faction : enregistrés aussitôt (choix vide : effacé)
 list.addEventListener('change', async (e) => {
   const sel = e.target.closest?.('.spe-metier select');
   if (!sel) return;
+  const { key, metier, faction } = sel.dataset, valeur = sel.value || null, menu = focusDe(sel);
   sel.disabled = true;
   try {
-    state = await api('PUT', `${cheminDe(sel.dataset.key)}/specialite`, { metier: sel.dataset.metier, specialite: sel.value || null });
-    if (fiches.has(sel.dataset.key)) await lireFiche(sel.dataset.key);
+    state = await (faction ? api('PUT', `${cheminDe(key)}/reputation`, { faction, rang: valeur }) : api('PUT', `${cheminDe(key)}/specialite`, { metier, specialite: valeur }));
+    if (fiches.has(key)) await lireFiche(key);
     showError('');
   } catch (err) { showError(err.message); }
   render();
+  list.querySelector(menu)?.focus({ preventScroll: true });
 });
 
 // La bulle ouverte se ferme d'un clic ailleurs (un clic dedans, sur un lien, la garde ; sur l'infobulle Wowhead qu'un
@@ -942,7 +1013,7 @@ list.addEventListener('change', async (e) => {
 document.addEventListener('click', (e) => {
   if (ouverte && !e.target.closest?.('.piece.ouverte, .wowhead-tooltip-screen')) ouvrirBulle(null);
 });
-// Blocs du verso Quêtes ouverts ou fermés à la main : retenus pour le prochain redessin (« toggle » ne remonte pas)
+// Blocs des versos Quêtes et Réputations ouverts ou fermés à la main : retenus pour le prochain redessin (« toggle » ne remonte pas)
 list.addEventListener('toggle', (e) => {
   const d = e.target;
   if (d.matches?.('details[data-pli]')) deplies.set(d.dataset.pli, d.open);

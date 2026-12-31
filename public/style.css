@@ -301,7 +301,7 @@ body:has(.pliee) #error { position: sticky; top: 8px; z-index: 20; background: v
 
 /* Coin haut droit des cartes : niveau, ou insigne du grade sur l'onglet JcJ */
 .coin { flex: none; }
-/* Onglets de la carte (app.js) : équipement, JcJ, quêtes */
+/* Onglets de la carte (app.js) : équipement, JcJ, quêtes ou, au niveau 60, réputations */
 .onglets-carte { display: flex; gap: 4px; margin: 0 14px 12px; border-bottom: 1px solid var(--line); }
 .onglets-carte button { flex: 1; margin-bottom: -1px; padding: 7px 4px; font-size: 13px; line-height: 18px; color: var(--muted); background: none; border: 0;
   border-bottom: 2px solid transparent; border-radius: 0; }
@@ -363,12 +363,24 @@ details.donjon[open] { padding-bottom: 8px; }
 details.donjon > summary { cursor: pointer; padding: 6px 0; font-size: 13px; }
 details.donjon > summary .combien { margin-left: 6px; }
 details.donjon .entree { margin-bottom: 6px; }
-.quetes-dj details > summary { cursor: pointer; font-size: 12px; color: var(--gold); margin-top: 3px; }
+:is(.quetes-dj, .reputation) details > summary { cursor: pointer; font-size: 12px; color: var(--gold); margin-top: 3px; }
 .suite { counter-reset: etape; margin: 4px 0 0 2px; padding-left: 10px; border-left: 1px dashed var(--line); }
 .suite > li { counter-increment: etape; }
 .suite > li::before { content: counter(etape) ". "; color: var(--muted); font-variant-numeric: tabular-nums; }
 .verso-quetes .body a { color: var(--text); }
 .verso-quetes .quetes-dj a, .verso-quetes .suite a { color: #f0d595; }
+/* Verso Réputations (app.js, versoReputations) : un bloc dépliable par faction. Fermé, il dit déjà ce qui la fait passer avant la
+   suivante (filet d'or) ; ouvert, ce qu'elle vend, un titre par rang, et comment la gagner. */
+details.reputation > summary .combien { display: block; margin: 1px 0 0; }
+.reputation p { margin: 0 0 6px; font-size: 13px; line-height: 1.4; }
+.reputation .plutot { display: block; margin: 5px 0 2px; padding-left: 8px; border-left: 2px solid var(--gold); font-size: 12px; line-height: 1.4; }
+.reputation p.camp { margin: 8px 0 0; font-size: 12px; }
+.reputation :is(p, .plutot) b { font-weight: 600; }
+.reputation .etat b { font-weight: 600; color: var(--gold); }
+.reputation .palier { margin-top: 10px; }
+.reputation .conseils { margin-top: 0; }
+.reputation details[open] > summary { margin-bottom: 6px; }
+.reputation .ok { color: var(--vie); }
 /* Champ de bataille : V / D, taux de victoire (fond vert jusqu'au taux), réputation de la faction (barre dorée de 3 px
    dessous : le texte ne passe jamais sur la couleur), puis l'équipement conseillé */
 .champs-jcj { display: grid; gap: 8px; }

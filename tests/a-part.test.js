@@ -103,12 +103,17 @@ test('serveur : deux armureries étanches', async (t) => {
     assert.deepEqual(await noms('/api/characters', { Host: DOMAINE }), ['eu/autre-perso', CLE]);
   });
 
-  await t.test('un personnage des deux listes : spécialisation et retrait à part', async () => {
-    // La liste d'une armurerie à part est légère : la spécialisation est dans la fiche entière
-    const specialite = async (racine) => (await demander('GET', `${racine}/api/characters/${CLE}`)).json.specialites;
-    const corps = { metier: 'Leatherworking', specialite: 'tribal' };
-    assert.equal((await demander('PUT', `/in-memoria/api/characters/${CLE}/specialite`, { corps })).code, 200);
-    assert.deepEqual([await specialite('/in-memoria'), await specialite('')], [{ Leatherworking: 'tribal' }, {}]);
+  await t.test('un personnage des deux listes : spécialisation, rang de réputation et retrait à part', async () => {
+    // La liste d'une armurerie à part est légère : ces saisies sont dans la fiche entière
+    const saisies = async (racine) => { const c = (await demander('GET', `${racine}/api/characters/${CLE}`)).json; return [c.specialites, c.rangsNotes]; };
+    const noter = async (racine, quoi, corps) => (await demander('PUT', `${racine}/api/characters/${CLE}/${quoi}`, { corps })).code;
+    assert.equal(await noter('/in-memoria', 'specialite', { metier: 'Leatherworking', specialite: 'tribal' }), 200);
+    assert.equal(await noter('/in-memoria', 'reputation', { faction: 'argent', rang: 'HONORED' }), 200);
+    assert.deepEqual([await saisies('/in-memoria'), await saisies('')], [[{ Leatherworking: 'tribal' }, { argent: 'HONORED' }], [{}, {}]]);
+    assert.equal(await noter('', 'reputation', { faction: 'commerce', rang: 'FRIENDLY' }), 200);
+    for (const corps of [{ faction: 'inconnue', rang: 'HONORED' }, { faction: 'argent', rang: 'HATED' }, { rang: 'HONORED' }]) assert.equal(await noter('', 'reputation', corps), 400);
+    assert.equal(await noter('/in-memoria', 'reputation', { faction: 'argent', rang: null }), 200); // effacé
+    assert.deepEqual(lire('reputations.json'), { [CLE]: { commerce: 'FRIENDLY' } });
     assert.equal((await demander('DELETE', `/in-memoria/api/characters/${CLE}`)).code, 200);
     assert.deepEqual([await noms('/in-memoria/api/characters'), await noms('/api/characters')], [['eu/autre-perso'], [CLE]]);
   });

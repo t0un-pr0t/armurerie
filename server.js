@@ -16,6 +16,7 @@ const Creneaux = require('./creneaux.js');
 const Tournoi = require('./tournoi.js');
 const Classements = require('./classements.js');
 const Metiers = require('./public/metiers.js');
+const Reputations = require('./public/reputations.js');
 const { pageCachee, motDePasseOk } = require('./pages-cachees.js');
 const { A_PART, situer, habiller } = require('./a-part.js');
 const Guilde = require('./guilde.js');
@@ -115,12 +116,22 @@ for (const [key, e] of Object.entries(cache)) {
   try { if (e?.combattant) sac.noter(key, e.combattant.equipement, e.profile?.armoryUpdatedAt || e.combattant.majArmurerie); }
   catch (err) { console.error(`Sac : ${key} (${err.message})`); }
 }
+// Ce que l'armurerie ne donne pas et qu'on saisit sur les cartes, commun aux instances ; une armurerie à part a les siennes.
+// Clé du personnage -> { <métier en anglais>: <clé de Metiers.SPECIALITES> }, ou { <faction de Reputations>: <rang atteint> }
+const saisies = (nomFichier) => {
+  const fichier = path.join(DATA_DIR, nomFichier), tout = readJson(fichier, {});
+  const cle = (nom, key) => (Object.hasOwn(A_PART, nom) ? `${nom}:${key}` : key);
+  return {
+    de: (nom, key) => tout[cle(nom, key)] || {},
+    noter(nom, key, quoi, valeur) { // valeur null : effacée
+      const { [quoi]: _, ...reste } = tout[cle(nom, key)] || {}, neuf = valeur == null ? reste : { ...reste, [quoi]: valeur };
+      if (Object.keys(neuf).length) tout[cle(nom, key)] = neuf; else delete tout[cle(nom, key)];
+      writeJson(fichier, tout);
+    },
+  };
+};
+const specialites = saisies('specialites.json'), rangsNotes = saisies('reputations.json');
 // Tournoi hebdomadaire (tournoi.js) : résultats et instantanés des combattants, 8 semaines
-// Spécialisations de métier saisies à la main (l'armurerie ne les donne pas), communes aux instances :
-// clé du personnage -> { <métier en anglais>: <clé de Metiers.SPECIALITES> }
-const FICHIER_SPECIALITES = path.join(DATA_DIR, 'specialites.json');
-const specialites = readJson(FICHIER_SPECIALITES, {});
-const cleSpecialites = (nom, key) => (Object.hasOwn(A_PART, nom) ? `${nom}:${key}` : key); // une armurerie à part a les siennes
 const tournois = Tournoi.creerTournois({ fichier: path.join(DATA_DIR, 'tournois.json'), readJson, writeJson });
 // Classements des spés (sources publiées, simulation, veille des correctifs Blizzard) ; un correctif nouveau va au journal
 const classements = Classements.creerClassements({ fichier: path.join(DATA_DIR, 'classements.json'), readJson, writeJson, journal });
@@ -477,7 +488,8 @@ const entree = (nom, c) => ({
   ...sansCombattant(cache[keyOf(c)] || { status: 'pending' }),
   ameliorations: ameliorationsDe(cache[keyOf(c)]),
   jcj: jcjDe(cache[keyOf(c)]),
-  specialites: specialites[cleSpecialites(nom, keyOf(c))] || {},
+  specialites: specialites.de(nom, keyOf(c)),
+  rangsNotes: rangsNotes.de(nom, keyOf(c)),
 });
 // Dans une armurerie à part, jusqu'à une centaine de personnages : la liste ne donne que les cartes pliées (40 Ko au lieu de
 // 3 Mo, et aucun conseil d'équipement à calculer) ; la fiche entière vient à l'ouverture d'une carte. Ce que la page de la
@@ -767,18 +779,22 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // Spécialisation d'un métier : { metier: 'Leatherworking', specialite: 'tribal' }, ou specialite null pour l'effacer
-    m = p.match(/^\/api\/characters\/([a-z]{2})\/([^/]+)\/specialite$/);
+    // Saisies sur une carte : la spécialisation d'un métier, { metier: 'Leatherworking', specialite: 'tribal' }, ou le rang atteint
+    // avec une faction, { faction: 'argent', rang: 'HONORED' } ; specialite ou rang null pour l'effacer
+    m = p.match(/^\/api\/characters\/([a-z]{2})\/([^/]+)\/(specialite|reputation)$/);
     if (m && req.method === 'PUT') {
       const key = `${m[1]}/${decodeURIComponent(m[2])}`;
       if (!characters.some((x) => keyOf(x) === key)) return send(res, 404, { error: 'Personnage absent de la liste.' });
-      const { metier, specialite } = (await readBody(req)) || {};
-      if (!Metiers.SPECIALITES[metier]) return send(res, 400, { error: "Ce métier n'a pas de spécialisation." });
-      if (specialite != null && !Metiers.specialite(metier, specialite)) return send(res, 400, { error: 'Spécialisation inconnue.' });
-      const cle = cleSpecialites(instance, key), s = { ...specialites[cle] };
-      if (specialite == null) delete s[metier]; else s[metier] = specialite;
-      if (Object.keys(s).length) specialites[cle] = s; else delete specialites[cle];
-      writeJson(FICHIER_SPECIALITES, specialites);
+      const { metier, specialite, faction, rang } = (await readBody(req)) || {};
+      if (m[3] === 'specialite') {
+        if (!Metiers.SPECIALITES[metier]) return send(res, 400, { error: "Ce métier n'a pas de spécialisation." });
+        if (specialite != null && !Metiers.specialite(metier, specialite)) return send(res, 400, { error: 'Spécialisation inconnue.' });
+        specialites.noter(instance, key, metier, specialite);
+      } else {
+        if (!Reputations.connue(faction)) return send(res, 400, { error: 'Réputation inconnue.' });
+        if (rang != null && !Reputations.notable(rang)) return send(res, 400, { error: 'Rang inconnu.' });
+        rangsNotes.noter(instance, key, faction, rang);
+      }
       return send(res, 200, view(instance));
     }
 

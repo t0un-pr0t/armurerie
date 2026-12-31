@@ -158,7 +158,7 @@ site à elle, ni l'inverse.
   - quand la spé Hybride JcJ du druide est choisie, ses talents face à ceux de la fiche (`Equipement.suiviBuild`) :
     pour chaque arbre, les points en place sur ceux du build et les talents pas encore au rang visé, puis les points
     placés hors du build (« À retirer »). Les talents sont comparés par leur nom.
-- Verso Quêtes : l'onglet « Quêtes » de la carte (même fonctionnement que le
+- Verso Quêtes, jusqu'au niveau 59 : l'onglet « Quêtes » de la carte (même fonctionnement que le
   verso JcJ ; la face montrée est retenue dans le navigateur). Pour le niveau et la faction du personnage
   (`public/quetes.js`, `Quetes.pour`) :
   - les zones où gagner de l'expérience, avec le camp de la faction ; les zones ajoutées par Forever (Île de Zéphras,
@@ -168,8 +168,21 @@ site à elle, ni l'inverse.
     et, à déplier, toute la suite de quêtes qui y mène, dans l'ordre, sans les étapes d'une autre faction ou classe.
   - Données : `public/quetes-donnees.js`, généré (pfQuest de shagu pour les donjons d'origine : prérequis, donneurs,
     coordonnées, noms français ; infobulles de Wowhead Forever pour les nouveaux donjons).
-- Réputations : lues dans l'onglet Réputation (`…/character/<slug>/reputation.json`) à chaque lecture de fiche ; une
-  faction jamais rencontrée n'y figure pas (comptée Neutre 0).
+- Verso Réputations, à la place des Quêtes au niveau 60 : les factions à monter, dans l'ordre le plus utile aux métiers
+  du personnage, à leur spécialisation et au rôle choisi (`public/reputations.js`, `Reputations.pour`) :
+  - fermé, chaque bloc dit jusqu'à quel rang aller, combien de recettes et de points, et pourquoi la faction passe avant
+    la suivante ; ouvert, ce qu'elle vend rang par rang (d'abord ce qui sert au personnage, puis ce qui se vend), comment
+    la gagner et où acheter. Un objet lié qui ne sert ni à la classe ni au rôle n'est pas montré ;
+  - les factions qui ne se gagnent qu'en raid sont à part, et celles à laisser de côté disent pourquoi (aucune recette,
+    raid fermé) ;
+  - Blizzard ne publie pas ces réputations : le rang atteint se note à la main dans chaque bloc. Rangé dans
+    `data/reputations.json` (`PUT /api/characters/<région>/<perso>/reputation`), comme les spécialisations ;
+  - données : `public/reputations-donnees.js`, à corriger à la main (une recette par entrée). Quand un raid ouvre, sa
+    faction passe de `FERMEES` à `FACTIONS`. `interet` (de 0,5 à 5) fait l'ordre : ce que valent, pour un métier, les
+    recettes d'une faction.
+- Réputations de la fiche : lues dans l'onglet Réputation (`…/character/<slug>/reputation.json`) à chaque lecture de
+  fiche ; une faction jamais rencontrée n'y figure pas (comptée Neutre 0). Blizzard n'y met que les capitales, les
+  gobelins et les champs de bataille.
 - Pastilles colorées : PV en vert, mana en bleu, % de coup critique (mêlée et distance) en violet, VH en rouge.
 - Métiers : en français (l'armurerie les nomme en anglais), avec une barre de progression sur 300, dorée à 300. « ⤴ » quand le palier suivant
   s'apprend déjà, avec une barre jaune si le métier est bloqué à son plafond (il ne monte plus). Un clic sur la pastille
@@ -184,7 +197,8 @@ site à elle, ni l'inverse.
 - Spécialisation de métier (Travail du cuir tribal, élémentaire ou d'écailles de dragon ; Forge : armurier, fabricant
   d'armes, maître d'une arme ; Ingénierie gnome ou gobelin) : l'armurerie ne la donne pas. Elle se choisit à la main dans
   le menu à côté du métier, proposé dès 225 en Travail du cuir et 200 en Forge et en Ingénierie. Rangée dans
-  `data/specialites.json`, commune aux instances (`PUT /api/characters/<région>/<perso>/specialite`).
+  `data/specialites.json`, commune aux instances, sauf une armurerie à part, qui a les siennes
+  (`PUT /api/characters/<région>/<perso>/specialite`).
 - « ! » jaune sur un objet porté : il vaut 80 % ou moins du meilleur objet accessible de son emplacement au niveau
   du personnage, pour la spé choisie (`Equipement.aAmeliorer`). Un clic sur le « ! » (ou Entrée au clavier) ouvre une
   bulle qui propose cet objet (jamais le BiS) avec sa source, et dit pour quelle spé (« … au niveau 46 en
