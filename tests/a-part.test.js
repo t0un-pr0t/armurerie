@@ -1,14 +1,11 @@
 // Armureries à part (In Memoria) : adresses, pages à leur nom, mot de passe ; puis le vrai serveur, réseau coupé, pour vérifier
-// que rien ne passe du site à l'armurerie à part, ni l'inverse.
+// que rien ne passe du site à l'armurerie à part, ni l'inverse. La liste donnée par la guilde : guilde.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
-const net = require('net');
-const http = require('http');
 const path = require('path');
-const { spawn } = require('child_process');
 const { A_PART, PAGES, situer, habiller, refus } = require('../a-part.js');
+const { demarrer } = require('./serveur.js');
 
 const RACINE = path.join(__dirname, '..');
 const SITE = 'armurerie.exemple.fr', DOMAINE = 'in-memoria.exemple.fr';
@@ -44,9 +41,9 @@ test('pages : à son nom, menu de quatre pages, rien du site', () => {
     PAGES.forEach((p, i) => {
       const html = habiller(page(p.fichier), { nom: 'in-memoria', racine, page: p });
       const d = JSON.parse(/data-a-part="([^"]*)"/.exec(html)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
-      assert.deepEqual([d.nom, d.titre, d.racine, d.ici], ['in-memoria', 'In Memoria', racine, attendues[i]]);
+      assert.deepEqual([d.nom, d.titre, d.racine, d.ici], ['in-memoria', 'In Memøria', racine, attendues[i]]);
       assert.deepEqual(d.pages, PAGES.map((x, j) => [x.menu, attendues[j]]));
-      assert.match(html, new RegExp(`<title>${p.menu} · In Memoria</title>`));
+      assert.match(html, new RegExp(`<title>${p.menu} · In Memøria</title>`));
       assert.doesNotMatch(html, /Armurerie Forever|<!-- (site|à part)|choix-instance|creneaux|traversees/, p.menu);
       // Scripts et styles : adresses absolues, valables quelle que soit l'adresse de la page, et fichiers présents
       const fichiers = [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map((m) => m[1]);
@@ -69,7 +66,7 @@ test('modifier : mot de passe exact, page de la même adresse, et rien sans la v
   process.env[variable] = 'été:1';
   assert.equal(essai('GET'), null);
   for (const m of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) assert.equal(essai(m).code, 401, m);
-  assert.match(essai('POST').entetes['WWW-Authenticate'], /^Basic realm="In Memoria"/);
+  assert.match(essai('POST').entetes['WWW-Authenticate'], /^Basic realm="in-memoria"/);
   assert.equal(essai('POST', { authorization: base64('x:été') }).code, 401);
   assert.equal(essai('POST', { authorization: base64('x:été:1') }), null);
   assert.equal(essai('POST', { authorization: base64('x:été:1'), 'sec-fetch-site': 'same-origin' }), null);
@@ -78,33 +75,10 @@ test('modifier : mot de passe exact, page de la même adresse, et rien sans la v
 
 // ---------- le vrai serveur ----------
 
-const portLibre = () => new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
-// Réseau coupé, et sans la simulation des classements, refaite au démarrage : elle occuperait le processeur plusieurs secondes
-const DEMARRER = `globalThis.fetch = () => Promise.reject(new Error('réseau coupé'));
-  const C = require('./classements.js'), creer = C.creerClassements;
-  C.creerClassements = (o) => ({ ...creer(o), maj: async () => {} });
-  require('./server.js');`;
 const OHM = { region: 'eu', name: 'Ohm', surname: 'Let' }, CLE = 'eu/ohm-let';
 
 test('serveur : deux armureries étanches', async (t) => {
-  const donnees = fs.mkdtempSync(path.join(os.tmpdir(), 'a-part-'));
-  const lire = (f) => JSON.parse(fs.readFileSync(path.join(donnees, f), 'utf8'));
-  fs.writeFileSync(path.join(donnees, 'characters.json'), JSON.stringify([OHM]));
-  const port = await portLibre();
-  const serveur = spawn(process.execPath, ['-e', DEMARRER], {
-    cwd: RACINE, stdio: 'ignore', env: { ...process.env, DATA_DIR: donnees, PORT: String(port), HOST: '127.0.0.1', SAUVEGARDE_DIR: '', IN_MEMORIA_MOT_DE_PASSE: 'essai' },
-  });
-  t.after(async () => { const fini = new Promise((r) => serveur.once('exit', r)); serveur.kill(); await fini; fs.rmSync(donnees, { recursive: true, force: true }); });
-  const demander = (method, chemin, { corps, mdp, ...headers } = {}) => new Promise((ok, non) => {
-    const h = { ...headers, ...(corps ? { 'Content-Type': 'application/json' } : {}), ...(mdp ? { Authorization: base64(`x:${mdp}`) } : {}) };
-    http.request({ host: '127.0.0.1', port, path: chemin, method, headers: h }, (r) => {
-      let s = '';
-      r.on('data', (d) => { s += d; }).on('end', () => { let json = null; try { json = JSON.parse(s); } catch { /* page */ } ok({ code: r.statusCode, entetes: r.headers, texte: s, json }); });
-    }).on('error', non).end(corps ? JSON.stringify(corps) : undefined);
-  });
-  for (let i = 0; ; i++) {
-    try { await demander('GET', '/theme.css'); break; } catch (e) { if (i > 100) throw e; await new Promise((r) => setTimeout(r, 50)); }
-  }
+  const { demander, lire, existe } = await demarrer(t, { donnees: { 'characters.json': [OHM] } });
   const noms = async (chemin, o) => (await demander('GET', chemin, o)).json.characters.map((c) => c.key);
 
   await t.test('elle démarre vide, et le site ne la connaît pas', async () => {
@@ -128,7 +102,7 @@ test('serveur : deux armureries étanches', async (t) => {
 
   await t.test('ajouter demande le mot de passe et ne touche qu’à sa liste', async () => {
     for (const mdp of [undefined, 'faux']) assert.equal((await demander('POST', '/in-memoria/api/characters', { corps: OHM, mdp })).code, 401);
-    assert.equal(fs.existsSync(path.join(donnees, 'characters-in-memoria.json')), false);
+    assert.equal(existe('characters-in-memoria.json'), false);
     assert.equal((await demander('POST', '/in-memoria/api/characters', { corps: { full: 'Autre Perso' }, mdp: 'essai' })).code, 201);
     assert.equal((await demander('POST', '/api/characters', { corps: OHM, mdp: 'essai', Host: DOMAINE })).code, 201);
     assert.deepEqual(lire('characters-in-memoria.json').map((c) => c.surname), ['Perso', 'Let']);
@@ -138,11 +112,12 @@ test('serveur : deux armureries étanches', async (t) => {
   });
 
   await t.test('un personnage des deux listes : spécialisation et retrait à part', async () => {
-    const specialite = async (chemin) => (await demander('GET', chemin)).json.characters.find((c) => c.key === CLE).specialites;
+    // La liste d'une armurerie à part est légère : la spécialisation est dans la fiche entière
+    const specialite = async (racine) => (await demander('GET', `${racine}/api/characters/${CLE}`)).json.specialites;
     const corps = { metier: 'Leatherworking', specialite: 'tribal' };
     assert.equal((await demander('PUT', `/in-memoria/api/characters/${CLE}/specialite`, { corps })).code, 401);
     assert.equal((await demander('PUT', `/in-memoria/api/characters/${CLE}/specialite`, { corps, mdp: 'essai' })).code, 200);
-    assert.deepEqual([await specialite('/in-memoria/api/characters'), await specialite('/api/characters')], [{ Leatherworking: 'tribal' }, {}]);
+    assert.deepEqual([await specialite('/in-memoria'), await specialite('')], [{ Leatherworking: 'tribal' }, {}]);
     assert.equal((await demander('DELETE', `/in-memoria/api/characters/${CLE}`, { mdp: 'essai' })).code, 200);
     assert.deepEqual([await noms('/in-memoria/api/characters'), await noms('/api/characters')], [['eu/autre-perso'], [CLE]]);
   });

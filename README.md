@@ -38,12 +38,27 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
 ## In Memoria, une armurerie à part
 
 `/in-memoria` est une autre armurerie sur le même serveur (`a-part.js`) : son nom, sa liste
-(`data/characters-in-memoria.json`, vide au départ), ses objets suivis à l'hôtel des ventes, et un menu de quatre pages :
+(`data/characters-in-memoria.json`), ses objets suivis à l'hôtel des ventes, et un menu de quatre pages :
 Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne va du site à elle, ni l'inverse.
 
+- **Liste** (`guilde.js`) : les membres de la guilde In Memøria, lus une fois par jour sur
+  [sa page d'Armory WoW Forever](https://armorywowforever.com/fr/g/forever/eu/normal/in-mem%C3%B8ria), puis la fiche de chacun
+  dans l'armurerie de Blizzard (environ 360 lectures, trois à la fois : trois à quatre minutes). Les nouveaux membres
+  entrent, ceux qui ont quitté la guilde partent. Page illisible : la liste reste, nouvel essai trois heures après. Moins de
+  membres lus qu'annoncés : les nouveaux entrent, personne ne part. Un membre que Blizzard ne connaît pas encore garde le
+  niveau, la race et la classe de la page de la guilde.
+- **À la main** : un personnage ajouté reste, même hors de la guilde ; un membre retiré ne revient pas à la lecture suivante,
+  sauf si on l'ajoute. « Tout réactualiser » relit la guilde (au plus toutes les dix minutes) et toutes les fiches. Date de
+  lecture, erreur et retraits : `data/guilde-in-memoria.json`.
+- **Source** : le `robots.txt` d'Armory WoW Forever ouvre ses pages et ferme son `/api/`. S'en tenir à la page, une fois par
+  jour, avec un client qui dit ce qu'il est ; le lien vers elle reste au-dessus de la liste.
+- **Cartes** : pliées, une centaine de cartes entières étant trop lourde pour un téléphone. `GET /in-memoria/api/characters` ne
+  donne que de quoi les remplir (`entreeLegere`, 40 Ko au lieu de 3 Mo) ; la fiche entière vient à l'ouverture d'une carte
+  (`GET …/api/characters/<région>/<prénom-nom>`).
 - **Séparation** : elle n'est ni dans le sélecteur, ni au tournoi, ni dans le cookie `instance`, et l'API du site ne la
-  connaît pas (`?instance=in-memoria` répond 404). La sienne est sous `/in-memoria/api/`, sans tournoi ni créneaux de jeu.
-  Seule la lecture des sources est commune : un personnage des deux armureries n'est lu qu'une fois.
+  connaît pas (`?instance=in-memoria` répond 404). La sienne est sous `/in-memoria/api/`, sans tournoi ni créneaux de jeu,
+  avec son propre journal (`data/journal-in-memoria.json`). Seule la lecture des sources est commune : un personnage des deux
+  armureries n'est lu qu'une fois, au rythme du site.
 - **Accès** : qui a l'adresse peut la voir. Ajouter, retirer, relire ou suivre un objet demande le mot de passe
   `IN_MEMORIA_MOT_DE_PASSE` (identifiant au choix), que le navigateur garde ensuite. Sans cette variable, elle se lit mais
   ne se modifie pas.
@@ -52,7 +67,8 @@ Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne
 - **Pages** : celles du site, servies à son nom (`habiller`). Dans `public/index.html`, ce qui est entre `<!-- site -->` et
   `<!-- /site -->` n'est que pour le site, `<!-- à part … -->` que pour elle. `nav.js` pose `window.APart`, d'où les scripts
   tirent son nom et la racine de ses adresses. L'hôtel des ventes a sa page dans `a-part/`.
-- Une autre armurerie à part s'ajoute d'une ligne dans `A_PART`, et sa variable dans `docker-compose.yml`.
+- Une autre armurerie à part s'ajoute dans `A_PART`, et sa variable dans `docker-compose.yml`. Sans `guilde`, sa liste se
+  remplit à la main.
 
 ## Fonctionnement
 
@@ -464,7 +480,8 @@ de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer pa
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
 fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés, lecture de l'armurerie avec un faux Blizzard, tri et
-filtres, armurerie à part : adresses, mot de passe et séparation sur un vrai serveur, page cachée `/toun4me` : accès,
+filtres, armurerie à part : adresses, mot de passe et séparation sur un vrai serveur, liste d'une guilde : page, rythme,
+pannes, arrivées et départs, page cachée `/toun4me` : accès,
 réputation des Grumegueules, parcours, cartes et plans, tenues et leurs images).
 
 ## Déploiement

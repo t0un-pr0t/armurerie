@@ -18,6 +18,7 @@ const Classements = require('./classements.js');
 const Metiers = require('./public/metiers.js');
 const { pageCachee, motDePasseOk } = require('./pages-cachees.js');
 const { A_PART, situer, habiller, refus } = require('./a-part.js');
+const Guilde = require('./guilde.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -102,6 +103,9 @@ const completerArbres = (profile) => {
 for (const e of Object.values(cache)) completerArbres(e?.profile);
 // Journal d'activité (journal.js) : ce qui change d'une lecture de fiche à la suivante, commun aux instances
 const journal = Journal.creerJournal({ fichier: path.join(DATA_DIR, 'journal.json'), readJson, writeJson });
+// Une armurerie à part a son journal : sa centaine de personnages chasserait du journal du site ses propres événements
+const journaux = Object.fromEntries(Object.keys(A_PART)
+  .map((nom) => [nom, Journal.creerJournal({ fichier: path.join(DATA_DIR, `journal-${nom}.json`), readJson, writeJson })]));
 // Objets déjà portés par chaque personnage (sac.js), pour le « ! » des cartes et l'arme qui remplace une canne à pêche.
 // Les fiches du cache y entrent dès le démarrage : l'équipement d'avant la prochaine lecture n'est pas perdu.
 const sac = Sac.creerSac({ fichier: path.join(DATA_DIR, 'sac.json'), readJson, writeJson });
@@ -141,6 +145,11 @@ const slugOf = (c) => `${c.name}-${c.surname}`.toLowerCase().replace(/\s+/g, '')
 const keyOf = (c) => `${c.region}/${slugOf(c)}`;
 const armoryUrl = (c) =>
   `${ARMORY}/${LOCALE}/forever/${c.region}/armory/character/${encodeURIComponent(slugOf(c))}`;
+const suitDans = (nom, key) => listes[nom].some((c) => keyOf(c) === key);
+const surLeSite = (key) => Object.keys(INSTANCES).some((nom) => suitDans(nom, key));
+// Armureries à part dont une page de guilde donne la liste (guilde.js)
+const guildes = Object.fromEntries(Object.entries(A_PART).filter(([, a]) => a.guilde).map(([nom, a]) =>
+  [nom, Guilde.creerGuilde({ adresse: a.guilde, fichier: path.join(DATA_DIR, `guilde-${nom}.json`), cleDe: keyOf, readJson, writeJson })]));
 
 // ---------- lecture de l'armurerie ----------
 
@@ -354,8 +363,12 @@ async function lireFiche(c, key, { force = false } = {}) {
     // Réputation de chaque champ de bataille relevée avec ses parties, pour les points gagnés par partie
     profile.repSuivi = Journal.suivreRep(prev.profile?.repSuivi, profile, { frais });
     // Le journal ne fait jamais échouer une lecture
-    try { journal.noter(key, prev.profile, profile); } catch (e) { console.error(`Journal : ${key} (${e.message})`); }
-    try { creneaux.noter(key, profile.armoryUpdatedAt); } catch (e) { console.error(`Créneaux : ${key} (${e.message})`); }
+    const site = surLeSite(key);
+    for (const j of [...(site ? [journal] : []), ...Object.keys(A_PART).filter((nom) => suitDans(nom, key)).map((nom) => journaux[nom])]) {
+      try { j.noter(key, prev.profile, profile); } catch (e) { console.error(`Journal : ${key} (${e.message})`); }
+    }
+    // Créneaux de jeu : ceux des personnages du site, une armurerie à part ne les montre pas
+    try { if (site) creneaux.noter(key, profile.armoryUpdatedAt); } catch (e) { console.error(`Créneaux : ${key} (${e.message})`); }
     const combattant = combattantDe(c, raw);
     // Le sac non plus (avant de remplacer l'entrée : le « ! » de la nouvelle entrée le lit)
     try { if (combattant) sac.noter(key, combattant.equipement, profile.armoryUpdatedAt); } catch (e) { console.error(`Sac : ${key} (${e.message})`); }
@@ -374,9 +387,9 @@ async function lireFiche(c, key, { force = false } = {}) {
 }
 
 const lastFullRefresh = {}; // instance -> date
-// Une instance, ou toutes (chaque personnage n'est lu qu'une fois même s'il est dans plusieurs listes)
+// Une instance du site, ou toutes (chaque personnage n'est lu qu'une fois même s'il est dans plusieurs listes)
 async function refreshAll(nom) {
-  const noms = nom ? [nom] : Object.keys(LISTES);
+  const noms = nom ? [nom] : Object.keys(INSTANCES);
   const vus = new Set();
   const aLire = noms.flatMap((n) => listes[n]).filter((c) => !vus.has(keyOf(c)) && vus.add(keyOf(c)));
   await Armurerie.parLots(aLire, Armurerie.PARALLELE, (c) => refreshOne(c));
@@ -384,25 +397,80 @@ async function refreshAll(nom) {
   for (const n of noms) lastFullRefresh[n] = fin;
 }
 
+// Une armurerie à part se relit une fois par jour : la page de sa guilde, qui donne la liste, puis la fiche de chaque
+// personnage lue depuis plus d'un jour, ou d'une heure si la lecture a échoué (celles que le site suit aussi sont déjà à
+// jour). Appelée à chaque cycle, elle ne fait que ce qui est dû : un redémarrage ne relit rien. tout : demande à la main,
+// toutes les fiches.
+const HEURE = 3600 * 1000, JOUR = 24 * HEURE;
+const majEnCours = new Set();
+const aRelire = (c) => {
+  const { status, fetchedAt, attemptedAt } = cache[keyOf(c)] || {};
+  return Date.now() - Math.max(Date.parse(fetchedAt) || 0, Date.parse(attemptedAt) || 0) >= (status === 'error' ? HEURE : JOUR);
+};
+async function majAPart(nom, { tout = false } = {}) {
+  if (majEnCours.has(nom)) return;
+  majEnCours.add(nom);
+  try {
+    const page = guildes[nom]?.aLire({ aLaMain: tout }) ? await guildes[nom].lire() : null;
+    if (page) {
+      const avant = [...listes[nom]];
+      listes[nom].splice(0, Infinity, ...guildes[nom].fusionner(avant, page)); // sur place : une requête en cours tient cette liste
+      enregistrer(nom);
+      oublierFiches(avant.map(keyOf));
+    }
+    await Armurerie.parLots(listes[nom].filter((c) => tout || aRelire(c)), Armurerie.PARALLELE, (c) => refreshOne(c));
+  } catch (e) { console.error(`${nom} : ${e.message}`); }
+  finally { majEnCours.delete(nom); }
+}
+
+// La fiche en cache reste tant qu'une liste suit ce personnage
+function oublierFiches(cles) {
+  const seules = cles.filter((key) => cache[key] && !Object.keys(LISTES).some((nom) => suitDans(nom, key)));
+  for (const key of seules) delete cache[key];
+  if (seules.length) writeJson(CACHE_FILE, cache);
+}
+
 // ---------- API ----------
 
 function view(nom) {
+  const sources = { armurerie: lecteur.vue(), hv: suiviHv.etat(), classements: classements.etat() };
+  if (Object.hasOwn(A_PART, nom)) {
+    const guilde = guildes[nom]?.vue();
+    return {
+      instance: nom, instances: [], refreshMinutes: JOUR / 60000, lastFullRefresh: guilde?.lu || null,
+      sources: { ...(guilde ? { guilde } : {}), ...sources }, ...(guilde ? { guilde: { adresse: A_PART[nom].guilde, lu: guilde.lu } } : {}),
+      characters: listes[nom].map(entreeLegere),
+    };
+  }
   return {
     instance: nom,
-    instances: Object.hasOwn(INSTANCES, nom) ? Object.keys(INSTANCES) : [], // une armurerie à part ne connaît pas les autres
+    instances: Object.keys(INSTANCES),
     refreshMinutes: REFRESH_MINUTES,
     lastFullRefresh: lastFullRefresh[nom] || null,
-    sources: { armurerie: lecteur.vue(), hv: suiviHv.etat(), classements: classements.etat() },
-    characters: listes[nom].map((c) => ({
-      key: keyOf(c),
-      ...c,
-      armoryUrl: armoryUrl(c),
-      refreshing: refreshing.has(keyOf(c)),
-      ...sansCombattant(cache[keyOf(c)] || { status: 'pending' }),
-      ameliorations: ameliorationsDe(cache[keyOf(c)]),
-      jcj: jcjDe(cache[keyOf(c)]),
-      specialites: specialites[cleSpecialites(nom, keyOf(c))] || {},
-    })),
+    sources,
+    characters: listes[nom].map((c) => entree(nom, c)),
+  };
+}
+// Un personnage avec tout ce que montre sa carte
+const entree = (nom, c) => ({
+  key: keyOf(c),
+  ...c,
+  armoryUrl: armoryUrl(c),
+  refreshing: refreshing.has(keyOf(c)),
+  ...sansCombattant(cache[keyOf(c)] || { status: 'pending' }),
+  ameliorations: ameliorationsDe(cache[keyOf(c)]),
+  jcj: jcjDe(cache[keyOf(c)]),
+  specialites: specialites[cleSpecialites(nom, keyOf(c))] || {},
+});
+// Dans une armurerie à part, jusqu'à une centaine de personnages : la liste ne donne que les cartes pliées (40 Ko au lieu de
+// 3 Mo, et aucun conseil d'équipement à calculer) ; la fiche entière vient à l'ouverture d'une carte. Ce que la page de la
+// guilde dit d'un membre tient lieu de fiche tant que Blizzard ne le connaît pas.
+const LEGER = ['name', 'surname', 'level', 'race', 'class', 'classSlug', 'faction', 'avatar', 'armoryUpdatedAt'];
+function entreeLegere(c) {
+  const { status = 'pending', error, fetchedAt, attemptedAt, profile } = cache[keyOf(c)] || {}, { region, name, surname, guilde: g } = c;
+  return {
+    key: keyOf(c), region, name, surname, legere: true, rang: g?.rang || null, refreshing: refreshing.has(keyOf(c)), status, error, fetchedAt, attemptedAt,
+    profile: profile ? Object.fromEntries(LEGER.map((k) => [k, profile[k]])) : g?.classSlug ? { level: g.niveau, race: g.race, class: g.classe, classSlug: g.classSlug } : null,
   };
 }
 // Ce que l'interface n'affiche pas : la fiche du simulateur et les relevés de VH et de réputation
@@ -637,6 +705,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/characters' && req.method === 'POST') {
       const c = parseCharacter(await readBody(req));
       if (characters.some((x) => keyOf(x) === keyOf(c))) return send(res, 409, { error: 'Déjà dans la liste.' });
+      if (guildes[instance]) { c.manuel = true; guildes[instance].inclure(keyOf(c)); } // reste, même hors de la guilde
       characters.push(c);
       enregistrer(instance);
       await refreshOne(c);
@@ -648,15 +717,13 @@ const server = http.createServer(async (req, res) => {
       const key = `${m[1]}/${decodeURIComponent(m[2])}`;
       const c = characters.find((x) => keyOf(x) === key);
       if (!c) return send(res, 404, { error: 'Personnage absent de la liste.' });
+      if (!m[3] && req.method === 'GET') return send(res, 200, entree(instance, c)); // fiche entière d'une liste légère
       if (m[3] && req.method === 'POST') { await refreshOne(c, { force: true }); return send(res, 200, view(instance)); }
       if (!m[3] && req.method === 'DELETE') {
         characters.splice(characters.indexOf(c), 1);
         enregistrer(instance);
-        // La fiche en cache reste tant qu'une autre instance suit ce personnage
-        if (!Object.values(listes).some((l) => l.some((x) => keyOf(x) === key))) {
-          delete cache[key];
-          writeJson(CACHE_FILE, cache);
-        }
+        if (c.guilde) guildes[instance]?.exclure(key); // la page de la guilde ne le fera pas revenir
+        oublierFiches([key]);
         return send(res, 200, view(instance));
       }
     }
@@ -677,14 +744,17 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/refresh' && req.method === 'POST') {
-      refreshAll(instance); // en tâche de fond ; l'interface interroge /api/characters
+      // En tâche de fond ; l'interface interroge /api/characters
+      if (lieu) majAPart(instance, { tout: true }); else refreshAll(instance);
       await new Promise((r) => setTimeout(r, 50));
       return send(res, 202, view(instance));
     }
 
     // Journal d'activité des personnages de l'instance, sur 7 jours (tournois : ceux de l'instance)
     // Avec les correctifs Blizzard relevés par la veille des classements (communs à toutes les instances)
-    if (p === '/api/journal' && req.method === 'GET') return send(res, 200, { evenements: journal.liste([...characters.map(keyOf), 'classements'], { instance }) });
+    if (p === '/api/journal' && req.method === 'GET') {
+      return send(res, 200, { evenements: lieu ? journaux[instance].liste(characters.map(keyOf)) : journal.liste([...characters.map(keyOf), 'classements'], { instance }) });
+    }
 
     // Classements des classes et spés au niveau 60 (JcJ, JcE), avec leurs mouvements
     if (p === '/api/classements' && req.method === 'GET') return send(res, 200, classements.vue());
@@ -749,7 +819,8 @@ server.listen(PORT, HOST, () => {
   setInterval(sauvegarde.verifier, 3600 * 1000);
   // Lecture de toutes les fiches, puis le tournoi de la semaine s'il manque
   // puis les classements (sources relues une fois par jour, simulation refaite quand le moteur change)
-  const cycle = async () => { await refreshAll(); await tournoiDeLaSemaine(); await classements.maj(); };
+  // Les armureries à part, une fois par jour, sans retarder la suite
+  const cycle = async () => { await refreshAll(); for (const nom of Object.keys(A_PART)) majAPart(nom); await tournoiDeLaSemaine(); await classements.maj(); };
   cycle();
   setInterval(cycle, REFRESH_MINUTES * 60 * 1000);
   // Prix de l'hôtel des ventes : publications vérifiées toutes les 10 min, chaque objet relu une fois par publication

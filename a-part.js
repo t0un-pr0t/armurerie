@@ -3,13 +3,17 @@
  * suivis à l'hôtel des ventes et un menu de quatre pages. Deux adresses : /<nom>, et tout domaine qui commence par ce nom
  * (in-memoria.exemple.fr), où le reste du site n'existe pas. Elles ne sont ni dans le sélecteur, ni au tournoi, ni dans le
  * cookie d'instance, et aucun lien ne va de l'une à l'autre. Qui a l'adresse peut voir ; modifier demande le mot de passe de
- * sa variable d'environnement. Sans cette variable, l'armurerie se lit mais ne se modifie pas.
+ * sa variable d'environnement. Sans cette variable, l'armurerie se lit mais ne se modifie pas. guilde : la page d'une guilde,
+ * dont les membres font la liste, relue une fois par jour (guilde.js) ; sans elle, la liste se remplit à la main.
  */
 'use strict';
 const { motDePasseOk } = require('./pages-cachees.js');
 
 const A_PART = {
-  'in-memoria': { titre: 'In Memoria', fichier: 'characters-in-memoria.json', variable: 'IN_MEMORIA_MOT_DE_PASSE' },
+  'in-memoria': {
+    titre: 'In Memøria', fichier: 'characters-in-memoria.json', variable: 'IN_MEMORIA_MOT_DE_PASSE',
+    guilde: 'https://armorywowforever.com/fr/g/forever/eu/normal/in-mem%C3%B8ria', // la page qui donne sa liste (guilde.js)
+  },
 };
 // Le menu, dans l'ordre. marges : le corps de la page a des marges, la barre du menu les compense (nav.js)
 const PAGES = [
@@ -41,8 +45,8 @@ function situer(hote, chemin) {
 // blocs du site seul (<!-- site -->…<!-- /site -->) partent et ceux d'une armurerie à part (<!-- à part …-->) apparaissent
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function habiller(html, { nom, racine, page }) {
-  const { titre } = A_PART[nom];
-  const donnees = { nom, titre, racine, marges: !!page.marges, ici: racine + page.adresse || '/', pages: PAGES.map((x) => [x.menu, racine + x.adresse || '/']) };
+  const { titre, guilde } = A_PART[nom];
+  const donnees = { nom, titre, racine, guilde: !!guilde, marges: !!page.marges, ici: racine + page.adresse || '/', pages: PAGES.map((x) => [x.menu, racine + x.adresse || '/']) };
   return html.replace(/<!-- site -->[\s\S]*?<!-- \/site -->\s*/g, '').replace(/<!-- à part\s([\s\S]*?)-->/g, '$1')
     .replace('<html lang="fr">', `<html lang="fr" data-a-part="${esc(JSON.stringify(donnees))}">`)
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(`${page.menu} · ${titre}`)}</title>`);
@@ -55,7 +59,7 @@ function refus(req, { nom }) {
   const { titre, variable } = A_PART[nom], attendu = process.env[variable], origine = req.headers['sec-fetch-site'];
   if (!attendu) return { code: 403, error: `Modifications fermées : la variable ${variable} manque sur le serveur.` };
   if (origine && origine !== 'same-origin' && origine !== 'none') return { code: 403, error: 'Demande venue d’un autre site : refusée.' };
-  if (!motDePasseOk(req, attendu)) return { code: 401, error: `Modifier « ${titre} » demande son mot de passe.`, entetes: { 'WWW-Authenticate': `Basic realm="${titre}", charset="UTF-8"` } };
+  if (!motDePasseOk(req, attendu)) return { code: 401, error: `Modifier « ${titre} » demande son mot de passe.`, entetes: { 'WWW-Authenticate': `Basic realm="${nom}", charset="UTF-8"` } };
   return null;
 }
 

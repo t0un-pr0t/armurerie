@@ -78,8 +78,7 @@ window.Journal = (() => {
       }
       case 'correctif': {
         const jour = new Date(`${e.date}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-        const titre = (page) => `Correctif Blizzard du ${esc(jour)} : <a href="${page}#correctifs">${esc(e.titre)}</a>`;
-        return window.APart ? titre(`${window.APart.racine}/classements`) : `${titre('/simulateur/classements.html')}, à transposer dans le simulateur`;
+        return `Correctif Blizzard du ${esc(jour)} : <a href="/simulateur/classements.html#correctifs">${esc(e.titre)}</a>, à transposer dans le simulateur`;
       }
       default:
         return null;

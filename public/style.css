@@ -76,6 +76,27 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .lvl { font-size: 28px; font-weight: 700; color: var(--gold); text-align: center; line-height: 1; }
 .lvl small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
 
+/* Armurerie à part (app.js, cartePliee) : une petite carte par personnage, dont la fiche entière s'ouvre à la même place. Une
+   carte ouverte couvre six rangées de la grille : les petites continuent à côté d'elle. */
+.card.pliee { border-top-width: 1px; border-top-color: var(--line); border-left: 3px solid var(--cls); }
+.card.pliee button { display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; min-width: 0; padding: 10px 14px 10px 12px;
+  text-align: left; background: none; border: 0; border-radius: inherit; }
+.card.pliee:hover { border-color: var(--cls); }
+.card.pliee .avatar { width: 52px; height: 52px; }
+.card.pliee .who > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.pliee b { font: 700 17px/1.3 var(--titres); color: var(--cls); }
+.card.pliee .rang { color: var(--text); }
+.card.pliee .lvl { font-size: 24px; }
+.card.ouverte { grid-row: span 6; }
+.card.ouverte.vide { grid-row: span 2; }
+@media (max-width: 760px) { main:has(.pliee) { gap: 8px; } }
+/* La liste est longue : une erreur se voit d'où que l'on soit */
+body:has(.pliee) #error { position: sticky; top: 8px; z-index: 20; background: var(--panel); }
+/* Au-dessus de la liste : la guilde et sa source */
+.guilde { margin: 12px 20px 0; color: var(--muted); font-size: 14px; }
+.guilde b { color: var(--text); font-weight: 600; }
+.guilde a { color: var(--argent); }
+
 /* Couleurs officielles des classes. */
 .cls-druid { --cls: #ff7c0a; } .cls-hunter { --cls: #aad372; } .cls-mage { --cls: #3fc7eb; }
 .cls-paladin { --cls: #f48cba; } .cls-priest { --cls: #ffffff; } .cls-rogue { --cls: #fff468; }
@@ -382,7 +403,7 @@ details.donjon .entree { margin-bottom: 6px; }
 .build .retirer { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .build .retirer b { font-weight: 600; color: var(--danger); }
 .build .retirer span { color: var(--text); }
-:is(.build, .bulle-objet, .champ) .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is(.build, .bulle-objet, .champ, .pliee) .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 480px) { .dos .grade-jcj { font-size: 20px; } }
 
 /* Objet à améliorer : « ! » jaune dans le coin de l'icône quand le pré-BiS du niveau vaut nettement mieux.

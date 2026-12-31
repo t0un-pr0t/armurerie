@@ -151,12 +151,43 @@ function choixSpecialite(c, x) {
       <option value="">${actuelle ? 'Aucune' : 'Spécialisation ?'}</option>${options}</select></span>`;
 }
 
+// Armurerie à part : la liste du serveur est légère. Chaque personnage a une carte pliée ; sa fiche entière est demandée quand
+// on l'ouvre, et gardée ici tant qu'elle l'est.
+const fiches = new Map(); // clé du personnage → fiche entière
+const cheminDe = (cle) => { const [region, slug] = cle.split('/'); return `/api/characters/${region}/${encodeURIComponent(slug)}`; };
+const lireFiche = async (cle) => { fiches.set(cle, await api('GET', cheminDe(cle))); };
+// Après une relecture de la liste : fiches ouvertes relues si elles ont changé, fermées si le personnage est parti
+async function suivreFiches() {
+  for (const [cle, f] of [...fiches]) {
+    const c = state.characters.find((x) => x.key === cle);
+    if (!c) fiches.delete(cle); else if (c.fetchedAt !== f.fetchedAt || c.attemptedAt !== f.attemptedAt) await lireFiche(cle);
+  }
+}
+const vuIlYA = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 86400 ? ago(iso) : `il y a ${Math.floor(s / 86400)} j`; };
+function cartePliee(c) {
+  const p = c.profile || {};
+  const etat = c.refreshing ? 'mise à jour…' : c.status === 'pending' ? 'lecture à venir' : c.status === 'notfound' && !p.avatar ? 'pas encore dans l’armurerie de Blizzard'
+    : p.armoryUpdatedAt ? `<span title="Dernière mise à jour de la fiche par Blizzard, le plus souvent quand le personnage se déconnecte">vu ${vuIlYA(p.armoryUpdatedAt)}</span>` : '';
+  const image = p.avatar || (p.classSlug ? `/simulateur/icones/classicon_${p.classSlug}.jpg` : '');
+  return `<article class="card pliee cls-${esc(p.classSlug || '')}" data-key="${esc(c.key)}">
+    <button type="button" data-act="ouvrir" data-key="${esc(c.key)}" aria-expanded="false">
+      <span class="avatar"${image ? ` style="background-image:url('${esc(image)}')"` : ''}></span>
+      <span class="who"><b>${esc(c.name)} ${esc(c.surname)}</b>
+        <span class="sub">${[p.class, p.race].filter(Boolean).map(esc).join(' · ')}</span>
+        <span class="sub">${[c.rang && `<span class="rang">${esc(c.rang)}</span>`, etat].filter(Boolean).join(' · ')}</span></span>
+      <span class="lvl">${p.level ? `<span class="lecteur">niveau </span>${esc(p.level)}` : ''}</span>
+    </button></article>`;
+}
+
 function card(c) {
+  if (c.legere && !fiches.has(c.key)) return cartePliee(c);
+  const ouvrable = c.legere;
+  if (ouvrable) c = { ...fiches.get(c.key), refreshing: c.refreshing };
   const p = c.profile;
   const title = `${esc(c.name)} ${esc(c.surname)}`;
   const foot = (extra = '') => `
     <div class="foot">
-      ${extra}<span class="grow">${c.refreshing ? '<span class="spin">⟳</span> mise à jour…'
+      ${ouvrable ? `<button class="btn" data-act="fermer" data-key="${esc(c.key)}" aria-expanded="true">Replier</button>` : ''}${extra}<span class="grow">${c.refreshing ? '<span class="spin">⟳</span> mise à jour…'
         : `Lu ${ago(c.fetchedAt || c.attemptedAt)}${p?.armoryUpdatedAt ? ficheBlizzard(p.armoryUpdatedAt) : ''}`}</span>
       <button class="btn icone" data-act="refresh" data-key="${esc(c.key)}" title="Réactualiser" aria-label="Réactualiser ${title}">⟳</button>
       <button class="btn icone del" data-act="delete" data-key="${esc(c.key)}" title="Retirer" aria-label="Retirer ${title}">✕</button>
@@ -164,7 +195,7 @@ function card(c) {
 
   if (!p) {
     const msg = c.status === 'pending' ? 'Chargement…' : esc(c.error);
-    return `<article class="card" data-key="${esc(c.key)}">
+    return `<article class="card${ouvrable ? ' ouverte vide' : ''}" data-key="${esc(c.key)}">
       <div class="top"><div class="avatar"></div><div class="who">
         <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${title}</a></h2>
         <div class="sub">${esc(c.region.toUpperCase())}</div></div></div>
@@ -360,7 +391,7 @@ function card(c) {
         <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${grade}${esc(p.name)} ${esc(p.surname)}</a></h2>
         <div class="sub"><span class="cls-name">${esc(p.class)}</span> · ${esc(p.race)}
           <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
-        <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())}</div>
+        <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())}${c.guilde?.rang ? ` · ${esc(c.guilde.rang)}` : ''}</div>
       </div>
       <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div></div>
     </div>
@@ -380,7 +411,7 @@ function card(c) {
       ${instances ? `<div><div class="label">Donjons et raids</div><ul class="instances">${instances}</ul></div>` : ''}
     </div>
     ${stale}${foot(sim)}`;
-  const article = (classe, contenu) => `<article class="card${classe} cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">${contenu}</article>`;
+  const article = (classe, contenu) => `<article class="card${ouvrable ? ' ouverte' : ''}${classe} cls-${esc(p.classSlug)}" data-key="${esc(c.key)}">${contenu}</article>`;
   if (!face) return article('', recto);
   // Carte retournée : le verso se pose sur le recto, gardé dessous, invisible et inerte, qui donne sa taille à la
   // carte. Changer d'onglet ne change donc rien à la grille ; le détail du verso défile dans la carte.
@@ -650,7 +681,7 @@ function renderInstances() {
 // pastille VH. Jamais dans le recto caché sous un verso (inerte), qui porte les mêmes boutons.
 const VISIBLE = ':not([inert] *)';
 const focusDe = (el) => {
-  if (!el?.matches?.('button:is([data-act="spe"], [data-act="ameliorer"], [data-act="face"], [data-act="jcj"])')) return null;
+  if (!el?.matches?.('button:is([data-act="spe"], [data-act="ameliorer"], [data-act="face"], [data-act="jcj"], [data-act="ouvrir"], [data-act="fermer"])')) return null;
   const base = `button[data-act="${el.dataset.act}"][data-key="${CSS.escape(el.dataset.key)}"]`;
   const propre = { spe: 'spe', ameliorer: 'slot', face: 'face' }[el.dataset.act];
   return `${base}${propre ? `[data-${propre}="${CSS.escape(el.dataset[propre])}"]` : ''}${VISIBLE}`;
@@ -667,7 +698,7 @@ function render() {
   const vus = Filtres.appliquer(state.characters, reglages);
   renderFiltres(vus.length);
   list.insertAdjacentHTML('afterbegin', vus.length ? vus.map(card).join('')
-    : `<p class="msg">${state.characters.length ? 'Aucun personnage ne correspond à ces filtres.' : 'Aucun personnage. Le bouton « + Ajouter » en suit un.'}</p>`);
+    : `<p class="msg">${state.characters.length ? 'Aucun personnage ne correspond à ces filtres.' : state.guilde ? listeAttendue() : 'Aucun personnage. Le bouton « + Ajouter » en suit un.'}</p>`);
   for (const [cle, y] of defile) {
     const corps = y && list.querySelector(`article.card[data-key="${CSS.escape(cle)}"] .dos > .body`);
     if (corps) corps.scrollTop = y;
@@ -677,10 +708,25 @@ function render() {
   const factions = state.characters.map((c) => c.profile?.faction);
   window.Traversees?.faction(factions.filter((f) => f === 'HORDE').length > factions.filter((f) => f === 'ALLIANCE').length ? 'horde' : 'alliance');
   renderSources();
+  renderGuilde();
+}
+
+// Armurerie à part dont la page d'une guilde donne la liste (guilde.js du serveur) : combien ils sont, et la source
+const listeAttendue = () => {
+  const { etat, erreur } = state.sources.guilde;
+  return etat === 'panne' ? `${esc(erreur)}. Nouvel essai dans moins de trois heures.` : 'Lecture des membres de la guilde…';
+};
+function renderGuilde() {
+  const el = $('#guilde'), membres = state.characters.filter((c) => c.rang);
+  if (!el || !state.guilde) return;
+  const n60 = membres.filter((c) => c.profile?.level >= 60).length;
+  el.innerHTML = `${membres.length ? `<b>${membres.length} membres</b>, dont ${n60} au niveau 60. ` : ''}Liste relue chaque jour sur
+    <a href="${esc(state.guilde.adresse)}" target="_blank" rel="noopener">Armory WoW Forever</a>${state.guilde.lu ? ` (dernière fois ${ago(state.guilde.lu)})` : ''}.`;
+  el.hidden = false;
 }
 
 // État des sources : un voyant et l'âge du dernier passage ; un clic ouvre le détail de chacune
-const SOURCES = { armurerie: 'Armurerie de Blizzard', hv: 'Hôtel des ventes (Umbral Market)', classements: 'Classements des spés' };
+const SOURCES = { guilde: 'Membres de la guilde (Armory WoW Forever)', armurerie: 'Armurerie de Blizzard', hv: 'Hôtel des ventes (Umbral Market)', classements: 'Classements des spés' };
 const ETATS = { ok: 'à jour', panne: 'en erreur', pause: 'en pause', attente: 'pas encore lue' };
 function renderSources() {
   const sources = Object.entries(state.sources || {}).filter(([cle]) => SOURCES[cle]);
@@ -694,7 +740,7 @@ function renderSources() {
       <b>${SOURCES[cle]}</b> <span>${ETATS[x.etat] || ''}${x.reprise ? `, reprise à ${heure(x.reprise)}` : ''}</span>
       <small>${x.lu ? `Dernière lecture réussie ${ago(x.lu)}` : 'Aucune lecture depuis le démarrage du serveur'}</small>
       ${x.erreur ? `<small class="err">${esc(x.erreur)}</small>` : ''}</div></li>`).join('')}</ul>
-    <p>Le serveur relit tous les personnages toutes les ${state.refreshMinutes} min${state.lastFullRefresh ? ` ; dernier passage ${ago(state.lastFullRefresh)}` : ''}.</p>`;
+    <p>Le serveur relit tous les personnages toutes les ${state.refreshMinutes >= 120 ? `${state.refreshMinutes / 60} h` : `${state.refreshMinutes} min`}${state.lastFullRefresh ? ` ; dernier passage ${ago(state.lastFullRefresh)}` : ''}.</p>`;
 }
 function ouvrirSources(oui) {
   $('#sources').hidden = !oui;
@@ -715,7 +761,7 @@ const champFiltre = (n) => formFiltres.elements.namedItem(n);
 let reglages = (() => { try { return Filtres.lire(JSON.parse(localStorage.getItem(FILTRES))); } catch { return { ...Filtres.DEFAUT }; } })();
 champFiltre('niveau').innerHTML = `<option value="">Tous les niveaux</option>${Object.keys(Filtres.NIVEAUX).sort((a, b) => parseInt(b, 10) - parseInt(a, 10))
   .map((n) => `<option value="${n}">Niveau ${n.replace('-', ' à ')}</option>`).join('')}`;
-champFiltre('tri').innerHTML = Object.entries(Filtres.TRIS).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+champFiltre('tri').innerHTML = Object.entries(window.APart?.guilde ? { ...Filtres.TRIS, liste: 'Rang dans la guilde' } : Filtres.TRIS).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
 function renderFiltres(vus) {
   const total = state.characters.length;
   const classes = new Map(state.characters.filter((c) => c.profile?.classSlug).map((c) => [c.profile.classSlug, Filtres.NOMS_CLASSES[c.profile.classSlug] || c.profile.class]));
@@ -741,11 +787,11 @@ formFiltres.addEventListener('submit', (e) => e.preventDefault());
 formFiltres.addEventListener('reset', (e) => { e.preventDefault(); regler({ ...Filtres.DEFAUT }); champFiltre('texte').focus(); });
 
 async function load() {
-  try { state = await api('GET', '/api/characters'); showError(''); render(); }
+  try { state = await api('GET', '/api/characters'); await suivreFiches(); showError(''); render(); }
   catch (e) { showError(`Serveur injoignable : ${e.message}`); }
   // Tant qu'un personnage se met à jour, on réinterroge vite. À la fin des lectures, le journal et les créneaux sont
   // relus tout de suite.
-  const enCours = !!state?.characters.some((c) => c.refreshing || c.status === 'pending');
+  const enCours = state?.sources.guilde?.etat === 'attente' || !!state?.characters.some((c) => c.refreshing || c.status === 'pending');
   if (load.enCours && !enCours) { window.Journal?.relire(); window.Creneaux?.relire(); }
   load.enCours = enCours;
   clearTimeout(load.t);
@@ -761,6 +807,19 @@ function ouvrirBulle(x) {
     b.closest('.piece')?.classList.toggle('ouverte', oui);
   }
 }
+// Une seule carte redessinée, à sa place
+function redessiner(el, c) {
+  el.insertAdjacentHTML('afterend', card(c));
+  const neuf = el.nextElementSibling;
+  el.remove();
+  return neuf;
+}
+// Armurerie à part : ouvre ou replie la fiche d'un personnage
+async function deplier(cle, ouvrir) {
+  if (ouvrir) await lireFiche(cle); else fiches.delete(cle);
+  const el = list.querySelector(`article.card[data-key="${CSS.escape(cle)}"]`), c = state.characters.find((x) => x.key === cle);
+  if (el && c) redessiner(el, c).querySelector(`button[data-act="${ouvrir ? 'fermer' : 'ouvrir'}"]${VISIBLE}`)?.focus({ preventScroll: ouvrir });
+}
 // Montre une face de la carte ('' équipement, 'jcj' ou 'quetes'). Seule cette carte est redessinée, à la même taille
 // (le recto reste sous le verso, voir card()) ; le contenu apparaît en fondu, sauf si le système demande moins de
 // mouvement, et le focus passe à l'onglet de la face.
@@ -770,9 +829,7 @@ function montrerFace(cle, face) {
   if (ouverte?.cle === cle) ouverte = null;
   const el = list.querySelector(`article.card[data-key="${CSS.escape(cle)}"]`), c = state?.characters.find((x) => x.key === cle);
   if (!el || !c) { render(); return; }
-  el.insertAdjacentHTML('afterend', card(c));
-  const neuf = el.nextElementSibling;
-  el.remove();
+  const neuf = redessiner(el, c);
   neuf.querySelector(`button[data-act="face"][data-face="${face}"]${VISIBLE}`)?.focus({ preventScroll: true });
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     neuf.querySelector(`.body${VISIBLE}`)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
@@ -808,7 +865,7 @@ list.addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   if (b.dataset.act === 'spe') {
-    const defaut = state?.characters.find((x) => x.key === b.dataset.key)?.ameliorations?.defaut;
+    const defaut = (fiches.get(b.dataset.key) || state?.characters.find((x) => x.key === b.dataset.key))?.ameliorations?.defaut;
     choisirSpe(b.dataset.key, b.dataset.spe === defaut ? null : b.dataset.spe);
     ouverte = null;
     b.focus({ preventScroll: true }); // Safari ne donne pas le focus au bouton cliqué ; render() le retrouve ainsi
@@ -824,16 +881,18 @@ list.addEventListener('click', async (e) => {
   }
   // Onglet de la carte, ou pastille VH, qui mène à l'onglet JcJ
   if (b.dataset.act === 'face' || b.dataset.act === 'jcj') { montrerFace(b.dataset.key, b.dataset.face ?? 'jcj'); return; }
-  const [region, slug] = b.dataset.key.split('/');
-  const base = `/api/characters/${region}/${encodeURIComponent(slug)}`;
+  const base = cheminDe(b.dataset.key);
   try {
+    if (b.dataset.act === 'ouvrir' || b.dataset.act === 'fermer') { await deplier(b.dataset.key, b.dataset.act === 'ouvrir'); return; }
     if (b.dataset.act === 'delete') {
-      if (!confirm('Retirer ce personnage de la liste ?')) return;
+      const membre = state.characters.find((x) => x.key === b.dataset.key)?.rang;
+      if (!confirm(`Retirer ce personnage de la liste ?${membre ? ' La lecture quotidienne de la guilde ne l’y remettra pas.' : ''}`)) return;
       state = await api('DELETE', base);
     } else {
       b.disabled = true;
       state = await api('POST', `${base}/refresh`);
     }
+    await suivreFiches();
     showError('');
     render();
     window.Journal?.relire(); // fiche relue (nouveaux événements) ou personnage retiré (ses événements partent)
@@ -845,11 +904,10 @@ list.addEventListener('click', async (e) => {
 list.addEventListener('change', async (e) => {
   const sel = e.target.closest?.('.spe-metier select');
   if (!sel) return;
-  const [region, slug] = sel.dataset.key.split('/');
   sel.disabled = true;
   try {
-    state = await api('PUT', `/api/characters/${region}/${encodeURIComponent(slug)}/specialite`,
-      { metier: sel.dataset.metier, specialite: sel.value || null });
+    state = await api('PUT', `${cheminDe(sel.dataset.key)}/specialite`, { metier: sel.dataset.metier, specialite: sel.value || null });
+    if (fiches.has(sel.dataset.key)) await lireFiche(sel.dataset.key);
     showError('');
   } catch (err) { showError(err.message); }
   render();
