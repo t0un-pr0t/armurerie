@@ -88,9 +88,8 @@ const nbParties = (n) => `${nombre(n)} partie${n > 1 ? 's' : ''}`;
 // Rangs de réputation de l'armurerie, du plus bas au plus haut, et leurs noms
 const RANGS_REP = ['HATED', 'HOSTILE', 'UNFRIENDLY', 'NEUTRAL', 'FRIENDLY', 'HONORED', 'REVERED', 'EXALTED'];
 const NOMS_REP = ['Détesté', 'Hostile', 'Inamical', 'Neutre', 'Amical', 'Honoré', 'Révéré', 'Exalté'];
-const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
 // Source d'un objet en HTML, le nom de chaque quête en lien Wowhead (copie d'Equipement.sourceHtml, que la page
-// d'accueil ne charge pas) : sa page quand on en connaît le numéro, une recherche sinon
+// d'accueil ne charge pas) : sa page quand on en connaît le numéro, une recherche sinon (en anglais, comme le nom)
 const QUETE_SOURCE = /^(Quest(?: reward)?: )(.+?)(?=\s\(|,\s|$)/;
 function sourceHtml(source, quete) {
   const parts = String(source || '').replace(/\s*Classic\s*$/, '').split(' · ');
@@ -98,7 +97,7 @@ function sourceHtml(source, quete) {
   return parts.map((x) => {
     const m = QUETE_SOURCE.exec(x);
     if (!m) return esc(x);
-    const url = une && quete != null ? `https://www.wowhead.com/forever/quest=${encodeURIComponent(quete)}`
+    const url = une && quete != null ? `https://www.wowhead.com/forever/fr/quest=${encodeURIComponent(quete)}`
       : `https://www.wowhead.com/forever/search?q=${encodeURIComponent(m[2])}`;
     return `${esc(m[1])}<a class="quete" href="${url}" target="_blank" rel="noopener" title="La quête sur Wowhead">${esc(m[2])}</a>${esc(x.slice(m[0].length))}`;
   }).join(' · ');
@@ -331,7 +330,7 @@ function card(c) {
   const propose = (x) => {
     const quoi = [sourceHtml(x.source, x.quete), x.niveauRequis ? `niveau ${x.niveauRequis}` : '',
       x.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
-    return `<li><a class="${esc(x.qualite)}" href="${wowhead(x.id)}" target="_blank" rel="noopener">${x.icone
+    return `<li><a class="${esc(x.qualite)}" ${Wowhead.lien(x)}>${x.icone
       ? `<img src="${esc(x.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(x.nom)}</span></a>${quoi ? `<small>${quoi}</small>` : ''}${reputation(x.reputation)}${pieceEnsemble(x.pieceEnsemble)}</li>`;
   };
   // Objet déjà porté (sac.js) qui vaut plus que l'objet signalé : sa valeur sur la même échelle, et la date de la
@@ -343,14 +342,15 @@ function card(c) {
   const ensemblePerdu = (e, taux) => (e ? `<p class="ensemble-perdu"><span aria-hidden="true">⚠</span> Le remplacer ramène
           <b>${esc(e.nom)}</b> à ${e.a}/${e.total} et désactive : ${e.perdus.map((x) => `${esc(x.texte)}${x.compte ? ` (compté dans les ${taux})` : ''}`).join(' ; ')}.</p>` : '');
   const gear = p.gear.map((g) => {
+    const nom = esc(`${g.slotName} : ${g.name}`);
     const icone = (attr) => `<a class="icone ${esc(g.quality)}" style="background-image:url('${esc(g.icon)}')"
-      href="${wowhead(g.id)}" target="_blank" rel="noopener" ${attr}></a>`;
+      ${Wowhead.lien(g)} data-nom="${esc(g.name)}" aria-label="${nom}"${attr}></a>`;
     const a = groupe?.resultat[g.slot];
-    if (!a) return icone(`title="${esc(g.slotName)} : ${esc(g.name)}"`);
+    if (!a) return icone(` title="${nom}"`);
     const taux = `${Math.round(a.ratio * 100)}\u202f%`;
     const id = `amelioration-${c.key}-${g.slot}`.replace(/[^\w-]/g, '-');
     const ouvert = ouverte?.cle === c.key && ouverte.slot === g.slot;
-    return `<span class="piece${ouvert ? ' ouverte' : ''}">${icone(`aria-label="${esc(`${g.slotName} : ${g.name}`)}"`)}<button type="button" class="ameliorer"
+    return `<span class="piece${ouvert ? ' ouverte' : ''}">${icone('')}<button type="button" class="ameliorer"
         data-act="ameliorer" data-key="${esc(c.key)}" data-slot="${esc(g.slot)}" aria-expanded="${ouvert}" aria-controls="${id}"
         aria-label="${esc(`Amélioration possible : ${g.slotName}`)}">!</button>
       <div class="bulle-objet" id="${id}">
@@ -531,7 +531,7 @@ function verso(c, { horde, onglets, pied }) {
     const combien = r ? partiesPour(r.manque, rythme) : '';
     const rep = r?.atteinte ? `<small class="rep ok"><b aria-hidden="true">✓</b> ${esc(r.requisNom)} atteint : achetable</small>`
       : `<small class="rep">${esc(x.requis.nom)} requis${r ? ` · encore ${nombre(r.manque)} points${combien ? ` · ${combien}` : ''}` : ''}</small>`;
-    return `<li><a class="${esc(o.qualite)}" href="${wowhead(o.id)}" target="_blank" rel="noopener">${o.icone
+    return `<li><a class="${esc(o.qualite)}" ${Wowhead.lien(o)}>${o.icone
       ? `<img src="${esc(o.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(o.nom)}</span></a><small>${esc(quoi)}${gain(x)}</small>${rep}</li>`;
   };
   // Spé à plusieurs arbres choisie (l'Hybride JcJ du druide) : ses talents face à ceux de la fiche (Equipement.suiviBuild),
@@ -623,7 +623,7 @@ function verso(c, { horde, onglets, pied }) {
 // zones de Forever marquées), puis les donjons de son niveau et leurs quêtes importantes : où chacune commence et, à
 // déplier, la suite de quêtes qui y mène, dans l'ordre (Quetes.pour, filtré par faction et classe). Même face que le
 // verso JcJ : en-tête et pied fixes, le reste défile.
-const wowheadQuete = (id) => `https://www.wowhead.com/forever/quest=${encodeURIComponent(id)}`;
+const wowheadQuete = (id) => `https://www.wowhead.com/forever/fr/quest=${encodeURIComponent(id)}`;
 const ouCommence = (x) => {
   const un = (d) => [esc(d.qui || ''), d.ou ? ` — ${esc(d.ou)}${d.xy ? ` (${d.xy[0]}, ${d.xy[1]})` : ''}` : ''].join('');
   const qui = x.choix ? x.choix.map(un).join(' <i>ou</i> ') : x.qui ? un(x) : '';
@@ -937,10 +937,10 @@ list.addEventListener('change', async (e) => {
   render();
 });
 
-// La bulle ouverte se ferme d'un clic ailleurs (un clic dedans, sur un lien, la garde), quand le focus clavier la
-// quitte, ou avec Échap (le focus revient alors à son « ! »)
+// La bulle ouverte se ferme d'un clic ailleurs (un clic dedans, sur un lien, la garde ; sur l'infobulle Wowhead qu'un
+// téléphone montre en plein écran aussi), quand le focus clavier la quitte, ou avec Échap (le focus revient alors à son « ! »)
 document.addEventListener('click', (e) => {
-  if (ouverte && !e.target.closest?.('.piece.ouverte')) ouvrirBulle(null);
+  if (ouverte && !e.target.closest?.('.piece.ouverte, .wowhead-tooltip-screen')) ouvrirBulle(null);
 });
 // Blocs du verso Quêtes ouverts ou fermés à la main : retenus pour le prochain redessin (« toggle » ne remonte pas)
 list.addEventListener('toggle', (e) => {

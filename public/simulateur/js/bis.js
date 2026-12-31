@@ -188,8 +188,8 @@
     const info = [o.sousType, o.niveauRequis ? `niveau ${o.niveauRequis}` : ''].filter(Boolean).join(' · ');
     return `<div class="objet">
       ${o.icone ? `<img src="${esc(o.icone)}" alt="" width="36" height="36" loading="lazy">` : '<span></span>'}
-      <div><a class="${QUALITE_CLS[o.qualite] || ''}" href="https://www.wowhead.com/forever/item=${o.id}" target="_blank" rel="noopener">${esc(o.nom)}</a> <span class="discret" style="font-size:12px">${esc(info)}</span></div>
-      <div class="stats">${esc(statsTexte(o)) || '<span class="discret">Pas de statistiques : il vaut par son effet (voir l\'infobulle Wowhead)</span>'}</div>
+      <div><a class="${QUALITE_CLS[o.qualite] || ''}" ${Wowhead.lien(o)}>${esc(o.nom)}</a> <span class="discret" style="font-size:12px">${esc(info)}</span></div>
+      <div class="stats">${esc(statsTexte(o)) || '<span class="discret">Pas de statistiques : il vaut par son effet (voir l\'infobulle)</span>'}</div>
       <div class="source">${marques}${sourceFr(E.sourceHtml(c.source, c.quete ?? c.lienQuete))}${c.origine === 'catalogue' ? ' · <span title="Objet du catalogue de Timesaver, absent des listes BiS de la classe">hors listes</span>' : c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>${note}
     </div>`;
   }
@@ -201,8 +201,9 @@
   function carteButin(c) {
     const pct = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
     const chance = c.chance != null ? `${pct.format(c.chance)} % de chances${c.jeton ? ' (le jeton)' : ''}` : c.quete != null ? "quête de la tête d'Onyxia" : '';
-    const gain = c.gain > 0.005 ? `<b>+${Math.round(c.gain * 100)} %</b> face à ${esc(c.avant.nom)}, le meilleur avant les raids`
-      : c.gain != null ? `Pas mieux, en statistiques seules, que ${esc(c.avant.nom)}, le meilleur avant les raids` : '';
+    const avant = c.avant && `<a class="${QUALITE_CLS[c.avant.qualite] || ''}" ${Wowhead.lien(c.avant)}>${esc(c.avant.nom)}</a>`;
+    const gain = c.gain > 0.005 ? `<b>+${Math.round(c.gain * 100)} %</b> face à ${avant}, le meilleur avant les raids`
+      : c.gain != null ? `Pas mieux, en statistiques seules, que ${avant}, le meilleur avant les raids` : '';
     return `<div class="carte${c.meilleur ? ' top' : ''}"><div class="tete"><b>${esc(c.emplacementNom)}</b><span>${chance}</span></div>
       ${objetHtml(c)}${gain ? `<div class="gain">${gain}</div>` : ''}</div>`;
   }

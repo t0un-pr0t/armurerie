@@ -379,7 +379,7 @@
     const rows = eq.lignes.map((l) => {
       const o = l.objet;
       const objet = o
-        ? `<div class="qui">${o.icone ? `<img src="${esc(o.icone)}" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<div style="min-width:0"><span class="nom ${QUALITE_CLS[o.qualite] || ''}">${esc(o.nom)}</span><div class="discret" style="font-size:12px">${esc([E.NOMS_QUALITE[o.qualite], o.sousType, l.ilvl ? `niveau d'objet ≈ ${l.ilvl}` : ''].filter(Boolean).join(' · '))}</div></div></div>`
+        ? `<div class="qui">${o.icone ? `<img src="${esc(o.icone)}" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<div style="min-width:0"><a class="nom ${QUALITE_CLS[o.qualite] || ''}" ${Wowhead.lien(o)}>${esc(o.nom)}</a><div class="discret" style="font-size:12px">${esc([E.NOMS_QUALITE[o.qualite], o.sousType, l.ilvl ? `niveau d'objet ≈ ${l.ilvl}` : ''].filter(Boolean).join(' · '))}</div></div></div>`
         : '<span class="discret">Emplacement vide</span>';
       return `<tr class="${retard.has(l.emplacement) ? 'retard' : ''}"><td>${esc(l.emplacementNom)}${retard.has(l.emplacement) ? '<div class="etiquette">à remplacer</div>' : ''}</td><td>${objet}</td>
         <td style="min-width:130px">${jauge(l.horsDonjon)}</td><td style="min-width:130px">${jauge(l.donjon)}</td>${dpsCell(l)}</tr>`;
@@ -396,7 +396,7 @@
     const quoi = [(c.source || '').replace(/\s*Classic\s*$/, ''), c.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
     const quoiHtml = [E.sourceHtml(c.source, c.quete ?? c.lienQuete), c.classic ? 'objet Classic, présence dans Forever non confirmée' : ''].filter(Boolean).join(' · ');
     return `<td><div class="qui">${o.icone ? `<img src="${esc(o.icone)}" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<div style="min-width:0">`
-      + `<a class="nom ${QUALITE_CLS[o.qualite] || ''}" href="https://www.wowhead.com/forever/item=${o.id}" target="_blank" rel="noopener">${esc(o.nom)}</a>${porte ? ' <span class="deja">porté</span>' : ''}`
+      + `<a class="nom ${QUALITE_CLS[o.qualite] || ''}" ${Wowhead.lien(o)}>${esc(o.nom)}</a>${porte ? ' <span class="deja">porté</span>' : ''}`
       + `<div class="discret source" title="${esc(quoi)}">${quoiHtml}</div>${note}</div></div></td>`;
   }
   function afficherEquipementReel(eq) {
@@ -419,7 +419,7 @@
     const rows = eq.lignes.map((l) => {
       const o = l.objet;
       const objet = o
-        ? `<div class="qui">${o.icone ? `<img src="${esc(o.icone)}" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<div style="min-width:0"><span class="nom ${QUALITE_CLS[o.qualite] || ''}">${esc(o.nom)}</span><div class="discret source">${esc([E.NOMS_QUALITE[o.qualite], o.sousType, o.arme ? `${n1.format(o.arme.dps)} DPS` : ''].filter(Boolean).join(' · '))}</div></div></div>`
+        ? `<div class="qui">${o.icone ? `<img src="${esc(o.icone)}" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<div style="min-width:0"><a class="nom ${QUALITE_CLS[o.qualite] || ''}" ${Wowhead.lien(o)}>${esc(o.nom)}</a><div class="discret source">${esc([E.NOMS_QUALITE[o.qualite], o.sousType, o.arme ? `${n1.format(o.arme.dps)} DPS` : ''].filter(Boolean).join(' · '))}</div></div></div>`
         : '<span class="discret">Emplacement vide</span>';
       const j = (x, nom) => `<div class="mini"><small>${nom}</small>${x == null ? '<span class="discret">—</span>' : jauge(x)}</div>`;
       const jauges = l.garde ? '<td class="discret">non simulé</td>' : `<td style="min-width:140px">${j(l.horsDonjon, 'vs pré-BiS')}${j(l.donjon, 'vs BiS')}</td>`;
@@ -597,7 +597,7 @@
     };
     $('duel-bilans').innerHTML = bilan(r.bilans[m], `Dégâts de ${moi.nom}`) + bilan(r.bilans[a], `Dégâts de ${adv.nom}`);
     // Couleurs du journal : c0 pour le personnage, c1 pour l'adversaire, quel que soit le côté de départ
-    $('duel-journal').innerHTML = r.journal.map((l) => `<li class="c${l.cote == null ? '' : l.cote === m ? 0 : 1} ${esc(l.type)}"><span class="num discret">${n1.format(l.t)} s</span>${icone(l.icone)}<span>${esc(l.texte)}</span></li>`).join('');
+    $('duel-journal').innerHTML = r.journal.map((l) => `<li class="${l.cote == null ? '' : l.cote === m ? 'vous' : 'adv'} ${esc(l.type)}"><span class="num discret">${n1.format(l.t)} s</span>${icone(l.icone)}<span>${esc(l.texte)}</span></li>`).join('');
     // La courbe se dessine à la largeur réelle de la fenêtre : le texte garde sa taille sur téléphone
     $('duel-courbe').innerHTML = courbe(r, adv, $('duel-courbe').clientWidth);
     $('duel-journal').parentNode.scrollTop = 0;

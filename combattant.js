@@ -131,6 +131,14 @@ function ensembleDe(set) {
     pieces: items.map((x) => x.item?.id).filter(Boolean), effets };
 }
 
+// L'exemplaire porté, tel que Wowhead le lit dans data-wowhead (public/wowhead.js) : suffixe aléatoire (« de l'ours »),
+// enchantements et pièces portées de l'ensemble. null : rien de particulier.
+function exemplaire(o) {
+  const x = { bonus: o.bonus_list, ench: o.enchantments?.map((e) => e.enchantment_id),
+    pcs: o.set?.items?.filter((p) => p.is_equipped).map((p) => p.item?.id) };
+  return Object.entries(x).filter(([, l]) => l?.length).map(([k, l]) => `${k}=${l.join(':')}`).join('&') || null;
+}
+
 // Arme qui est un outil de métier (canne à pêche) : elle demande un métier pour être tenue, ou c'en est le sous-type.
 // Les autres objets qui demandent un métier (lunettes d'ingénieur…) restent de l'équipement.
 const outil = (o) => !!o.weapon && (!!o.requirements?.skill?.profession || /^(canne à pêche|fishing pole)$/i.test(o.item_subclass?.name || ''));
@@ -143,7 +151,7 @@ function equipement(gear) {
       const k = s.type?.type;
       if (k && typeof s.value === 'number') stats[k.replace(/,$/, '')] = (stats[k.replace(/,$/, '')] || 0) + s.value;
     }
-    const w = o.weapon;
+    const w = o.weapon, wowhead = exemplaire(o);
     return {
       emplacement, id: o.item?.id || o.id || null, emplacementNom: o.slot?.name || emplacement, type: o.inventory_type?.type || null,
       nom: o.name, qualite: o.quality?.type || null, niveauRequis: o.requirements?.level?.value || null,
@@ -153,6 +161,7 @@ function equipement(gear) {
       pct: pourcentages((o.spells || []).map((x) => x.description)),
       ...(o.set ? { ensemble: ensembleDe(o.set) } : {}),
       ...(outil(o) ? { outil: true } : {}),
+      ...(wowhead ? { wowhead } : {}),
     };
   });
 }
@@ -201,4 +210,4 @@ function convertirCombattant(entree, c) {
   };
 }
 
-module.exports = { convertirCombattant, arbreDe, arbresDe, equipement, pourcentages, effetEnsemble, ensembleDe, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };
+module.exports = { convertirCombattant, arbreDe, arbresDe, equipement, exemplaire, pourcentages, effetEnsemble, ensembleDe, lireStats, cleEmplacement, CLASSES, ARBRES, sansAccent };

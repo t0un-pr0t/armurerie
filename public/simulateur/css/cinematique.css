@@ -126,7 +126,7 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .journal ol { list-style: none; margin: 0; padding: 0; }
 .journal li { display: grid; grid-template-columns: 46px 20px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 8px 3px 6px; border-left: 3px solid var(--c); }
 .journal li:nth-child(odd) { background: var(--panel-2); }
-.journal li.c0 { --c: var(--vous); } .journal li.c1 { --c: var(--adv); }
+.journal li.vous { --c: var(--vous); } .journal li.adv { --c: var(--adv); }
 .journal li img { width: 20px; height: 20px; border-radius: 3px; }
 .journal li.cc span:last-child { font-weight: 600; }
 .journal li.soin span:last-child { color: var(--bon); }

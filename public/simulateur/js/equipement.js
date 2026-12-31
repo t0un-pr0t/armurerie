@@ -326,7 +326,7 @@
     return parts.map((x) => {
       const m = QUETE_SOURCE.exec(x);
       if (!m) return escHtml(x);
-      const url = une && quete != null ? `https://www.wowhead.com/forever/quest=${encodeURIComponent(quete)}`
+      const url = une && quete != null ? `https://www.wowhead.com/forever/fr/quest=${encodeURIComponent(quete)}`
         : `https://www.wowhead.com/forever/search?q=${encodeURIComponent(m[2])}`;
       return `${escHtml(m[1])}<a class="quete" href="${url}" target="_blank" rel="noopener" title="La quête sur Wowhead">${escHtml(m[2])}</a>${escHtml(x.slice(m[0].length))}`;
     }).join(' · ');
@@ -1176,7 +1176,7 @@
         pris.add(k.id);
         r.vDeja = meilleur.v + reste;
         r.dejaMieux = { id: k.id, nom: k.nom, icone: k.icone || null, qualite: k.qualite || null, vu: meilleur.x.dernier || null,
-          ratio: r.vDeja / r.candidats.reduce((s, c) => s + c.valeur, 0) };
+          ratio: r.vDeja / r.candidats.reduce((s, c) => s + c.valeur, 0), ...(k.wowhead ? { wowhead: k.wowhead } : {}) };
       }
     }
     return res;

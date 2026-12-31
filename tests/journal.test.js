@@ -35,6 +35,7 @@ test('journal : niveau, objets rares et épiques, grade', () => {
   const gear = (...g) => fiche({ gear: [...fiche().gear, ...g] });
   assert.deepStrictEqual(evenements(fiche(), gear({ slot: 'back', slotName: 'Dos', id: 3, name: 'Cape du gardien', quality: 'RARE', icon: 'i3' })),
     [{ type: 'objet', id: 3, nom: 'Cape du gardien', qualite: 'RARE', icone: 'i3', emplacement: 'Dos' }]);
+  assert.strictEqual(evenements(fiche(), gear({ id: 3, name: 'Cape de l’ours', quality: 'RARE', wowhead: 'bonus=12722' }))[0].wowhead, 'bonus=12722');
   assert.deepStrictEqual(types(evenements(fiche(), gear({ id: 4, name: 'Bâton', quality: 'EPIC' }))), ['objet']);
   assert.deepStrictEqual(evenements(fiche(), gear({ id: 5, name: 'Bottes vertes', quality: 'UNCOMMON' })), [], 'objet vert : rien');
   assert.deepStrictEqual(evenements(fiche({ gear: [] }), gear({ id: 4, name: 'Bâton', quality: 'EPIC' })), [], 'équipement vide avant : rien');

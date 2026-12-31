@@ -35,7 +35,8 @@ function evenements(avant, apres) {
     const portes = new Set(avant.gear.map((g) => g.id));
     for (const g of apres.gear) {
       if (g.id == null || portes.has(g.id) || !QUALITES_NOTEES.includes(g.quality)) continue;
-      ev.push({ type: 'objet', id: g.id, nom: g.name, qualite: g.quality, icone: g.icon || null, emplacement: g.slotName || null });
+      ev.push({ type: 'objet', id: g.id, nom: g.name, qualite: g.quality, icone: g.icon || null, emplacement: g.slotName || null,
+        ...(g.wowhead ? { wowhead: g.wowhead } : {}) });
     }
   }
 

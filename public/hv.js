@@ -138,7 +138,7 @@
     const nomEn = o.nomEn && o.nomEn !== o.nom ? `${o.nomEn} · ` : '';
     return `<tr>
       <td class="objet"><a class="${esc(o.qualite || 'COMMON')}" href="${esc(o.lien)}" target="_blank" rel="noopener"
-          title="${esc(`${nomEn}page Umbral Market`)}">${o.icone
+          data-wowhead="item=${o.id}&amp;domain=fr.forever" data-note="${esc(`${nomEn}clic : page Umbral Market`)}" title="${esc(`${nomEn}page Umbral Market`)}">${o.icone
           ? `<img src="${esc(o.icone)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="img"></span>'}<span>${esc(o.nom)}</span></a>
         <small>${esc(etat)}</small>${o.erreur ? `<small class="err">Dernière lecture en échec : ${esc(o.erreur)}</small>` : ''}</td>
       <td class="actuel${absent ? ' ancien' : ''}" data-label="Actuel">${a

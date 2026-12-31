@@ -165,7 +165,7 @@
     const marque = c.raid ? '<span class="marque donjon">raid</span>' : c.donjon ? '<span class="marque donjon">donjon</span>' : '';
     return `<div class="objet">
       ${o.icone ? `<img src="${esc(o.icone)}" alt="" width="36" height="36" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}
-      <div><a class="${QUALITE_CLS[o.qualite] || ''}" href="https://www.wowhead.com/forever/fr/item=${o.id}" target="_blank" rel="noopener">${esc(o.nom)}</a> <span class="discret petit">${esc(info)}</span></div>
+      <div><a class="${QUALITE_CLS[o.qualite] || ''}" ${Wowhead.lien(o)}>${esc(o.nom)}</a> <span class="discret petit">${esc(info)}</span></div>
       <div class="stats">${esc(statsTexte(o))}</div>
       <div class="source">${marque}${E.sourceHtml(c.source, c.quete ?? c.lienQuete)}</div>
     </div>`;

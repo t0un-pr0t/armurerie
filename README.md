@@ -91,6 +91,15 @@ Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne
 - Apparence : `public/theme.css` (couleurs, menu, boutons) et `public/nav.js` (menu) sont communs à toutes les pages,
   toujours en sombre. Une nouvelle page s'ajoute au menu dans `PAGES` de `nav.js`. `public/commun.js` : fonctions communes
   à la page des personnages et à l'hôtel des ventes (appel à l'API, instance).
+- Infobulles : au survol d'un objet ou d'une quête, sa fiche du jeu en français, par le script officiel de Wowhead
+  (`public/wowhead.js`). Le focus clavier la montre aussi ; sur un téléphone, une touche ouvre celle de l'objet en plein
+  écran, avec un bouton vers sa page (une quête ouvre sa page directement).
+  - L'objet est montré tel qu'il est porté : suffixe (« de l'ours »), enchantement, pièces d'ensemble. C'est le champ
+    `wowhead` de l'objet (`exemplaire` dans `combattant.js`), écrit à chaque lecture de la fiche.
+  - Une page qui montre des objets charge `/wowhead.js` avant ses scripts et écrit ses liens avec `Wowhead.lien(objet)`.
+    Les pages Armurerie à part et les pages cachées l'ont aussi. À l'hôtel des ventes, le lien mène toujours à Umbral Market.
+  - Le navigateur du visiteur charge le script et sa feuille de style (environ 100 Ko) chez wow.zamimg.com, puis chaque
+    fiche chez nether.wowhead.com. Bloqué ou en panne : les liens restent, avec leur titre.
 - Champs de bataille : victoires et défaites par carte (Bassin d'Arathi, Goulet des Chanteguerres,
   Îles des Sombrelances), lues dans l'onglet JcJ (`…/character/<slug>/pvp.json`). L'armurerie ne liste que les
   cartes déjà jouées ; les trois sont toujours affichées, à zéro si besoin.
@@ -480,7 +489,8 @@ soins, tank), tenues à jour au fil des rééquilibrages.
 
 Tests : `npm test` (arène, scénarios et cinématique, conversion des combattants sur les fiches figées
 de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer par spé et réputations, icônes du moteur, journal
-d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
+d'activité, infobulles Wowhead : objet porté, liens et pages,
+suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
 fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés, lecture de l'armurerie avec un faux Blizzard, tri et
 filtres, armurerie à part : adresses et séparation sur un vrai serveur, liste d'une guilde : page, rythme,

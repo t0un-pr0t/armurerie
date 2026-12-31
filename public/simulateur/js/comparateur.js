@@ -118,7 +118,7 @@
   function afficherPorte() {
     const o = porte();
     $('porte').innerHTML = o
-      ? `${o.icone ? `<img src="${esc(o.icone)}" alt="" loading="lazy">` : ''}<div><span class="discret">Porté :</span> <b>${esc(o.nom)}</b><div class="discret">${esc(texteObjet(o)) || 'sans statistique'}</div></div>`
+      ? `${o.icone ? `<img src="${esc(o.icone)}" alt="" loading="lazy">` : ''}<div><span class="discret">Porté :</span> <b><a ${Wowhead.lien(o)}>${esc(o.nom)}</a></b><div class="discret">${esc(texteObjet(o)) || 'sans statistique'}</div></div>`
       : '<span class="discret">Rien n\'est porté à cet emplacement.</span>';
   }
   // Dégâts d'arme pré-remplis avec ceux de l'arme portée : on ne change que ce qui diffère

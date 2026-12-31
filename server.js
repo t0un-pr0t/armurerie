@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { convertirCombattant, arbresDe, cleEmplacement, ensembleDe, CLASSES } = require('./combattant.js');
+const { convertirCombattant, arbresDe, cleEmplacement, ensembleDe, exemplaire, CLASSES } = require('./combattant.js');
 const Equipement = require('./public/simulateur/js/equipement.js');
 const Armurerie = require('./armurerie.js');
 const Hv = require('./hv.js');
@@ -197,6 +197,7 @@ function simplify(c) {
     name: it.name,
     quality: it.quality?.type,
     icon: icon(it),
+    wowhead: exemplaire(it) || undefined, // absent : l'objet tel quel
   }));
   const prof = (p) => ({
     name: p.name,

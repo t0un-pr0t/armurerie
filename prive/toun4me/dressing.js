@@ -156,7 +156,7 @@
       ${dif.length ? `<p class="dif">À la place de ${esc(avant.objet.nom)}&nbsp;: ${dif.map(([k, d]) => `${ecart(k, d)} ${STATS[k]}`).join(', ')}</p>` : ''}
       ${c.portee ? '' : `<p class="ou">${source(c)}</p>`}${q ? `<p class="ou">C’est dans ton parcours&nbsp;: <a href="#parcours/${q.boucle.id}/${q.quete.id}">${esc(q.quete.nom)}</a>, ${esc(q.boucle.titre)}.</p>` : ''}
       ${ep ? `<p>Au niveau 60, sa version épique demande le grade ${prix[c.emp].grade}&nbsp;: ${esc(ep.nom)}.</p>` : ''}
-      <p class="liens"><a href="https://www.wowhead.com/forever/fr/item=${o.id}" target="_blank" rel="noopener">Voir sur Wowhead</a></p>`;
+      <p class="liens"><a ${Wowhead.lien(o)} data-nom="${esc(o.nom)}">Voir sur Wowhead</a></p>`;
   }
   function pieces() {
     for (const [id, l] of [['pieces-g', tenue.pieces.filter((c) => aGauche(c.emp))], ['pieces-d', tenue.pieces.filter((c) => !aGauche(c.emp))]]) $(id).innerHTML = l.map(ligne).join('');

@@ -25,7 +25,6 @@ window.Journal = (() => {
   let deplie = false;
   let dessine = '';
 
-  const wowhead = (id) => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
   const jour = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const veille = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return jour(d); };
   const hhmm = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -54,7 +53,7 @@ window.Journal = (() => {
       case 'niveau':
         return e.a - e.de === 1 ? `atteint le niveau ${e.a}` : `passe du niveau ${e.de} au niveau ${e.a}`;
       case 'objet':
-        return `équipe <a class="objet ${esc(e.qualite)}" href="${wowhead(e.id)}" target="_blank" rel="noopener"${
+        return `équipe <a class="objet ${esc(e.qualite)}" ${Wowhead.lien(e)}${
           e.emplacement ? ` title="${esc(`${e.emplacement} : ${e.nom}`)}"` : ''}>${e.icone
           ? `<img src="${esc(e.icone)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${esc(e.nom)}</a>`;
       case 'grade':

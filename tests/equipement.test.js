@@ -195,11 +195,11 @@ test('onglet Onyxia : butin utile à la spé, résistance au feu, bonus contre l
 test('sourceHtml : le nom de la quête en lien Wowhead, sa page si son numéro est connu, une recherche sinon', () => {
   const lien = (url, nom) => `<a class="quete" href="${url}" target="_blank" rel="noopener" title="La quête sur Wowhead">${nom}</a>`;
   assert.strictEqual(E.sourceHtml('Quest: Sweet Amber (Westfall)', 53),
-    `Quest: ${lien('https://www.wowhead.com/forever/quest=53', 'Sweet Amber')} (Westfall)`);
+    `Quest: ${lien('https://www.wowhead.com/forever/fr/quest=53', 'Sweet Amber')} (Westfall)`);
   assert.strictEqual(E.sourceHtml("Quest: Arugal Must Die, Shadowfang Keep Classic", null),
     `Quest: ${lien('https://www.wowhead.com/forever/search?q=Arugal%20Must%20Die', 'Arugal Must Die')}, Shadowfang Keep`);
   assert.strictEqual(E.sourceHtml("Quest reward: The Wrath of Rath'mael, level 22", 7),
-    `Quest reward: ${lien('https://www.wowhead.com/forever/quest=7', 'The Wrath of Rath&#39;mael')}, level 22`);
+    `Quest reward: ${lien('https://www.wowhead.com/forever/fr/quest=7', 'The Wrath of Rath&#39;mael')}, level 22`);
   // Deux quêtes : le numéro (seule récompense d'une quête) ne dit pas laquelle, recherche pour chacune
   assert.match(E.sourceHtml('Quest: Bring the Light (Razorfen Downs) (Alliance) · Quest: Bring the End (Razorfen Downs) (Horde)', 9),
     /search\?q=Bring%20the%20Light.* · Quest: .*search\?q=Bring%20the%20End/);
@@ -209,7 +209,7 @@ test('sourceHtml : le nom de la quête en lien Wowhead, sa page si son numéro e
   const c = E.choixBis({ classe: 'druide', spec: 'farouche', niveau: 25, faction: 'Alliance' }, bis('druide'));
   const quetes = c.lignes.map((l) => l.pre).filter((x) => x && /^Quest/.test(x.source));
   assert.ok(quetes.length > 0);
-  for (const x of quetes) assert.match(E.sourceHtml(x.source, x.quete), /class="quete" href="https:\/\/www\.wowhead\.com\/forever\/(quest=\d+|search\?q=)/);
+  for (const x of quetes) assert.match(E.sourceHtml(x.source, x.quete), /class="quete" href="https:\/\/www\.wowhead\.com\/forever\/(fr\/quest=\d+|search\?q=)/);
 });
 
 test('sourceFr : les mots des sites en français, sans toucher aux adresses des liens', () => {
@@ -848,7 +848,7 @@ test('sac : l\'objet déjà porté qui vaut plus que l\'objet signalé, et seule
   assert.ok(Object.values(sans).every((a) => !('dejaMieux' in a) && !('vDeja' in a)));
 
   const a = par({ ...p, sac: sac(objet('head', 20, 'Casque gardé', 'HEAD', 8, { qualite: 'UNCOMMON', icone: 'casque.jpg' }),
-    objet('foot', 21, 'Bottes gardées', 'FEET', 15), objet('rightFinger', 22, 'Anneau gardé', 'FINGER', 6)) });
+    objet('foot', 21, 'Bottes gardées', 'FEET', 15, { wowhead: 'bonus=12722' }), objet('rightFinger', 22, 'Anneau gardé', 'FINGER', 6)) });
   // Le casque gardé vaut plus que le porté, moins que le casque accessible, toujours proposé
   assert.deepStrictEqual(a.head.dejaMieux, { id: 20, nom: 'Casque gardé', icone: 'casque.jpg', qualite: 'UNCOMMON', vu, ratio: a.head.dejaMieux.ratio });
   assert.ok(pres(a.head.dejaMieux.ratio, int(8) / int(12)));
@@ -856,6 +856,7 @@ test('sac : l\'objet déjà porté qui vaut plus que l\'objet signalé, et seule
   assert.ok(!('vDeja' in a.head));
   // Les bottes gardées valent plus que les bottes accessibles : plus rien à proposer, elles sont à remettre
   assert.ok(pres(a.foot.dejaMieux.ratio, int(15) / int(12)));
+  assert.strictEqual(a.foot.dejaMieux.wowhead, 'bonus=12722', 'son exemplaire, pour l’infobulle');
   assert.deepStrictEqual(a.foot.propose, []);
   // Un anneau du sac va à l'un ou l'autre doigt, une seule fois : à la place du plus faible des deux
   assert.strictEqual(a.leftFinger.dejaMieux.nom, 'Anneau gardé');
