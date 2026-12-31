@@ -1,15 +1,14 @@
-// Armureries à part (In Memoria) : adresses, pages à leur nom, mot de passe ; puis le vrai serveur, réseau coupé, pour vérifier
+// Armureries à part (In Memoria) : adresses, pages à leur nom ; puis le vrai serveur, réseau coupé, pour vérifier
 // que rien ne passe du site à l'armurerie à part, ni l'inverse. La liste donnée par la guilde : guilde.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { A_PART, PAGES, situer, habiller, refus } = require('../a-part.js');
+const { PAGES, situer, habiller } = require('../a-part.js');
 const { demarrer } = require('./serveur.js');
 
 const RACINE = path.join(__dirname, '..');
 const SITE = 'armurerie.exemple.fr', DOMAINE = 'in-memoria.exemple.fr';
-const base64 = (s) => `Basic ${Buffer.from(s).toString('base64')}`;
 const page = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
 
 test('adresses : /in-memoria et ses pages, le reste du site inchangé', () => {
@@ -59,24 +58,6 @@ test('pages : à son nom, menu de quatre pages, rien du site', () => {
   for (const x of ['id="choix-instance"', 'id="hv"', 'id="creneaux"', '/traversees.js', '/hv.js', '/creneaux.js']) assert.ok(page('public/index.html').includes(x), x);
 });
 
-test('modifier : mot de passe exact, page de la même adresse, et rien sans la variable', (t) => {
-  const { variable } = A_PART['in-memoria'], avant = process.env[variable];
-  t.after(() => { if (avant === undefined) delete process.env[variable]; else process.env[variable] = avant; });
-  const lieu = { nom: 'in-memoria' }, essai = (method, headers = {}) => refus({ method, headers }, lieu);
-  delete process.env[variable];
-  assert.equal(essai('GET'), null);
-  assert.equal(essai('POST', { authorization: base64('x:') }).code, 403);
-  assert.match(essai('POST').error, /IN_MEMORIA_MOT_DE_PASSE/);
-  process.env[variable] = 'été:1';
-  assert.equal(essai('GET'), null);
-  for (const m of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) assert.equal(essai(m).code, 401, m);
-  assert.match(essai('POST').entetes['WWW-Authenticate'], /^Basic realm="in-memoria"/);
-  assert.equal(essai('POST', { authorization: base64('x:été') }).code, 401);
-  assert.equal(essai('POST', { authorization: base64('x:été:1') }), null);
-  assert.equal(essai('POST', { authorization: base64('x:été:1'), 'sec-fetch-site': 'same-origin' }), null);
-  for (const o of ['cross-site', 'same-site']) assert.equal(essai('POST', { authorization: base64('x:été:1'), 'sec-fetch-site': o }).code, 403, o);
-});
-
 // ---------- le vrai serveur ----------
 
 const OHM = { region: 'eu', name: 'Ohm', surname: 'Let' }, CLE = 'eu/ohm-let';
@@ -90,7 +71,7 @@ test('serveur : deux armureries étanches', async (t) => {
     const site = (await demander('GET', '/api/characters')).json;
     assert.deepEqual([site.instance, site.instances], ['labase', ['labase', 'reroll', 'jcjh2', 'jcjally']]);
     assert.deepEqual((await demander('GET', '/in-memoria/api/characters')).json.instances, []);
-    // Par l'API du site, elle n'existe pas : pas de chemin qui évite son mot de passe
+    // Par l'API du site, elle n'existe pas
     for (const [m, x] of [['GET', '/api/characters'], ['POST', '/api/characters'], ['DELETE', '/api/hv/7080'], ['POST', '/api/refresh']]) {
       assert.equal((await demander(m, `${x}?instance=in-memoria`, m === 'POST' ? { corps: OHM } : {})).code, 404, `${m} ${x}`);
     }
@@ -104,11 +85,11 @@ test('serveur : deux armureries étanches', async (t) => {
     assert.deepEqual(await noms('/in-memoria/api/characters?instance=labase', { Cookie: 'instance=labase' }), []);
   });
 
-  await t.test('ajouter demande le mot de passe et ne touche qu’à sa liste', async () => {
-    for (const mdp of [undefined, 'faux']) assert.equal((await demander('POST', '/in-memoria/api/characters', { corps: OHM, mdp })).code, 401);
+  await t.test('ajouter, sans mot de passe, ne touche qu’à sa liste', async () => {
     assert.equal(existe('characters-in-memoria.json'), false);
-    assert.equal((await demander('POST', '/in-memoria/api/characters', { corps: { full: 'Autre Perso' }, mdp: 'essai' })).code, 201);
-    assert.equal((await demander('POST', '/api/characters', { corps: OHM, mdp: 'essai', Host: DOMAINE })).code, 201);
+    const ajout = await demander('POST', '/in-memoria/api/characters', { corps: { full: 'Autre Perso' } });
+    assert.deepEqual([ajout.code, ajout.entetes['www-authenticate']], [201, undefined]);
+    assert.equal((await demander('POST', '/api/characters', { corps: OHM, Host: DOMAINE })).code, 201);
     assert.deepEqual(lire('characters-in-memoria.json').map((c) => c.surname), ['Perso', 'Let']);
     assert.deepEqual(lire('characters.json'), [OHM]);
     assert.deepEqual(await noms('/api/characters'), [CLE]);
@@ -119,17 +100,15 @@ test('serveur : deux armureries étanches', async (t) => {
     // La liste d'une armurerie à part est légère : la spécialisation est dans la fiche entière
     const specialite = async (racine) => (await demander('GET', `${racine}/api/characters/${CLE}`)).json.specialites;
     const corps = { metier: 'Leatherworking', specialite: 'tribal' };
-    assert.equal((await demander('PUT', `/in-memoria/api/characters/${CLE}/specialite`, { corps })).code, 401);
-    assert.equal((await demander('PUT', `/in-memoria/api/characters/${CLE}/specialite`, { corps, mdp: 'essai' })).code, 200);
+    assert.equal((await demander('PUT', `/in-memoria/api/characters/${CLE}/specialite`, { corps })).code, 200);
     assert.deepEqual([await specialite('/in-memoria'), await specialite('')], [{ Leatherworking: 'tribal' }, {}]);
-    assert.equal((await demander('DELETE', `/in-memoria/api/characters/${CLE}`, { mdp: 'essai' })).code, 200);
+    assert.equal((await demander('DELETE', `/in-memoria/api/characters/${CLE}`)).code, 200);
     assert.deepEqual([await noms('/in-memoria/api/characters'), await noms('/api/characters')], [['eu/autre-perso'], [CLE]]);
   });
 
   await t.test('hôtel des ventes : ses objets à elle', async () => {
     const objets = async (chemin) => (await demander('GET', chemin)).json.objets.map((o) => o.id);
-    assert.equal((await demander('DELETE', '/in-memoria/api/hv/7080')).code, 401);
-    assert.equal((await demander('DELETE', '/in-memoria/api/hv/7080', { mdp: 'essai' })).code, 200);
+    assert.equal((await demander('DELETE', '/in-memoria/api/hv/7080')).code, 200);
     assert.deepEqual([await objets('/in-memoria/api/hv'), await objets('/api/hv')], [[], [7080]]);
   });
 

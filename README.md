@@ -48,8 +48,8 @@ Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne
   membres lus qu'annoncés : les nouveaux entrent, personne ne part. Un membre que Blizzard ne connaît pas encore garde le
   niveau, la race et la classe de la page de la guilde.
 - **À la main** : un personnage ajouté reste, même hors de la guilde ; un membre retiré ne revient pas à la lecture suivante,
-  sauf si on l'ajoute. « Tout réactualiser » relit la guilde (au plus toutes les dix minutes) et toutes les fiches. Date de
-  lecture, erreur et retraits : `data/guilde-in-memoria.json`.
+  sauf si on l'ajoute. « Tout réactualiser » relit la guilde et toutes les fiches, sauf ce qui a été lu depuis moins de dix
+  minutes. Date de lecture, erreur et retraits : `data/guilde-in-memoria.json`.
 - **Source** : le `robots.txt` d'Armory WoW Forever ouvre ses pages et ferme son `/api/`. S'en tenir à la page, une fois par
   jour, avec un client qui dit ce qu'il est ; le lien vers elle reste au-dessus de la liste.
 - **Cartes** : pliées, une centaine de cartes entières étant trop lourde pour un téléphone. `GET /in-memoria/api/characters` ne
@@ -65,16 +65,13 @@ Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne
   connaît pas (`?instance=in-memoria` répond 404). La sienne est sous `/in-memoria/api/`, sans tournoi, avec
   son propre journal (`data/journal-in-memoria.json`). Seule la lecture des sources est commune : un personnage des deux
   armureries n'est lu qu'une fois, au rythme du site.
-- **Accès** : qui a l'adresse peut la voir. Ajouter, retirer, relire ou suivre un objet demande le mot de passe
-  `IN_MEMORIA_MOT_DE_PASSE` (identifiant au choix), que le navigateur garde ensuite. Sans cette variable, elle se lit mais
-  ne se modifie pas.
+- **Accès** : qui a l'adresse peut la voir et la modifier (ajouter, retirer, relire, suivre un objet), sans mot de passe.
 - **Son propre domaine** : tout domaine qui commence par `in-memoria.` et mène au même port ne montre qu'elle, à la racine
   (`in-memoria.exemple.fr/classements`), sans autre réglage. En local : http://in-memoria.localhost:3000.
 - **Pages** : celles du site, servies à son nom (`habiller`). Dans `public/index.html`, ce qui est entre `<!-- site -->` et
   `<!-- /site -->` n'est que pour le site, `<!-- à part … -->` que pour elle. `nav.js` pose `window.APart`, d'où les scripts
   tirent son nom et la racine de ses adresses. L'hôtel des ventes a sa page dans `a-part/`.
-- Une autre armurerie à part s'ajoute dans `A_PART`, et sa variable dans `docker-compose.yml`. Sans `guilde`, sa liste se
-  remplit à la main.
+- Une autre armurerie à part s'ajoute dans `A_PART`. Sans `guilde`, sa liste se remplit à la main.
 
 ## Fonctionnement
 
@@ -486,7 +483,7 @@ de `tests/fixtures/`, paliers d'équipement, listes BiS, objets à améliorer pa
 d'activité, suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
 fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés, lecture de l'armurerie avec un faux Blizzard, tri et
-filtres, armurerie à part : adresses, mot de passe et séparation sur un vrai serveur, liste d'une guilde : page, rythme,
+filtres, armurerie à part : adresses et séparation sur un vrai serveur, liste d'une guilde : page, rythme,
 pannes, arrivées et départs, page cachée `/toun4me` : accès,
 réputation des Grumegueules, parcours, cartes et plans, tenues et leurs images).
 
@@ -502,8 +499,6 @@ En ligne sur https://armurerie.lefournilcreatif.fr :
   `prive/<nom>/images/` (`pages-cachees.js`) : aucun lien n'y mène, et chacune demande son mot de passe de `.env`
   (`TOUN4ME_MOT_DE_PASSE`, `GOLIATHE_MOT_DE_PASSE` ; identifiant au choix). Sans sa variable, la page et ses fichiers
   répondent 404.
-- armurerie à part `/in-memoria` : son mot de passe de modification est dans `IN_MEMORIA_MOT_DE_PASSE` (`.env`, ou les
-  variables de la pile dans Portainer).
 
 ### Page `/toun4me`
 

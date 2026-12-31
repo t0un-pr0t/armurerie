@@ -175,10 +175,17 @@ test('serveur : In Memoria se remplit depuis la page, sans rien changer au site'
   assert.deepEqual([p.releves, p.meilleur.persos], [3, ['eu/aldra-testeuse', 'eu/vieux-routier']]);
   assert.deepEqual(lire('creneaux-in-memoria.json').persos, { 'eu/vieux-routier': [HIER, RECENT], 'eu/aldra-testeuse': [RECENT] });
 
+  // « Tout réactualiser », ouvert à tous : ce qui a été lu depuis moins de dix minutes ne l'est pas de nouveau
+  assert.equal((await demander('POST', '/in-memoria/api/refresh')).code, 202);
+  for (let i = 0; i < 50 && (await vue('/in-memoria/api/characters')).characters.some((c) => c.refreshing); i++) await new Promise((r) => setTimeout(r, 50));
+  const ensuite = lire('adresses.txt').split('\n').slice(adresses.length - 1).map((x) => decodeURIComponent(x.split(' ')[0]));
+  assert.ok(ensuite.some((x) => x.endsWith('/jeune-pousse')) && ensuite.some((x) => x.endsWith('/têta-dessai'))); // lues il y a 2 h
+  assert.deepEqual(ensuite.filter((x) => /armorywowforever|aldra|vieux|ohm-let|ami-dehors/.test(x)), []);
+
   // Retirer un membre l'écarte des prochaines lectures, l'ajouter à la main l'y remet
-  assert.equal((await demander('DELETE', '/in-memoria/api/characters/eu/têta-dessai', { mdp: 'essai' })).code, 200);
+  assert.equal((await demander('DELETE', '/in-memoria/api/characters/eu/têta-dessai')).code, 200);
   assert.deepEqual(lire('guilde-in-memoria.json').exclus, ['eu/orson-vraiment', 'eu/têta-dessai']);
-  assert.equal((await demander('POST', '/in-memoria/api/characters', { mdp: 'essai', corps: { full: 'Têta Dessai' } })).code, 201);
+  assert.equal((await demander('POST', '/in-memoria/api/characters', { corps: { full: 'Têta Dessai' } })).code, 201);
   assert.deepEqual(lire('guilde-in-memoria.json').exclus, ['eu/orson-vraiment']);
   assert.equal(lire('characters-in-memoria.json').at(-1).manuel, true);
 

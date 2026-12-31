@@ -7,7 +7,7 @@
 
 const MIN = 60 * 1000, HEURE = 60 * MIN, JOUR = 24 * HEURE;
 const APRES_ECHEC = 3 * HEURE;
-const A_LA_MAIN = 10 * MIN;    // « Tout réactualiser » : pas plus d'une lecture de la page toutes les 10 min
+const A_LA_MAIN = 10 * MIN;    // « Tout réactualiser », ouvert à tous : pas plus d'une lecture toutes les 10 min
 const MAX_MEMBRES = 1000;      // une guilde n'en a pas plus ; chacun coûte quatre requêtes à Blizzard
 const ENTETES = { 'User-Agent': 'lecteur-de-guilde/1.0 (une lecture par jour)', Accept: 'text/html', 'Accept-Language': 'fr' };
 const NOM = /^\p{L}[\p{L}\p{M}'’]*$/u;
@@ -79,4 +79,4 @@ function creerGuilde({ adresse, fichier, cleDe, readJson, writeJson, recuperer =
   return { aLire, lire, fusionner, exclure, inclure, vue };
 }
 
-module.exports = { lireMembres, creerGuilde };
+module.exports = { lireMembres, creerGuilde, A_LA_MAIN };

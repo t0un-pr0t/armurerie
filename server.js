@@ -17,7 +17,7 @@ const Tournoi = require('./tournoi.js');
 const Classements = require('./classements.js');
 const Metiers = require('./public/metiers.js');
 const { pageCachee, motDePasseOk } = require('./pages-cachees.js');
-const { A_PART, situer, habiller, refus } = require('./a-part.js');
+const { A_PART, situer, habiller } = require('./a-part.js');
 const Guilde = require('./guilde.js');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -411,14 +411,15 @@ async function refreshAll(nom) {
 // personnage lue depuis plus d'un jour. Toutes les heures : les fiches dont la lecture a échoué, et celles dont on suit les
 // présences, rangées par heure (Blizzard ne donne que la dernière déconnexion : une lecture par jour n'en verrait qu'une).
 // Celles que le site suit aussi sont déjà à jour. Appelée à chaque cycle, elle ne fait que ce qui est dû : un redémarrage ne
-// relit rien. tout : demande à la main, toutes les fiches.
+// relit rien. tout : demande à la main, toutes les fiches lues depuis plus de dix minutes ; la demande est ouverte à tous, des
+// clics répétés n'accablent pas Blizzard.
 const MIN = 60 * 1000, JOUR = 24 * 60 * MIN;
 const CHAQUE_HEURE = 55 * MIN; // un peu moins d'une heure, pour qu'un cycle sur quatre tombe juste
 const majEnCours = new Set();
-const aRelire = (nom, c) => {
+const aRelire = (nom, c, tout) => {
   const { status, fetchedAt, attemptedAt } = cache[keyOf(c)] || {};
   const souvent = status === 'error' || (status !== 'notfound' && presenceSuivie(nom, niveauDe(c)));
-  return Date.now() - Math.max(Date.parse(fetchedAt) || 0, Date.parse(attemptedAt) || 0) >= (souvent ? CHAQUE_HEURE : JOUR);
+  return Date.now() - Math.max(Date.parse(fetchedAt) || 0, Date.parse(attemptedAt) || 0) >= (tout ? Guilde.A_LA_MAIN : souvent ? CHAQUE_HEURE : JOUR);
 };
 async function majAPart(nom, { tout = false } = {}) {
   if (majEnCours.has(nom)) return;
@@ -431,7 +432,7 @@ async function majAPart(nom, { tout = false } = {}) {
       enregistrer(nom);
       oublierFiches(avant.map(keyOf));
     }
-    await Armurerie.parLots(listes[nom].filter((c) => tout || aRelire(nom, c)), Armurerie.PARALLELE, (c) => refreshOne(c));
+    await Armurerie.parLots(listes[nom].filter((c) => aRelire(nom, c, tout)), Armurerie.PARALLELE, (c) => refreshOne(c));
   } catch (e) { console.error(`${nom} : ${e.message}`); }
   finally { majEnCours.delete(nom); }
 }
@@ -681,8 +682,6 @@ const server = http.createServer(async (req, res) => {
         err ? send(res, 500, 'Page absente', 'text/plain') : send(res, 200, habiller(html, lieu), MIME['.html']));
     }
     if (lieu && !lieu.api && !lieu.statique) return send(res, 404, 'Introuvable', 'text/plain');
-    const non = lieu?.api ? refus(req, lieu) : null;
-    if (non) return send(res, non.code, { error: non.error }, undefined, undefined, non.entetes);
 
     // Pages des instances, à /<nom> sans barre finale (/labase, /reroll…) ; / mène à la dernière visitée
     if (!lieu && req.method === 'GET' && !p.startsWith('/api/')) {

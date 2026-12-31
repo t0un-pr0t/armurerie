@@ -26,18 +26,18 @@ const DEMARRER = `const fs = require('fs'), path = require('path');
   require('./server.js');`;
 const portLibre = () => new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
 
-// donnees : { <fichier.json>: contenu } de DATA_DIR au départ. Le mot de passe d'In Memoria est « essai ».
-//   → { demander(methode, chemin, { corps, mdp, ...entetes }) → { code, entetes, json }, lire(fichier), existe(fichier) }
+// donnees : { <fichier.json>: contenu } de DATA_DIR au départ.
+//   → { demander(methode, chemin, { corps, ...entetes }) → { code, entetes, json }, lire(fichier), existe(fichier) }
 async function demarrer(t, { donnees = {}, page = null, fiches = null } = {}) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'armurerie-test-'));
   for (const [f, x] of Object.entries({ ...donnees, 'faux-reseau.txt': { page, fiches } })) fs.writeFileSync(path.join(dossier, f), JSON.stringify(x));
   const port = await portLibre();
   const serveur = spawn(process.execPath, ['-e', DEMARRER], { cwd: path.join(__dirname, '..'), stdio: 'ignore',
-    env: { ...process.env, DATA_DIR: dossier, PORT: String(port), HOST: '127.0.0.1', SAUVEGARDE_DIR: '', IN_MEMORIA_MOT_DE_PASSE: 'essai' } });
+    env: { ...process.env, DATA_DIR: dossier, PORT: String(port), HOST: '127.0.0.1', SAUVEGARDE_DIR: '' } });
   t.after(async () => { const fini = new Promise((r) => serveur.once('exit', r)); serveur.kill(); await fini; fs.rmSync(dossier, { recursive: true, force: true }); });
 
-  const demander = (method, chemin, { corps, mdp, ...headers } = {}) => new Promise((ok, non) => {
-    const h = { ...headers, ...(corps ? { 'Content-Type': 'application/json' } : {}), ...(mdp ? { Authorization: `Basic ${Buffer.from(`x:${mdp}`).toString('base64')}` } : {}) };
+  const demander = (method, chemin, { corps, ...headers } = {}) => new Promise((ok, non) => {
+    const h = { ...headers, ...(corps ? { 'Content-Type': 'application/json' } : {}) };
     http.request({ host: '127.0.0.1', port, path: encodeURI(chemin), method, headers: h }, (r) => {
       let s = '';
       r.on('data', (d) => { s += d; }).on('end', () => { let json = null; try { json = JSON.parse(s); } catch { /* page */ } ok({ code: r.statusCode, entetes: r.headers, json }); });
