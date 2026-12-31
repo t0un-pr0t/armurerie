@@ -10,7 +10,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const DEMARRER = `const fs = require('fs'), path = require('path');
-  const { page, fiches } = JSON.parse(process.env.FAUX_RESEAU);
+  const { page, fiches } = JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR, 'faux-reseau.txt'), 'utf8'));
   globalThis.fetch = async (u, o = {}) => {
     fs.appendFileSync(path.join(process.env.DATA_DIR, 'adresses.txt'), u + ' ' + (o.headers?.['User-Agent'] || '') + '\\n');
     const { hostname, pathname } = new URL(u);
@@ -30,10 +30,10 @@ const portLibre = () => new Promise((r) => { const s = net.createServer().listen
 //   → { demander(methode, chemin, { corps, mdp, ...entetes }) → { code, entetes, json }, lire(fichier), existe(fichier) }
 async function demarrer(t, { donnees = {}, page = null, fiches = null } = {}) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'armurerie-test-'));
-  for (const [f, x] of Object.entries(donnees)) fs.writeFileSync(path.join(dossier, f), JSON.stringify(x));
+  for (const [f, x] of Object.entries({ ...donnees, 'faux-reseau.txt': { page, fiches } })) fs.writeFileSync(path.join(dossier, f), JSON.stringify(x));
   const port = await portLibre();
   const serveur = spawn(process.execPath, ['-e', DEMARRER], { cwd: path.join(__dirname, '..'), stdio: 'ignore',
-    env: { ...process.env, DATA_DIR: dossier, PORT: String(port), HOST: '127.0.0.1', SAUVEGARDE_DIR: '', IN_MEMORIA_MOT_DE_PASSE: 'essai', FAUX_RESEAU: JSON.stringify({ page, fiches }) } });
+    env: { ...process.env, DATA_DIR: dossier, PORT: String(port), HOST: '127.0.0.1', SAUVEGARDE_DIR: '', IN_MEMORIA_MOT_DE_PASSE: 'essai' } });
   t.after(async () => { const fini = new Promise((r) => serveur.once('exit', r)); serveur.kill(); await fini; fs.rmSync(dossier, { recursive: true, force: true }); });
 
   const demander = (method, chemin, { corps, mdp, ...headers } = {}) => new Promise((ok, non) => {

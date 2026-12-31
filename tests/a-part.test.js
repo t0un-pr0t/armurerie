@@ -30,8 +30,9 @@ test('adresses : sur son domaine, seulement elle', () => {
   for (const x of ['/style.css', '/simulateur/js/arene.js', '/polices/cinzel-700.woff2']) assert.ok(situer(DOMAINE, x).statique, x);
 });
 
-test('adresses : ni tournoi, ni créneaux, ni pages du site', () => {
-  for (const x of ['/api/tournois', '/api/tournois/synchro', '/api/creneaux', '/api/charactersx', '/api/x.json', '/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/index.html', '/in-memoria']) {
+test('adresses : ni tournoi, ni pages du site', () => {
+  assert.ok(situer(DOMAINE, '/api/creneaux').api);
+  for (const x of ['/api/tournois', '/api/tournois/synchro', '/api/creneauxx', '/api/charactersx', '/api/x.json', '/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/index.html', '/in-memoria']) {
     for (const l of [situer(DOMAINE, x), situer(SITE, `/in-memoria${x}`)]) assert.ok(l && !l.page && !l.api && !l.statique, x);
   }
 });
@@ -41,10 +42,13 @@ test('pages : à son nom, menu de quatre pages, rien du site', () => {
     PAGES.forEach((p, i) => {
       const html = habiller(page(p.fichier), { nom: 'in-memoria', racine, page: p });
       const d = JSON.parse(/data-a-part="([^"]*)"/.exec(html)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
-      assert.deepEqual([d.nom, d.titre, d.racine, d.ici], ['in-memoria', 'In Memøria', racine, attendues[i]]);
+      assert.deepEqual([d.nom, d.titre, d.racine, d.ici, d.presences], ['in-memoria', 'In Memøria', racine, attendues[i], 40]);
       assert.deepEqual(d.pages, PAGES.map((x, j) => [x.menu, attendues[j]]));
       assert.match(html, new RegExp(`<title>${p.menu} · In Memøria</title>`));
-      assert.doesNotMatch(html, /Armurerie Forever|<!-- (site|à part)|choix-instance|creneaux|traversees/, p.menu);
+      assert.doesNotMatch(html, /Armurerie Forever|<!-- (site|à part)|choix-instance/, p.menu);
+      // Présences et bateaux sur la page des personnages, hôtel des ventes sur la sienne
+      const blocs = ['id="creneaux"', '/creneaux.js', '/traversees.js', 'id="hv"'].filter((x) => html.includes(x));
+      assert.deepEqual(blocs, { Personnages: ['id="creneaux"', '/creneaux.js', '/traversees.js'], 'Hôtel des ventes': ['id="hv"'] }[p.menu] || [], p.menu);
       // Scripts et styles : adresses absolues, valables quelle que soit l'adresse de la page, et fichiers présents
       const fichiers = [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map((m) => m[1]);
       assert.ok(fichiers.length >= 3);
@@ -130,7 +134,7 @@ test('serveur : deux armureries étanches', async (t) => {
   });
 
   await t.test('sur son domaine, le reste du site n’existe pas', async () => {
-    for (const x of ['/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/api/tournois', '/api/creneaux']) assert.equal((await demander('GET', x, { Host: DOMAINE })).code, 404, x);
+    for (const x of ['/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/api/tournois']) assert.equal((await demander('GET', x, { Host: DOMAINE })).code, 404, x);
     for (const x of ['/', '/comparateur', '/classements', '/hotel-des-ventes', '/theme.css', '/simulateur/js/arene.js']) assert.equal((await demander('GET', x, { Host: DOMAINE })).code, 200, x);
   });
 });

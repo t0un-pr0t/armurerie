@@ -113,22 +113,6 @@ for (const [key, e] of Object.entries(cache)) {
   try { if (e?.combattant) sac.noter(key, e.combattant.equipement, e.profile?.armoryUpdatedAt || e.combattant.majArmurerie); }
   catch (err) { console.error(`Sac : ${key} (${err.message})`); }
 }
-// Créneaux de jeu (creneaux.js) : dates de mise à jour des fiches, relevées à chaque lecture. Au premier lancement, le
-// fichier part des dates déjà connues : celles des fiches en cache et du journal. Un événement du journal est daté de
-// la fiche quand elle était nouvelle, sinon de la lecture : l'armurerie date à la seconde, la lecture au millième ; les
-// heures de lecture, qui ne disent rien des heures de jeu, sont laissées de côté.
-const creneaux = Creneaux.creerCreneaux({
-  fichier: path.join(DATA_DIR, 'creneaux.json'), readJson, writeJson,
-  amorce: () => {
-    const dates = {};
-    const ajouter = (cle, t) => { if (cle && t) (dates[cle] = dates[cle] || []).push(t); };
-    for (const e of readJson(path.join(DATA_DIR, 'journal.json'), null)?.evenements || []) {
-      if (Date.parse(e?.t) % 1000 === 0) ajouter(e.cle, e.t);
-    }
-    for (const [cle, e] of Object.entries(cache)) ajouter(cle, e?.profile?.armoryUpdatedAt);
-    return dates;
-  },
-});
 // Tournoi hebdomadaire (tournoi.js) : résultats et instantanés des combattants, 8 semaines
 // Spécialisations de métier saisies à la main (l'armurerie ne les donne pas), communes aux instances :
 // clé du personnage -> { <métier en anglais>: <clé de Metiers.SPECIALITES> }
@@ -150,6 +134,31 @@ const surLeSite = (key) => Object.keys(INSTANCES).some((nom) => suitDans(nom, ke
 // Armureries à part dont une page de guilde donne la liste (guilde.js)
 const guildes = Object.fromEntries(Object.entries(A_PART).filter(([, a]) => a.guilde).map(([nom, a]) =>
   [nom, Guilde.creerGuilde({ adresse: a.guilde, fichier: path.join(DATA_DIR, `guilde-${nom}.json`), cleDe: keyOf, readJson, writeJson })]));
+// Créneaux de jeu (creneaux.js) : dates de mise à jour des fiches, relevées à chaque lecture. Au premier lancement, le
+// fichier part des dates déjà connues : celles des fiches en cache et du journal. Un événement du journal est daté de
+// la fiche quand elle était nouvelle, sinon de la lecture : l'armurerie date à la seconde, la lecture au millième ; les
+// heures de lecture, qui ne disent rien des heures de jeu, sont laissées de côté.
+const creneaux = Creneaux.creerCreneaux({
+  fichier: path.join(DATA_DIR, 'creneaux.json'), readJson, writeJson,
+  amorce: () => {
+    const dates = {};
+    const ajouter = (cle, t) => { if (t && surLeSite(cle)) (dates[cle] = dates[cle] || []).push(t); };
+    for (const e of readJson(path.join(DATA_DIR, 'journal.json'), null)?.evenements || []) {
+      if (Date.parse(e?.t) % 1000 === 0) ajouter(e.cle, e.t);
+    }
+    for (const [cle, e] of Object.entries(cache)) ajouter(cle, e?.profile?.armoryUpdatedAt);
+    return dates;
+  },
+});
+// Présences d'une armurerie à part : les créneaux de jeu de ses personnages au-dessus d'un niveau, dans un
+// fichier à elle. Au premier lancement, il part de la date des fiches déjà en cache.
+const niveauDe = (c) => cache[keyOf(c)]?.profile?.level ?? c.guilde?.niveau ?? 0;
+const presenceSuivie = (nom, niveau) => niveau > (A_PART[nom].presences || 0);
+const presences = Object.fromEntries(Object.keys(A_PART).map((nom) => [nom, Creneaux.creerCreneaux({
+  fichier: path.join(DATA_DIR, `creneaux-${nom}.json`), readJson, writeJson,
+  amorce: () => Object.fromEntries(listes[nom].filter((c) => presenceSuivie(nom, niveauDe(c)))
+    .map((c) => [keyOf(c), [cache[keyOf(c)]?.profile?.armoryUpdatedAt]])),
+})]));
 
 // ---------- lecture de l'armurerie ----------
 
@@ -363,12 +372,13 @@ async function lireFiche(c, key, { force = false } = {}) {
     // Réputation de chaque champ de bataille relevée avec ses parties, pour les points gagnés par partie
     profile.repSuivi = Journal.suivreRep(prev.profile?.repSuivi, profile, { frais });
     // Le journal ne fait jamais échouer une lecture
-    const site = surLeSite(key);
-    for (const j of [...(site ? [journal] : []), ...Object.keys(A_PART).filter((nom) => suitDans(nom, key)).map((nom) => journaux[nom])]) {
+    const site = surLeSite(key), aPart = Object.keys(A_PART).filter((nom) => suitDans(nom, key));
+    for (const j of [...(site ? [journal] : []), ...aPart.map((nom) => journaux[nom])]) {
       try { j.noter(key, prev.profile, profile); } catch (e) { console.error(`Journal : ${key} (${e.message})`); }
     }
-    // Créneaux de jeu : ceux des personnages du site, une armurerie à part ne les montre pas
-    try { if (site) creneaux.noter(key, profile.armoryUpdatedAt); } catch (e) { console.error(`Créneaux : ${key} (${e.message})`); }
+    for (const x of [...(site ? [creneaux] : []), ...aPart.filter((nom) => presenceSuivie(nom, profile.level)).map((nom) => presences[nom])]) {
+      try { x.noter(key, profile.armoryUpdatedAt); } catch (e) { console.error(`Créneaux : ${key} (${e.message})`); }
+    }
     const combattant = combattantDe(c, raw);
     // Le sac non plus (avant de remplacer l'entrée : le « ! » de la nouvelle entrée le lit)
     try { if (combattant) sac.noter(key, combattant.equipement, profile.armoryUpdatedAt); } catch (e) { console.error(`Sac : ${key} (${e.message})`); }
@@ -398,14 +408,17 @@ async function refreshAll(nom) {
 }
 
 // Une armurerie à part se relit une fois par jour : la page de sa guilde, qui donne la liste, puis la fiche de chaque
-// personnage lue depuis plus d'un jour, ou d'une heure si la lecture a échoué (celles que le site suit aussi sont déjà à
-// jour). Appelée à chaque cycle, elle ne fait que ce qui est dû : un redémarrage ne relit rien. tout : demande à la main,
-// toutes les fiches.
-const HEURE = 3600 * 1000, JOUR = 24 * HEURE;
+// personnage lue depuis plus d'un jour. Toutes les heures : les fiches dont la lecture a échoué, et celles dont on suit les
+// présences, rangées par heure (Blizzard ne donne que la dernière déconnexion : une lecture par jour n'en verrait qu'une).
+// Celles que le site suit aussi sont déjà à jour. Appelée à chaque cycle, elle ne fait que ce qui est dû : un redémarrage ne
+// relit rien. tout : demande à la main, toutes les fiches.
+const MIN = 60 * 1000, JOUR = 24 * 60 * MIN;
+const CHAQUE_HEURE = 55 * MIN; // un peu moins d'une heure, pour qu'un cycle sur quatre tombe juste
 const majEnCours = new Set();
-const aRelire = (c) => {
+const aRelire = (nom, c) => {
   const { status, fetchedAt, attemptedAt } = cache[keyOf(c)] || {};
-  return Date.now() - Math.max(Date.parse(fetchedAt) || 0, Date.parse(attemptedAt) || 0) >= (status === 'error' ? HEURE : JOUR);
+  const souvent = status === 'error' || (status !== 'notfound' && presenceSuivie(nom, niveauDe(c)));
+  return Date.now() - Math.max(Date.parse(fetchedAt) || 0, Date.parse(attemptedAt) || 0) >= (souvent ? CHAQUE_HEURE : JOUR);
 };
 async function majAPart(nom, { tout = false } = {}) {
   if (majEnCours.has(nom)) return;
@@ -418,7 +431,7 @@ async function majAPart(nom, { tout = false } = {}) {
       enregistrer(nom);
       oublierFiches(avant.map(keyOf));
     }
-    await Armurerie.parLots(listes[nom].filter((c) => tout || aRelire(c)), Armurerie.PARALLELE, (c) => refreshOne(c));
+    await Armurerie.parLots(listes[nom].filter((c) => tout || aRelire(nom, c)), Armurerie.PARALLELE, (c) => refreshOne(c));
   } catch (e) { console.error(`${nom} : ${e.message}`); }
   finally { majEnCours.delete(nom); }
 }
@@ -761,8 +774,9 @@ const server = http.createServer(async (req, res) => {
 
     // Créneaux de jeu des personnages de l'instance (8 semaines), avec le nom et la classe de chacun
     if (p === '/api/creneaux' && req.method === 'GET') {
-      const personnages = characters.map((c) => ({ cle: keyOf(c), nom: `${c.name} ${c.surname}`, classe: cache[keyOf(c)]?.profile?.classSlug || null }));
-      return send(res, 200, { ...creneaux.grille(personnages.map((x) => x.cle)), personnages });
+      const suivis = lieu ? characters.filter((c) => presenceSuivie(instance, niveauDe(c))) : characters;
+      const personnages = suivis.map((c) => ({ cle: keyOf(c), nom: `${c.name} ${c.surname}`, classe: cache[keyOf(c)]?.profile?.classSlug || null }));
+      return send(res, 200, { ...(lieu ? presences[instance] : creneaux).grille(personnages.map((x) => x.cle)), personnages });
     }
 
     // Tournois de l'instance (8 semaines, sans les instantanés), puis une semaine avec les instantanés de ses

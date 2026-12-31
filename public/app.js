@@ -6,8 +6,31 @@ const list = $('#list');
 // dernières colonnes, en bas à droite des cartes), l'hôtel des ventes (hv.js, trois colonnes, première place libre
 // assez large : à côté des traversées quand la rangée en a cinq) et les créneaux de jeu (creneaux.js, deux colonnes :
 // à droite de l'hôtel des ventes quand la rangée en a cinq). Rangés dès maintenant, alors que ces blocs sont vides.
-const BLOCS = [window.Traversees?.element, $('#hv'), $('#creneaux')].filter(Boolean);
+// Armurerie à part : les présences, puis les traversées, en haut de la dernière colonne (style.css).
+const BLOCS = (window.APart ? [$('#creneaux'), window.Traversees?.element] : [window.Traversees?.element, $('#hv'), $('#creneaux')]).filter(Boolean);
 list.append(...BLOCS);
+if (window.APart) {
+  window.Traversees?.element.setAttribute('id', 'traversees'); // lien de renderGuilde
+  // Les petites cartes font des rangées basses : chaque bloc en couvre autant que sa hauteur en demande (à un quart près, que
+  // ses rangées se partagent), et les cartes continuent dessous. Refait quand le contenu d'un bloc change de taille ; sur
+  // une seule colonne, rien à caler.
+  const caler = () => {
+    const s = getComputedStyle(list), ecart = parseFloat(s.rowGap), rangee = parseFloat(s.getPropertyValue('--rangee'));
+    for (const b of BLOCS) {
+      b.style.gridRow = '';
+      if (!rangee) continue;
+      b.style.alignSelf = 'start'; // sa hauteur naturelle, le temps de la mesurer
+      const hauteur = b.offsetHeight;
+      b.style.alignSelf = '';
+      b.style.gridRow = `span ${Math.ceil((hauteur + ecart) / (rangee + ecart) - 0.25)}`;
+    }
+  };
+  // Une fois les blocs remplis par leurs scripts, chargés après celui-ci
+  document.addEventListener('DOMContentLoaded', () => {
+    const suivi = new ResizeObserver(caler);
+    for (const b of BLOCS) for (const x of b.querySelectorAll(':scope > :not(.cr-bulle)')) suivi.observe(x);
+  });
+}
 const POLL_MS = 60 * 1000;
 
 // Statut de l'en-tête (dernier passage complet du serveur) : jamais de date complète, sa largeur reste courte
@@ -721,7 +744,8 @@ function renderGuilde() {
   if (!el || !state.guilde) return;
   const n60 = membres.filter((c) => c.profile?.level >= 60).length;
   el.innerHTML = `${membres.length ? `<b>${membres.length} membres</b>, dont ${n60} au niveau 60. ` : ''}Liste relue chaque jour sur
-    <a href="${esc(state.guilde.adresse)}" target="_blank" rel="noopener">Armory WoW Forever</a>${state.guilde.lu ? ` (dernière fois ${ago(state.guilde.lu)})` : ''}.`;
+    <a href="${esc(state.guilde.adresse)}" target="_blank" rel="noopener">Armory WoW Forever</a>${state.guilde.lu ? ` (dernière fois ${ago(state.guilde.lu)})` : ''}.
+    <span class="aller">Après la liste : <a href="#creneaux">présences</a>, <a href="#traversees">bateaux</a>.</span>`;
   el.hidden = false;
 }
 
@@ -740,7 +764,7 @@ function renderSources() {
       <b>${SOURCES[cle]}</b> <span>${ETATS[x.etat] || ''}${x.reprise ? `, reprise à ${heure(x.reprise)}` : ''}</span>
       <small>${x.lu ? `Dernière lecture réussie ${ago(x.lu)}` : 'Aucune lecture depuis le démarrage du serveur'}</small>
       ${x.erreur ? `<small class="err">${esc(x.erreur)}</small>` : ''}</div></li>`).join('')}</ul>
-    <p>Le serveur relit tous les personnages toutes les ${state.refreshMinutes >= 120 ? `${state.refreshMinutes / 60} h` : `${state.refreshMinutes} min`}${state.lastFullRefresh ? ` ; dernier passage ${ago(state.lastFullRefresh)}` : ''}.</p>`;
+    <p>Le serveur relit tous les personnages toutes les ${state.refreshMinutes >= 120 ? `${state.refreshMinutes / 60} h` : `${state.refreshMinutes} min`}${window.APart?.presences ? `, et toutes les heures au-dessus du niveau ${window.APart.presences}` : ''}${state.lastFullRefresh ? ` ; dernier passage ${ago(state.lastFullRefresh)}` : ''}.</p>`;
 }
 function ouvrirSources(oui) {
   $('#sources').hidden = !oui;

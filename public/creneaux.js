@@ -4,7 +4,8 @@
 // jours en lignes, heures en colonnes, nombre de personnages vus dans chaque case. Bulle au survol, au toucher et au
 // focus ; flèches, Début et Fin d'une case à l'autre. Relue toutes les 10 minutes et à la fin de chaque
 // réactualisation (app.js appelle Creneaux.relire). Le bloc est dans la grille des personnages (#list), comme
-// l'hôtel des ventes. Utilise $, esc et api d'app.js.
+// l'hôtel des ventes. Utilise $, esc et api d'app.js. Armurerie à part (a-part.js) : « Présences », avec seulement les
+// personnages au-dessus d'un niveau.
 window.Creneaux = (() => {
   const bloc = $('#creneaux');
   if (!bloc) return null;
@@ -15,14 +16,20 @@ window.Creneaux = (() => {
   const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
   const h = (n) => `${n} h`;
   const plage = (j, n) => `${JOURS[j]} ${h(n)} – ${h(n + 1)}`;
-  const teinte = (n) => `n${Math.min(n, 4)}`; // rampe or : 1, 2, 3, 4 et + ; n0 : case vide
+  // Rampe or : 1, 2, 3, 4 et + ; n0 : case vide. Au-delà de 12 personnages, toutes les soirées seraient à « 4 et + » : chaque
+  // teinte couvre alors plusieurs nombres (pas), d'après la case la plus remplie.
+  let pas = 1;
+  const teinte = (n) => `n${Math.min(Math.ceil(n / pas), 4)}`;
+  const tranche = (i) => { const de = (i - 1) * pas + 1; return i === 4 ? `${de} et +` : pas > 1 ? `${de} à ${i * pas}` : `${de}`; };
+  const titre = window.APart ? 'Présences' : 'Créneaux de jeu';
+  const quoi = (n) => (window.APart?.presences ? `${n ?? ''} personnages au-dessus du niveau ${window.APart.presences}`.trim() : 'mises à jour des fiches');
   // « 1er décembre » : Intl écrit « 1 décembre »
   const date = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1(?=\s)/, '1er');
 
   bloc.innerHTML = `
     <div class="tete">
-      <h2 id="creneaux-titre">Créneaux de jeu</h2>
-      <span class="sous" id="cr-sous">mises à jour des fiches, 8 dernières semaines, heure de Paris</span>
+      <h2 id="creneaux-titre">${titre}</h2>
+      <span class="sous" id="cr-sous">${quoi()}, 8 dernières semaines, heure de Paris</span>
     </div>
     <p class="cr-phrase" id="cr-phrase">Chargement…</p>
     <div class="cr-grille" id="cr-grille"></div>
@@ -55,7 +62,8 @@ window.Creneaux = (() => {
     persos = new Map(vue.personnages.map((p) => [p.cle, p]));
     const total = vue.personnages.length;
     const m = vue.meilleur;
-    sous.textContent = `mises à jour des fiches, ${vue.semaines} dernières semaines, heure de Paris · ${vue.releves} relevé${vue.releves > 1 ? 's' : ''}`;
+    pas = total > 12 ? Math.max(1, Math.ceil((m?.persos.length || 0) / 4)) : 1;
+    sous.textContent = `${quoi(total)}, ${vue.semaines} dernières semaines, heure de Paris · ${vue.releves} relevé${vue.releves > 1 ? 's' : ''}`;
     phrase.innerHTML = !m ? "Aucun relevé pour l'instant : la grille se remplit à chaque lecture des fiches."
       : m.persos.length > 1 ? `Meilleur créneau : <b>${plage(m.jour, m.heure)}</b> · <span class="cr-nb">${m.persos.length} persos sur ${total}</span>`
       : total < 2 ? `Créneau le plus fréquent : <b>${plage(m.jour, m.heure)}</b> (${vus(m.jour, m)})`
@@ -74,7 +82,7 @@ window.Creneaux = (() => {
       <thead>${tete}</thead><tbody>${lignes}</tbody></table>`;
 
     // Légende : seulement les teintes possibles avec le nombre de personnages de l'instance
-    legende.innerHTML = total ? `<span>Persos par créneau :</span>${['aucun', '1', '2', '3', '4 et +'].slice(0, Math.min(total, 4) + 1)
+    legende.innerHTML = total ? `<span>Persos par créneau :</span>${['aucun', ...[1, 2, 3, 4].map(tranche)].slice(0, Math.min(total, 4) + 1)
       .map((t, i) => `<span><i class="n${i}"></i>${t}</span>`).join('')}` : '';
     legende.hidden = !total;
     peu.textContent = Date.now() - Date.parse(vue.debut) <= PEU * JOUR

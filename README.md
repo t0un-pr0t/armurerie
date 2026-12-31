@@ -55,9 +55,15 @@ Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne
 - **Cartes** : pliées, une centaine de cartes entières étant trop lourde pour un téléphone. `GET /in-memoria/api/characters` ne
   donne que de quoi les remplir (`entreeLegere`, 40 Ko au lieu de 3 Mo) ; la fiche entière vient à l'ouverture d'une carte
   (`GET …/api/characters/<région>/<prénom-nom>`).
+- **Présences** : les créneaux de jeu du site (voir plus bas), pour les seuls personnages au-dessus du niveau 40 (`presences`
+  dans `A_PART`), avec leurs relevés à part (`data/creneaux-in-memoria.json`). Blizzard ne donne que la dernière mise à jour
+  d'une fiche : celles-là sont relues toutes les heures (une requête chacune tant que rien n'a changé), les autres une fois par
+  jour. Au-delà de douze personnages, chaque teinte de la grille couvre plusieurs nombres.
+- **Bateaux** : les traversées du site. Sur ordinateur, présences et bateaux sont en haut de la dernière colonne, et les cartes
+  continuent dessous ; sur téléphone, ils suivent la liste, avec un lien au-dessus d'elle.
 - **Séparation** : elle n'est ni dans le sélecteur, ni au tournoi, ni dans le cookie `instance`, et l'API du site ne la
-  connaît pas (`?instance=in-memoria` répond 404). La sienne est sous `/in-memoria/api/`, sans tournoi ni créneaux de jeu,
-  avec son propre journal (`data/journal-in-memoria.json`). Seule la lecture des sources est commune : un personnage des deux
+  connaît pas (`?instance=in-memoria` répond 404). La sienne est sous `/in-memoria/api/`, sans tournoi, avec
+  son propre journal (`data/journal-in-memoria.json`). Seule la lecture des sources est commune : un personnage des deux
   armureries n'est lu qu'une fois, au rythme du site.
 - **Accès** : qui a l'adresse peut la voir. Ajouter, retirer, relire ou suivre un objet demande le mot de passe
   `IN_MEMORIA_MOT_DE_PASSE` (identifiant au choix), que le navigateur garde ensuite. Sans cette variable, elle se lit mais

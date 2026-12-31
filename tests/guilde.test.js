@@ -18,6 +18,9 @@ const pageDe = (membres, annonces = membres.length) => `<dl class="hero-stats"><
 const ALDRA = ['Aldra Testeuse', 60, 'Elfe de la nuit', 'Druide', 'druid', 'Maître de guilde'];
 const TETA = ['Têta Dessai', 20, 'Nain', 'Chaman', 'shaman', 'Rang 1'];
 const ORSON = ['Orson Vraiment', 8, 'Humain', 'Mage', 'mage', 'Rang 5'];
+const VIEUX = ['Vieux Routier', 50, 'Nain', 'Guerrier', 'warrior', 'Rang 5'];
+const JEUNE = ['Jeune Pousse', 40, 'Gnome', 'Mage', 'mage', 'Rang 6'];
+const OHM_LET = ['Ohm Let', 35, 'Elfe de la nuit', 'Druide', 'druid', 'Rang 5']; // sur le site aussi, où sa fiche dit 36
 const cleDe = (c) => `${c.region}/${c.name}-${c.surname}`.toLowerCase();
 const noms = (l) => l.map((c) => `${c.name} ${c.surname}`);
 
@@ -114,17 +117,22 @@ test('liste : arrivées, départs, ajouts et retraits à la main', () => {
 
 test('serveur : In Memoria se remplit depuis la page, sans rien changer au site', async (t) => {
   const OHM = { region: 'eu', name: 'Ohm', surname: 'Let' }, il = (h) => new Date(Date.now() - h * HEURE).toISOString();
+  const RECENT = il(1), HIER = il(30); // dates des fiches : déconnexions
+  const fiche60 = (name, surname, level) => ({ ...brute, name, surname, level, lastUpdatedTimestamp: { epoch: Date.parse(RECENT), iso8601: RECENT } });
+  const connu = ([nom, level]) => { const [name, surname] = nom.split(' '); return { status: 'ok', fetchedAt: il(2), profile: { name, surname, level, armoryUpdatedAt: HIER } }; };
+  const membre = ([nom, , , , , rang]) => { const [name, surname] = nom.split(' '); return { region: 'eu', name, surname, guilde: { rang } }; };
   const { demander, lire, existe } = await demarrer(t, {
-    page: pageDe([ALDRA, ['Ohm Let', 35, 'Elfe de la nuit', 'Druide', 'druid', 'Rang 5'], TETA, ORSON]),
-    fiches: { 'ohm-let': brute, 'aldra-testeuse': { ...brute, name: 'Aldra', surname: 'Testeuse', level: 60, lastUpdatedTimestamp: { epoch: Date.parse(il(1)), iso8601: il(1) } } },
+    page: pageDe([ALDRA, OHM_LET, TETA, ORSON, VIEUX, JEUNE]),
+    fiches: { 'ohm-let': brute, 'aldra-testeuse': fiche60('Aldra', 'Testeuse', 60), 'vieux-routier': fiche60('Vieux', 'Routier', 50), 'jeune-pousse': fiche60('Jeune', 'Pousse', 40) },
     donnees: {
       'characters.json': [OHM],
       // Hier : un membre parti depuis, un personnage ajouté à la main, un membre retiré à la main
-      'characters-in-memoria.json': [{ region: 'eu', name: 'Parti', surname: 'Ailleurs', guilde: { rang: 'Rang 3' } }, { region: 'eu', name: 'Ami', surname: 'Dehors', manuel: true }],
+      'characters-in-memoria.json': [membre(OHM_LET), membre(VIEUX), membre(JEUNE), { region: 'eu', name: 'Parti', surname: 'Ailleurs', guilde: { rang: 'Rang 3' } }, { region: 'eu', name: 'Ami', surname: 'Dehors', manuel: true }],
       'guilde-in-memoria.json': { lu: il(25), essai: il(25), exclus: ['eu/orson-vraiment'] },
       'cache.json': {
         'eu/parti-ailleurs': { status: 'ok', fetchedAt: il(25), profile: {} }, 'eu/têta-dessai': { status: 'notfound', error: 'introuvable', attemptedAt: il(2) },
         'eu/aldra-testeuse': { status: 'ok', fetchedAt: il(25), profile: { name: 'Aldra', surname: 'Testeuse', level: 59 } }, // aujourd'hui 60
+        'eu/vieux-routier': connu(VIEUX), 'eu/jeune-pousse': connu(JEUNE), 'eu/ami-dehors': { status: 'error', error: 'Blizzard : HTTP 503', attemptedAt: il(2) },
       },
     },
   });
@@ -132,10 +140,10 @@ test('serveur : In Memoria se remplit depuis la page, sans rien changer au site'
   let v;
   for (let i = 0; i < 100; i++) { // la page de la guilde, puis les fiches
     v = await vue('/in-memoria/api/characters');
-    if (v.characters.length === 4 && v.characters.every((c) => c.status !== 'pending' && !c.refreshing)) break;
+    if (v.characters.at(-1)?.status === 'notfound' && v.characters.every((c) => c.status !== 'pending' && !c.refreshing)) break; // le dernier lu
     await new Promise((r) => setTimeout(r, 100));
   }
-  assert.deepEqual(noms(v.characters), ['Aldra Testeuse', 'Ohm Let', 'Têta Dessai', 'Ami Dehors']);
+  assert.deepEqual(noms(v.characters), ['Aldra Testeuse', 'Ohm Let', 'Têta Dessai', 'Vieux Routier', 'Jeune Pousse', 'Ami Dehors']);
   assert.deepEqual([v.sources.guilde.etat, v.refreshMinutes, v.guilde.adresse], ['ok', 1440, A_PART['in-memoria'].guilde]);
 
   // Liste légère : la carte pliée, sans conseils d'équipement ; un membre que Blizzard ne connaît pas garde ce que dit la page
@@ -154,11 +162,18 @@ test('serveur : In Memoria se remplit depuis la page, sans rien changer au site'
   assert.ok(site.characters[0].profile.gear.length > 5);
   assert.deepEqual(lire('characters.json'), [OHM]);
 
-  // Une page lue, une seule ; pas de nouvelle demande pour qui a été lu depuis moins d'un jour ; fiche du parti oubliée
-  const adresses = lire('adresses.txt').split('\n');
+  // Une page lue, une seule ; pas de nouvelle demande pour qui a été lu depuis moins d'un jour, sauf au-dessus du niveau 40 et
+  // après un échec, relus au bout d'une heure ; fiche du parti oubliée
+  const adresses = lire('adresses.txt').split('\n'), demande = (slug) => adresses.some((x) => x.toLowerCase().includes(`/${encodeURIComponent(slug).toLowerCase()}`));
   assert.equal(adresses.filter((x) => x.includes('armorywowforever.com')).length, 1);
-  assert.equal(adresses.some((x) => /t%C3%AAta-dessai/i.test(x)), false);
-  assert.deepEqual(Object.keys(lire('cache.json')).sort(), ['eu/aldra-testeuse', 'eu/ami-dehors', 'eu/ohm-let', 'eu/têta-dessai']);
+  assert.deepEqual(['aldra-testeuse', 'têta-dessai', 'vieux-routier', 'jeune-pousse', 'ami-dehors'].filter(demande), ['aldra-testeuse', 'vieux-routier', 'ami-dehors']);
+  assert.deepEqual(Object.keys(lire('cache.json')).sort(), ['eu/aldra-testeuse', 'eu/ami-dehors', 'eu/jeune-pousse', 'eu/ohm-let', 'eu/têta-dessai', 'eu/vieux-routier']);
+
+  // Présences : au-dessus du niveau 40 seulement (40 pile n'en est pas), dates déjà en cache comprises
+  const p = await vue('/in-memoria/api/creneaux');
+  assert.deepEqual(p.personnages.map((x) => [x.nom, x.classe]), [['Aldra Testeuse', 'druid'], ['Vieux Routier', 'druid']]);
+  assert.deepEqual([p.releves, p.meilleur.persos], [3, ['eu/aldra-testeuse', 'eu/vieux-routier']]);
+  assert.deepEqual(lire('creneaux-in-memoria.json').persos, { 'eu/vieux-routier': [HIER, RECENT], 'eu/aldra-testeuse': [RECENT] });
 
   // Retirer un membre l'écarte des prochaines lectures, l'ajouter à la main l'y remet
   assert.equal((await demander('DELETE', '/in-memoria/api/characters/eu/têta-dessai', { mdp: 'essai' })).code, 200);
@@ -167,8 +182,9 @@ test('serveur : In Memoria se remplit depuis la page, sans rien changer au site'
   assert.deepEqual(lire('guilde-in-memoria.json').exclus, ['eu/orson-vraiment']);
   assert.equal(lire('characters-in-memoria.json').at(-1).manuel, true);
 
-  // Son journal est à part ; celui du site et le relevé des créneaux de jeu ne parlent que des personnages du site
+  // Son journal est à part ; celui du site et ses créneaux de jeu ne parlent que des personnages du site
   assert.deepEqual((await vue('/in-memoria/api/journal')).evenements.map((e) => [e.perso, e.type, e.de, e.a]), [['Aldra Testeuse', 'niveau', 59, 60]]);
   assert.equal(existe('journal.json') && lire('journal.json').evenements.some((e) => e.cle === 'eu/aldra-testeuse'), false);
   assert.deepEqual(Object.keys(lire('creneaux.json').persos), ['eu/ohm-let']);
+  assert.deepEqual((await vue('/api/creneaux')).personnages.map((x) => x.cle), ['eu/ohm-let']);
 });

@@ -87,9 +87,19 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
 .card.pliee b { font: 700 17px/1.3 var(--titres); color: var(--cls); }
 .card.pliee .rang { color: var(--text); }
 .card.pliee .lvl { font-size: 24px; }
-.card.ouverte { grid-row: span 6; }
-.card.ouverte.vide { grid-row: span 2; }
-@media (max-width: 760px) { main:has(.pliee) { gap: 8px; } }
+/* Dès deux colonnes : rangées de la hauteur d'une petite carte. Les présences et les traversées, en haut de la dernière
+   colonne, couvrent autant de rangées qu'il leur en faut (app.js, caler). Une colonne : elles suivent la liste. */
+@media (min-width: 761px) {
+  [data-a-part] #list { --rangee: 82px; grid-auto-rows: minmax(var(--rangee), auto); }
+  [data-a-part] #list > :is(.creneaux, .traversees) { grid-column: -2 / -1; order: -1; }
+  /* Où en est chaque navire, sur une ligne : la hauteur du bloc ne change pas en route, les cartes voisines non plus */
+  [data-a-part] .traversees .lignes li > span { min-width: 0; }
+  [data-a-part] .traversees .lignes .etat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card.ouverte { grid-row: span 6; }
+  .card.ouverte.vide { grid-row: span 2; }
+  .guilde .aller { display: none; }
+}
+@media (max-width: 760px) { [data-a-part] #list { gap: 8px; } }
 /* La liste est longue : une erreur se voit d'où que l'on soit */
 body:has(.pliee) #error { position: sticky; top: 8px; z-index: 20; background: var(--panel); }
 /* Au-dessus de la liste : la guilde et sa source */
