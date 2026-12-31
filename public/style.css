@@ -100,6 +100,8 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr
   .guilde .aller { display: none; }
 }
 @media (max-width: 760px) { [data-a-part] #list { gap: 8px; } }
+/* Très petit écran : « Guilde : rang 5 · vu il y a… » sur deux lignes plutôt que coupé */
+@media (max-width: 360px) { .card.pliee .who .sub { white-space: normal; } }
 /* La liste est longue : une erreur se voit d'où que l'on soit */
 body:has(.pliee) #error { position: sticky; top: 8px; z-index: 20; background: var(--panel); }
 /* Au-dessus de la liste : la guilde et sa source */

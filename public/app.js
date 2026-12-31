@@ -104,6 +104,8 @@ function sourceHtml(source, quete) {
 }
 // Insigne officiel d'un rang JcJ (icônes achievement_pvp_a_01 à _14 pour l'Alliance, _h_ pour la Horde)
 const insigne = (horde, r) => `https://render.worldofwarcraft.com/eu/icons/56/achievement_pvp_${horde ? 'h' : 'a'}_${String(r).padStart(2, '0')}.jpg`;
+// Rang dans la guilde, donné par sa page (« Rang 5 », « Maître de guilde ») : dit de la guilde, les grades JcJ ont aussi un numéro
+const rangDeGuilde = (rang) => (/guilde/i.test(rang) ? rang : `Guilde\u00a0: ${rang[0].toLowerCase()}${rang.slice(1).replace(/ (?=\d)/, '\u00a0')}`);
 const pct = (v, n) => (n ? Math.round((100 * v) / n) : 0);
 // Face montrée de chaque carte : '' (équipement), 'jcj' ou 'quetes' (les réputations au niveau 60), retenue dans ce
 // navigateur (relue d'abord ici, au cas où le stockage manque). '1', valeur d'avant le verso Quêtes, vaut 'jcj'.
@@ -188,7 +190,7 @@ async function suivreFiches() {
 const vuIlYA = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 86400 ? ago(iso) : `il y a ${Math.floor(s / 86400)} j`; };
 function cartePliee(c) {
   const p = c.profile || {};
-  const etat = c.refreshing ? 'mise à jour…' : c.status === 'pending' ? 'lecture à venir' : c.status === 'notfound' && !p.avatar ? 'pas encore dans l’armurerie de Blizzard'
+  const etat = c.refreshing ? 'mise à jour…' : c.status === 'pending' ? 'lecture à venir' : c.status === 'notfound' && !p.avatar ? '<span title="Pas encore dans l’armurerie de Blizzard">pas de fiche</span>'
     : p.armoryUpdatedAt ? `<span title="Dernière mise à jour de la fiche par Blizzard, le plus souvent quand le personnage se déconnecte">vu ${vuIlYA(p.armoryUpdatedAt)}</span>` : '';
   const image = p.avatar || (p.classSlug ? `/simulateur/icones/classicon_${p.classSlug}.jpg` : '');
   return `<article class="card pliee cls-${esc(p.classSlug || '')}" data-key="${esc(c.key)}">
@@ -196,7 +198,7 @@ function cartePliee(c) {
       <span class="avatar"${image ? ` style="background-image:url('${esc(image)}')"` : ''}></span>
       <span class="who"><b>${esc(c.name)} ${esc(c.surname)}</b>
         <span class="sub">${[p.class, p.race].filter(Boolean).map(esc).join(' · ')}</span>
-        <span class="sub">${[c.rang && `<span class="rang">${esc(c.rang)}</span>`, etat].filter(Boolean).join(' · ')}</span></span>
+        <span class="sub">${[c.rang && `<span class="rang">${esc(rangDeGuilde(c.rang))}</span>`, etat].filter(Boolean).join(' · ')}</span></span>
       <span class="lvl">${p.level ? `<span class="lecteur">niveau </span>${esc(p.level)}` : ''}</span>
     </button></article>`;
 }
@@ -406,7 +408,7 @@ function card(c) {
 
   // Grade JcJ devant le nom, comme en jeu : « Sergent Goliathe Latasse »
   const grade = p.pvpRank
-    ? `<span class="grade" title="Grade JcJ, rang ${p.pvpRank.rang}"><img class="insigne" src="${insigne(horde, p.pvpRank.rang)}" alt="">${esc(p.pvpRank.nom || `Rang ${p.pvpRank.rang}`)}</span> ` : '';
+    ? `<span class="grade" title="Grade JcJ, rang ${p.pvpRank.rang}"><img class="insigne" src="${insigne(horde, p.pvpRank.rang)}" alt="">${esc(p.pvpRank.nom || `Rang JcJ ${p.pvpRank.rang}`)}</span> ` : '';
   const recto = `
     <div class="top">
       <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
@@ -414,7 +416,7 @@ function card(c) {
         <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${grade}${esc(p.name)} ${esc(p.surname)}</a></h2>
         <div class="sub"><span class="cls-name">${esc(p.class)}</span> · ${esc(p.race)}
           <span class="faction ${horde ? 'horde' : 'alliance'}">${horde ? 'Horde' : 'Alliance'}</span></div>
-        <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())}${c.guilde?.rang ? ` · ${esc(c.guilde.rang)}` : ''}</div>
+        <div class="sub">${esc(p.ruleset)} · ${esc(p.region.toUpperCase())}${c.guilde?.rang ? ` · ${esc(rangDeGuilde(c.guilde.rang))}` : ''}</div>
       </div>
       <div class="coin"><div class="lvl">${p.level}<small>niveau</small></div></div>
     </div>
@@ -454,7 +456,7 @@ function verso(c, { horde, onglets, pied }) {
   const g = j.grade || { rang: p.pvpRank?.rang || 0, nom: p.pvpRank?.nom || null, prochain: null, sur: 14 };
   const rang = g.rang || 0, sur = g.sur || 14;
   const paliers = Array.from({ length: sur }, (_, i) => `<i class="${i < rang ? 'fait' : i === rang ? 'vise' : ''}"></i>`).join('');
-  const ouEnEst = [rang ? `Rang ${rang} sur ${sur}` : '', g.prochain ? `prochain\u00a0: ${g.prochain}` : rang ? 'grade le plus haut' : '']
+  const ouEnEst = [rang ? `Rang JcJ ${rang} sur ${sur}` : '', g.prochain ? `prochain\u00a0: ${g.prochain}` : rang ? 'grade le plus haut' : '']
     .filter(Boolean);
 
   // VH : le total de l'armurerie ; le jour, la semaine (remise à zéro le mercredi) et la précédente, d'après les
@@ -595,12 +597,12 @@ function verso(c, { horde, onglets, pied }) {
       <div class="avatar" style="background-image:url('${esc(p.avatar)}')"></div>
       <div class="who">
         <h2><a href="${esc(c.armoryUrl)}" target="_blank" rel="noopener">${esc(p.name)} ${esc(p.surname)}</a></h2>
-        <div class="grade-jcj">${esc(rang ? g.nom || `Rang ${rang}` : 'Sans grade')}</div>
+        <div class="grade-jcj">${esc(rang ? g.nom || `Rang JcJ ${rang}` : 'Sans grade')}</div>
         ${ouEnEst.length ? `<div class="sub">${ouEnEst.map((x) => `<span>${esc(x)}</span>`).join(' · ')}</div>` : ''}
         <div class="paliers" aria-hidden="true">${paliers}</div>
       </div>
       <div class="coin"><img class="insigne-grand${rang ? '' : ' vise'}" src="${insigne(horde, rang || 1)}" alt=""
-        title="${esc(rang ? `Insigne de ${g.nom || `rang ${rang}`}` : g.prochain ? `Prochain grade : ${g.prochain}` : 'Sans grade')}"></div>
+        title="${esc(rang ? `Insigne de ${g.nom || `rang JcJ ${rang}`}` : g.prochain ? `Prochain grade : ${g.prochain}` : 'Sans grade')}"></div>
     </div>
     ${onglets}
     <div class="body">
