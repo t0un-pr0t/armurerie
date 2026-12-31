@@ -1,6 +1,6 @@
 /*
  * Armureries à part : le même moteur, mais rien de commun avec le site. Chacune a son nom, sa liste de personnages, ses objets
- * suivis à l'hôtel des ventes et un menu de quatre pages. Deux adresses : /<nom>, et tout domaine qui commence par ce nom
+ * suivis à l'hôtel des ventes et son menu (PAGES). Deux adresses : /<nom>, et tout domaine qui commence par ce nom
  * (in-memoria.exemple.fr), où le reste du site n'existe pas. Elles ne sont ni dans le sélecteur, ni au tournoi, ni dans le
  * cookie d'instance, et aucun lien ne va de l'une à l'autre. Qui a l'adresse peut voir et modifier, sans mot de passe.
  * guilde : la page d'une guilde, dont les membres font la liste, relue une fois par jour (guilde.js) ; sans elle, la liste se
@@ -19,12 +19,15 @@ const A_PART = {
 // Le menu, dans l'ordre. marges : le corps de la page a des marges, la barre du menu les compense (nav.js)
 const PAGES = [
   { adresse: '', menu: 'Personnages', fichier: 'public/index.html' },
+  { adresse: '/jce', menu: 'JcE', fichier: 'public/simulateur/bis.html', marges: true },
+  { adresse: '/donjon', menu: 'Partir en donjon', fichier: 'a-part/partir.html' },
+  { adresse: '/raid', menu: 'Partir en raid', fichier: 'a-part/partir.html' },
   { adresse: '/comparateur', menu: "Comparateur d'objets", fichier: 'public/simulateur/comparateur.html', marges: true },
   { adresse: '/classements', menu: 'Classements', fichier: 'public/simulateur/classements.html', marges: true },
   { adresse: '/hotel-des-ventes', menu: 'Hôtel des ventes', fichier: 'a-part/hotel-des-ventes.html' },
 ];
 // Ce dont ces pages ont besoin, et rien d'autre : ni le tournoi, ni les pages .html du site
-const API = /^\/api\/(characters|combattants|journal|creneaux|classements|hv|refresh)(\/|$)/;
+const API = /^\/api\/(characters|combattants|groupe|journal|creneaux|classements|hv|refresh)(\/|$)/;
 const STATIQUE = /\.(js|css|json|svg|jpg|png|webp|woff2)$/;
 
 // Où tombe une requête, d'après l'en-tête Host et le chemin : null pour le site, sinon { nom, racine, chemin } et l'un de

@@ -984,3 +984,37 @@ test('listes BiS : un objet qui ne vient que des donjons n\'est pas du pré-BiS,
     }
   }
 });
+
+// ------------------------------------------------------------ donjons et raids d'une armurerie à part (roster.js)
+test('spé montrée d\'abord : celle des talents, sauf un équipement nettement d\'un autre rôle', () => {
+  const p = { classe: 'druide', specs: [{ id: 'restauration', points: 20 }, { id: 'farouche', points: 5 }] };
+  const specs = (soins, felin) => [{ id: 'restauration', role: 'soins', points: 20, adequation: soins }, { id: 'farouche', role: 'physique', points: 5, adequation: felin }];
+  assert.strictEqual(E.speDefaut(p, specs(0.5, 0.6)), 'restauration');
+  assert.strictEqual(E.speDefaut(p, specs(0.3, 0.6)), 'farouche');
+  assert.strictEqual(E.speDefaut({ classe: 'druide', specs: [] }, specs(0.3, 0.6).map((s) => ({ ...s, points: 0 }))), 'farouche');
+});
+
+test('butin utile : ce qui bat l\'objet porté d\'au moins 10 %, une récompense par quête, rien au-dessus du niveau', () => {
+  const p = { ...ohm, spec: 'farouche', objectif: 'jce' }, d = bis('druide'), choix = E.choixBis(p, d);
+  const tout = (avance) => E.butinUtile(p, d, choix, (c) => c.source || 'x', avance), butin = tout(0);
+  assert.ok(butin.length > 10);
+  const porte = new Set(ohm.equipement.map((o) => o.id));
+  for (const b of butin) {
+    assert.ok(!porte.has(b.objet.id) && (b.objet.niveauRequis || 0) <= ohm.niveau, b.objet.nom);
+    assert.ok(b.gain == null || b.gain >= 0.1, `${b.objet.nom} : ${b.gain}`);
+    assert.ok(b.emplacementNom && b.provenance, b.objet.nom);
+  }
+  assert.ok(butin.every((b, i) => !i || butin[i - 1].plus >= b.plus)); // du plus utile au moins utile
+  assert.ok(tout(2).some((b) => b.objet.niveauRequis > ohm.niveau) && tout(2).every((b) => (b.objet.niveauRequis || 0) <= ohm.niveau + 2));
+  assert.deepStrictEqual(E.butinUtile(p, d, choix, () => null), []); // rien ne vient d'ici
+  assert.deepStrictEqual(E.butinUtile({ ...p, equipement: undefined }, d, choix, () => 'x'), []);
+  // Un tank garde l'armure de sa classe
+  const types = (spec) => { const t = { ...goliathe, spec, objectif: 'jce' }, dt = bis('paladin'); return new Set(E.butinUtile(t, dt, E.choixBis(t, dt), (c) => c.objet.sousType || 'x').filter((b) => ['chest', 'leg', 'head', 'hand'].includes(b.emplacement)).map((b) => b.provenance)); };
+  assert.deepStrictEqual([...types('protection')], ['Plaques']);
+  assert.ok(types('vindicte').size > 1);
+});
+
+test('pièces portées sans conseil : une ligne chacune, sans chemise ni tabard', () => {
+  const p = { ...ohm, equipement: [{ id: 1, emplacement: 'ranged', nom: 'Idole' }, { id: 2, emplacement: 'shirt', nom: 'Chemise' }, { id: 3, emplacement: 'tabard', nom: 'Tabard' }, { id: 4, emplacement: 'head', nom: 'Casque' }] };
+  assert.deepStrictEqual(E.lignesSansConseil(p, [{ emplacement: 'head' }]).map((l) => [l.emplacementNom, l.objet.nom, l.pre, l.garde]), [['Distance', 'Idole', null, true]]);
+});

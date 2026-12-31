@@ -50,7 +50,7 @@ test('pages : celles qui lient des objets chargent wowhead.js, avant les scripts
     if (/wowhead\.com\/forever\/fr\/item=/.test(lire(page))) assert.ok(ici >= 0, `${page} : wowhead.js absent`);
     if (ici >= 0) vues++;
   }
-  assert.strictEqual(vues, 8);
+  assert.strictEqual(vues, 9);
 });
 
 test('adresses : objets et quêtes en français partout', () => {

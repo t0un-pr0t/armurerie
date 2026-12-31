@@ -9,6 +9,8 @@
  * L'adresse garde la sélection : bis.html?classe=druide&spec=farouche&niveau=60&faction=horde&onglet=raid (&armure=1,
  * &diff=1, &feu=1). Sans onglet : JcJ, ou JcE global pour une ancienne adresse &jcj=0.
  * Raccourcis : les personnages de l'armurerie (GET /api/combattants) remplissent la sélection d'un clic.
+ * Sur une armurerie à part (a-part.js), c'est l'onglet « JcE » : ni JcJ ni raccourcis, mais ses personnages à côté (bis-guilde.js),
+ * et pour celui qu'on choisit (Bis.suivre) une colonne « Porté » avant le pré-BiS et le BiS.
  */
 (function () {
   'use strict';
@@ -17,6 +19,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n1 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const ICONES = '/simulateur/icones';
 
   const SPECS = {
     guerrier: { armes: 'Armes', fureur: 'Fureur', protection: 'Protection' },
@@ -55,7 +58,7 @@
   const QUALITE_CLS = { POOR: 'q-mediocre', COMMON: 'q-commun', UNCOMMON: 'q-inhabituel', RARE: 'q-rare', EPIC: 'q-epique', LEGENDARY: 'q-legendaire' };
 
   const cache = {};
-  const charger = (classe) => (cache[classe] = cache[classe] || fetch(`data/bis/${encodeURIComponent(classe)}.json`)
+  const charger = (classe) => (cache[classe] = cache[classe] || fetch(`/simulateur/data/bis/${encodeURIComponent(classe)}.json`)
     .then((r) => { if (!r.ok) throw new Error(`listes introuvables (${r.status})`); return r.json(); }));
 
   // ------------------------------------------------------------ sélection
@@ -81,7 +84,8 @@
   $('differences').checked = q.get('diff') === '1';
 
   // Onglets : flèches gauche et droite, Début et Fin au clavier
-  let onglet = q.get('onglet') in ONGLETS ? q.get('onglet') : q.get('jcj') === '0' ? 'jce' : 'jcj';
+  const presents = [...$('onglets').children].map((b) => b.dataset.v);
+  let onglet = presents.includes(q.get('onglet')) ? q.get('onglet') : presents.includes('jcj') && q.get('jcj') !== '0' ? 'jcj' : 'jce';
   function choisirOnglet(v) {
     onglet = v;
     for (const b of $('onglets').children) {
@@ -110,16 +114,20 @@
   const niveau = () => Math.max(10, Math.min(60, Math.round(Number($('niveau').value) || 60)));
   const niveauJoue = () => (ONGLETS[onglet].soixante ? 60 : niveau());
 
+  // Le personnage suivi (bis-guilde.js), avec son équipement ; choisir une autre classe le quitte
+  let suivi = null;
+
   // Raccourcis : les personnages suivis par l'armurerie (GET /api/combattants) ; un clic remplit la sélection
   let persos = [];
   function marquerPerso() {
+    if (!$('persos')) return;
     const n = niveau(), cl = $('classe').value, sp = $('spec').value, f = valeur('faction');
     for (const b of $('persos').children) {
       const p = persos[b.dataset.i];
       b.setAttribute('aria-pressed', String(p.classe === cl && p.specBis === sp && p.niveau === n && p.faction === f));
     }
   }
-  fetch('../api/combattants', { cache: 'no-store' })
+  if ($('persos')) fetch('/api/combattants', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
     .then((d) => {
       persos = (d.personnages || []).filter((p) => p && SPECS[p.classe] && p.niveau)
@@ -131,14 +139,14 @@
         const c = A.CLASSES[p.classe];
         const spe = SPECS[p.classe][p.specBis];
         return `<button type="button" class="perso" data-i="${i}" style="--c:${c.couleur}" title="${esc(`${p.nom} : ${c.nom} ${spe}, niveau ${p.niveau}`)}">`
-          + `<img src="${esc(p.portrait || `icones/${c.icone}.jpg`)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='icones/${c.icone}.jpg'">`
+          + `<img src="${esc(p.portrait || `${ICONES}/${c.icone}.jpg`)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${ICONES}/${c.icone}.jpg'">`
           + `<span><b>${esc(p.nom.split(' ')[0])}</b><small>${esc(c.nom)} ${esc(spe.replace(/ \(.*\)/, ''))} · ${p.niveau}</small></span></button>`;
       }).join('');
       $('raccourcis').hidden = false;
       marquerPerso();
     })
     .catch(() => { /* sans armurerie, la page marche avec les menus */ });
-  $('persos').addEventListener('click', (e) => {
+  $('persos')?.addEventListener('click', (e) => {
     const b = e.target.closest('.perso'); if (!b) return;
     const p = persos[b.dataset.i];
     $('classe').value = p.classe; remplirSpecs(p.specBis);
@@ -165,15 +173,26 @@
   const { sourceFr } = E;
 
   // Icône absente du serveur d'images de Blizzard (une bonne part du butin des nouveaux raids) : celle de Wowhead, puis rien
-  $('panneau').addEventListener('error', (e) => {
+  const secours = (e) => {
     const img = e.target;
-    if (img.tagName !== 'IMG') return;
+    if (img.tagName !== 'IMG' || img.closest('.haut')) return;
     const nom = (/\/([^/]+)\.jpg$/.exec(img.src) || [])[1];
     if (!nom || img.dataset.secours) { img.style.visibility = 'hidden'; return; }
     img.dataset.secours = '1';
     img.src = `https://wow.zamimg.com/images/wow/icons/large/${nom}.jpg`;
-  }, true);
+  };
+  for (const zone of [$('panneau'), $('perso')]) zone?.addEventListener('error', secours, true);
 
+  // Un objet : son icône, son nom, ses statistiques, et ce qu'on en dit dessous
+  function ficheObjet(o, dessous, note = '') {
+    const info = [o.sousType, o.niveauRequis ? `niveau ${o.niveauRequis}` : ''].filter(Boolean).join(' · ');
+    return `<div class="objet">
+      ${o.icone ? `<img src="${esc(o.icone)}" alt="" width="36" height="36" loading="lazy">` : '<span></span>'}
+      <div><a class="${QUALITE_CLS[o.qualite] || ''}" ${Wowhead.lien(o)}>${esc(o.nom)}</a> <span class="discret" style="font-size:12px">${esc(info)}</span></div>
+      <div class="stats">${esc(statsTexte(o)) || '<span class="discret">Pas de statistiques : il vaut par son effet (voir l\'infobulle)</span>'}</div>
+      ${dessous}${note}
+    </div>`;
+  }
   function objetHtml(c, note = '') {
     const o = c.objet, classe = $('classe').value;
     const marques = [
@@ -185,18 +204,32 @@
       E.armureLegere(o, classe, niveauJoue()) ? `<span class="marque leger" title="Plus léger que l'armure de la classe (${E.armureDe(classe, niveauJoue()).toLowerCase()}), mais meilleur pour cette spécialisation">${esc(o.sousType)}</span>` : '',
       c.classic ? '<span class="marque classic" title="Objet repris de Classic : sa présence dans Forever n\'est pas confirmée">classique</span>' : '',
     ].join('');
-    const info = [o.sousType, o.niveauRequis ? `niveau ${o.niveauRequis}` : ''].filter(Boolean).join(' · ');
-    return `<div class="objet">
-      ${o.icone ? `<img src="${esc(o.icone)}" alt="" width="36" height="36" loading="lazy">` : '<span></span>'}
-      <div><a class="${QUALITE_CLS[o.qualite] || ''}" ${Wowhead.lien(o)}>${esc(o.nom)}</a> <span class="discret" style="font-size:12px">${esc(info)}</span></div>
-      <div class="stats">${esc(statsTexte(o)) || '<span class="discret">Pas de statistiques : il vaut par son effet (voir l\'infobulle)</span>'}</div>
-      <div class="source">${marques}${sourceFr(E.sourceHtml(c.source, c.quete ?? c.lienQuete))}${c.origine === 'catalogue' ? ' · <span title="Objet du catalogue de Timesaver, absent des listes BiS de la classe">hors listes</span>' : c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>${note}
-    </div>`;
+    return ficheObjet(o, `<div class="source">${marques}${sourceFr(E.sourceHtml(c.source, c.quete ?? c.lienQuete))}${c.origine === 'catalogue' ? ' · <span title="Objet du catalogue de Timesaver, absent des listes BiS de la classe">hors listes</span>' : c.origine && / \(autre spé\)/.test(c.origine) ? ' · liste d\'une autre spé' : ''}</div>`, note);
   }
   function caseHtml(c, pre, note = '') {
     const t = ONGLETS[onglet];
     return `<div class="case"><div class="etiq-col ${pre ? 'pre' : 'bis'}">${pre ? t.pre : 'BiS'}</div>${c ? objetHtml(c, note) : `<div class="vide">${pre ? t.rien : '—'}</div>`}</div>`;
   }
+  // Avec un personnage suivi (Equipement.analyserBis) : ce qu'il porte et ce que ça vaut, puis ce que les deux autres apportent
+  const part = (x, pre) => (x == null ? '' : `<span class="part ${pre ? 'pre' : 'bis'}"><i style="--p:${Math.min(1, x).toFixed(3)}"></i><b>${Math.round(100 * x)} %</b> du ${!pre ? 'BiS' : onglet === 'jce' ? 'pré-BiS' : 'pré-raid'}</span>`);
+  const caseSuivi = (large, etiq, cls, dedans) => `<div class="case${large ? ' large' : ''}"><div class="etiq-col ${cls}">${etiq}</div>${dedans}</div>`;
+  function apport(l, c, pre, note = '') {
+    const vaut = pre ? l.horsDonjon : l.donjon;
+    if (!c) return `<div class="vide">${ONGLETS[onglet].rien || '—'}</div>`;
+    if (pre ? l.identiquePre : l.identiqueBis) return '<div class="deja">Déjà porté</div>';
+    const gain = l.garde || !l.objet || vaut == null ? '' : vaut >= 0.995 ? '<span class="discret">Pas mieux que l\'objet porté</span>' : vaut < 0.25 ? '<b>Bien mieux</b>' : `<b>+${Math.max(1, Math.round((1 / vaut - 1) * 100))} %</b>`;
+    return `<div class="${vaut >= 0.995 && !l.garde ? 'depasse' : ''}">${objetHtml(c, `${gain ? `<div class="note gain">${gain}</div>` : ''}${note}`)}</div>`;
+  }
+  function ligneSuivi(l) {
+    const t = ONGLETS[onglet], ony = onglet === 'onyxia', un = !ony && l.pre && l.bis && l.pre.objet.id === l.bis.objet.id;
+    const vaut = l.garde || !l.objet ? '' : `<div class="parts">${part(l.horsDonjon, true)}${ony || un ? '' : part(l.donjon, false)}</div>`;
+    return `<div class="ligne"><div class="slot">${esc(l.emplacementNom)}</div>${caseSuivi(false, 'Porté', '', l.objet ? ficheObjet(l.objet, vaut) : '<div class="vide">Rien</div>')}`
+      + (ony ? caseSuivi(false, 'Avant les raids', 'pre', apport(l, l.pre, true))
+        : un ? caseSuivi(true, t.identique, 'un', `<span class="identique">${t.identique}</span>${apport(l, l.pre, true)}`)
+          : caseSuivi(false, t.pre, 'pre', apport(l, l.pre, true)) + caseSuivi(false, 'BiS', 'bis', apport(l, l.bis, false, noteQuete(l)))) + '</div>';
+  }
+  const aGagner = (l) => (onglet === 'onyxia' ? !l.identiquePre && (l.garde || (l.horsDonjon ?? 1) < 0.995) : !l.identiqueBis && (l.garde ? !!l.bis : (l.donjon ?? 1) < 0.995));
+
   // Une carte du butin d'Onyxia : ce que l'objet apporte face au meilleur objet d'avant les raids, et ses chances de tomber
   function carteButin(c) {
     const pct = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
@@ -226,7 +259,8 @@
     const classe = $('classe').value, spec = $('spec').value, n = niveauJoue(), faction = valeur('faction'), armureClasse = valeur('armure') === '1', feuMax = valeur('feu') === '1';
     const t = ONGLETS[onglet], ony = onglet === 'onyxia';
     const diff = $('differences').checked;
-    history.replaceState(null, '', `?classe=${classe}&spec=${encodeURIComponent(spec)}&niveau=${niveau()}&faction=${faction}&onglet=${onglet}${ony && feuMax ? '&feu=1' : ''}${armureClasse ? '&armure=1' : ''}${diff ? '&diff=1' : ''}`);
+    if (suivi && suivi.classe !== classe) suivi = null;
+    history.replaceState(null, '', `?${suivi ? `perso=${encodeURIComponent(suivi.cle)}&` : ''}classe=${classe}&spec=${encodeURIComponent(spec)}&niveau=${niveau()}&faction=${faction}&onglet=${onglet}${ony && feuMax ? '&feu=1' : ''}${armureClasse ? '&armure=1' : ''}${diff ? '&diff=1' : ''}`);
     marquerPerso();
     let d;
     try { d = await charger(classe); } catch (e) {
@@ -234,11 +268,14 @@
       return;
     }
     if (j !== jeton) return;
-    const c = E.choixBis({ classe, spec, niveau: n, faction, objectif: onglet, armureClasse, ...(ony && feuMax ? { feu: 'max' } : {}) }, d);
+    const sel = { ...suivi, classe, spec, niveau: n, faction, objectif: onglet, armureClasse, ...(ony && feuMax ? { feu: 'max' } : {}) };
+    const c = E.choixBis(sel, d), a = suivi && c && E.analyserBis(sel, c);
+    $('liste').classList.toggle('suivi', !!a);
+    document.dispatchEvent(new CustomEvent('bis', { detail: { onglet, spec, niveau: n, suivi, analyse: a } }));
     $('armure-classe').textContent = `${E.armureDe(classe, n)} seulement`;
     if (!c) { $('intro').textContent = 'Pas de liste pour cette spécialisation.'; $('liste').innerHTML = ''; return; }
     const nomSpec = SPECS[classe][spec];
-    document.title = `BiS ${t.nom} ${A.CLASSES[classe].nom} ${nomSpec} ${n} · Armurerie Forever`;
+    document.title = `${suivi ? `${suivi.nom} · BiS ${t.nom}` : `BiS ${t.nom} ${A.CLASSES[classe].nom} ${nomSpec} ${n}`} · ${window.APart?.titre || 'Armurerie Forever'}`;
     const meme = (l) => l.pre && l.bis && l.pre.objet.id === l.bis.objet.id;
     const nMeme = c.lignes.filter(meme).length;
     $('intro').innerHTML = `<b>${esc(A.CLASSES[classe].nom)} ${esc(nomSpec)}</b>, niveau ${n} : ` + (ony
@@ -253,13 +290,22 @@
       $('intro-butin').textContent = c.butin.length ? "D'abord les objets de la liste raid de la spécialisation, puis ceux qui battent le meilleur objet d'avant les raids. Encadrés d'or : les meilleurs de leur emplacement, tous raids confondus."
         : "Rien dans son butin n'améliore cette spécialisation.";
       $('butin').innerHTML = c.butin.map(carteButin).join('');
-      $('liste').innerHTML = c.lignes.filter((l) => l.pre).map((l) => `<div class="ligne"><div class="slot">${esc(l.emplacementNom)}</div><div class="case large">${objetHtml(l.pre)}</div></div>`).join('');
+      if (!a) $('liste').innerHTML = c.lignes.filter((l) => l.pre).map((l) => `<div class="ligne"><div class="slot">${esc(l.emplacementNom)}</div><div class="case large">${objetHtml(l.pre)}</div></div>`).join('');
     }
     const rows = ony ? '' : c.lignes.filter((l) => !diff || !meme(l)).map((l) => `<div class="ligne"><div class="slot">${esc(l.emplacementNom)}</div>`
       + (meme(l) ? `<div class="case large"><span class="identique">${t.identique}</span>${objetHtml(l.pre)}</div>`
         : caseHtml(l.pre, true) + caseHtml(l.bis, false, noteQuete(l))) + '</div>').join('');
     if (!ony) $('liste').innerHTML = `<div class="ligne entetes"><div>Emplacement</div><div class="pre">${t.titrePre}</div><div class="bis">${t.titreBis}</div></div>`
       + (rows || '<p class="vide">Aucun emplacement à améliorer.</p>');
+    if (a) {
+      $('label-differences').hidden = false; $('texte-differences').textContent = 'Seulement les emplacements à améliorer';
+      const vus = a.lignes.filter((l) => l.pre || l.bis), xs = diff ? vus.filter(aGagner) : [...vus, ...E.lignesSansConseil(suivi, a.lignes)];
+      $('intro').innerHTML = ony ? `Ce set d'avant les raids donne <b>${c.feu}</b> de résistance au feu, sans compter les totems, auras et potions.`
+        : `Au niveau ${onglet === 'raid' ? 'du meilleur objet d\'avant les raids' : 'du pré-BiS'} ou mieux : <b>${vus.filter((l) => l.identiquePre || (!l.garde && l.horsDonjon >= 0.995)).length}</b> sur ${vus.length}. Au niveau du BiS : <b>${vus.filter((l) => !aGagner(l)).length}</b>.`;
+      $('liste').innerHTML = `<div class="ligne entetes"><div>Emplacement</div><div>Porté</div><div class="pre">${ony ? 'Avant les raids' : t.titrePre}</div>${ony ? '' : `<div class="bis">${t.titreBis}</div>`}</div>`
+        + (xs.map(ligneSuivi).join('') || '<p class="vide">Aucun emplacement à améliorer.</p>');
+      $('liste').classList.toggle('a-deux', ony);
+    }
     const s = c.sources || {};
     $('sources').innerHTML = `Sources : ${[s.bis && `<a href="${esc(s.bis)}" target="_blank" rel="noopener">ForeverBattlegrounds</a> (BiS JcJ par niveau)`,
       s.montee && `<a href="${esc(s.montee)}" target="_blank" rel="noopener">Timesaver</a> (équipement de montée et pré-raid)`,
@@ -276,5 +322,15 @@
     $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { bascule(id, b.dataset.v); afficher(); } });
   }
   choisirOnglet(onglet);
-  afficher();
+  window.Bis = {
+    afficher,
+    // Suivre un personnage (GET /api/combattants) : sa classe, sa spé, son niveau, et son équipement dans la colonne « Porté »
+    suivre(p, spec) {
+      suivi = p;
+      $('classe').value = p.classe; remplirSpecs(spec || p.spec);
+      $('niveau').value = Math.max(10, p.niveau); bascule('faction', /horde/i.test(p.faction || '') ? 'horde' : 'alliance');
+      return afficher();
+    },
+  };
+  if (!$('guilde')) afficher();
 }());

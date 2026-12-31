@@ -19,7 +19,7 @@ const ARBRES = {
 const NOMS_ARBRES = {
   'magie de l ombre': 'ombre', ombre: 'ombre', 'combat farouche': 'farouche', feral: 'farouche', 'maitrise des betes': 'maitrise',
   arcane: 'arcanes', arcanes: 'arcanes', sacre: 'sacre', equilibre: 'equilibre',
-  amelioration: 'amelioration', elementaire: 'elementaire', demonologie: 'demonologie',
+  amelioration: 'amelioration', elementaire: 'elementaire', 'combat elementaire': 'elementaire', demonologie: 'demonologie',
 };
 const sansAccent = (s) => String(s || '').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').normalize('NFD')
   .replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ').toLowerCase().replace(/\s+/g, ' ').trim();

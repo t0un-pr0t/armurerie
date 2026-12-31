@@ -1,0 +1,55 @@
+/* Onglet JcE d'une armurerie à part (bis-guilde.js) : ses personnages à gauche, la page BiS à droite avec une colonne « Porté » */
+.page { max-width: 1440px; }
+.a-cote { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+.fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+
+#guilde { position: sticky; top: 12px; max-height: calc(100vh - 24px); grid-template-rows: auto auto minmax(0, 1fr) auto; padding: 14px 8px 12px; gap: 10px; }
+#guilde > :is(h2, .tri, p) { margin-inline: 8px; }
+#guilde > p { font-size: 13px; }
+.tri { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.tri :is(input, select) { min-width: 0; font-size: 14px; background: var(--panel-2); }
+#membres { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.membre { width: 100%; display: grid; grid-template-columns: 38px minmax(0, 1fr) 96px; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: none; text-align: left; line-height: 1.25; }
+.membre:hover { background: var(--panel-2); border-color: transparent; }
+.membre[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold-line); }
+.membre:focus-visible { outline-offset: -2px; }
+.membre img { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--c); background: var(--panel-2); }
+.qui { min-width: 0; } .qui b { display: block; font-size: 14px; color: color-mix(in srgb, var(--c) 82%, #fff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qui small { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* La part du pré-BiS (bleu) et du BiS (violet), comme les titres de leurs colonnes */
+.part { display: grid; grid-template-columns: minmax(0, 1fr) 2.9em; gap: 6px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.part.pre { --p-c: var(--q-rare); } .part.bis { --p-c: var(--q-epique); }
+.part i { height: 6px; border-radius: 3px; background: linear-gradient(var(--p-c) 0 0) 0 / calc(var(--p) * 100%) 100% no-repeat, var(--line); }
+.part b { font-weight: 600; text-align: right; }
+
+#perso .haut { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+#perso .haut > img { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--c); background: var(--panel-2); }
+#perso h2 { font: 700 22px/1.2 Cinzel, var(--titres); color: color-mix(in srgb, var(--c) 82%, #fff); }
+#perso h3 { font-size: 14px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.grandes { display: flex; flex-wrap: wrap; gap: 8px 28px; } .grandes p { width: 180px; }
+.grandes .part { font-size: 20px; } .grandes .part i { height: 8px; border-radius: 4px; }
+.grandes small { display: block; font-size: 13px; color: var(--muted); }
+.dabord ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px 20px; }
+.dabord li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; line-height: 1.35; }
+.dabord li > img { width: 40px; height: 40px; border-radius: 6px; background: var(--panel-2); }
+.dabord small { display: block; font-size: 13px; color: var(--muted); } .dabord a { font-weight: 600; text-decoration: none; } .dabord a:hover { text-decoration: underline; }
+.dabord .source a { color: inherit; font-weight: 400; text-decoration: underline dotted; text-underline-offset: 2px; }
+
+.liste.suivi .ligne { grid-template-columns: 7rem repeat(3, minmax(0, 1fr)); } .liste.suivi.a-deux .ligne { grid-template-columns: 7rem repeat(2, minmax(0, 1fr)); }
+.suivi .parts { display: grid; gap: 1px; margin-top: 3px; } .suivi .parts .part { display: flex; gap: 6px; color: var(--muted); } .suivi .parts i { width: 46px; flex: none; } .suivi .parts b { color: var(--text); }
+.deja { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--bon); font-weight: 600; } .deja::before { content: '✓'; }
+.objet .note.gain { font-style: normal; font-size: 13px; } .depasse { opacity: .62; } .depasse:is(:hover, :focus-within) { opacity: 1; }
+
+@media (max-width: 1100px) { .a-cote { grid-template-columns: 290px minmax(0, 1fr); } .membre { grid-template-columns: 34px minmax(0, 1fr) 80px; } .membre img { width: 34px; height: 34px; }
+  .liste.suivi .ligne { grid-template-columns: repeat(3, minmax(0, 1fr)); } .liste.suivi.a-deux .ligne { grid-template-columns: repeat(2, minmax(0, 1fr)); } .suivi .slot { grid-column: 1 / -1; color: var(--gold); } .suivi .entetes > :first-child { display: none; } }
+@media (max-width: 820px) {
+  .a-cote { grid-template-columns: minmax(0, 1fr); }
+  #guilde { position: static; max-height: 380px; }
+  .membre { grid-template-columns: 38px minmax(0, 1fr) 110px; }
+}
+@media (max-width: 720px) {
+  .liste.suivi .ligne, .liste.suivi.a-deux .ligne { grid-template-columns: minmax(0, 1fr); }
+  .suivi .etiq-col { color: var(--muted); } .suivi .etiq-col.pre { color: var(--q-rare); } .suivi .etiq-col.bis { color: var(--q-epique); } .suivi .etiq-col.un { display: none; }
+  #perso .haut { grid-template-columns: 52px minmax(0, 1fr); } #perso .haut > img { width: 52px; height: 52px; } .grandes { grid-column: 1 / -1; } .grandes p { flex: 1 1 130px; width: auto; }
+}

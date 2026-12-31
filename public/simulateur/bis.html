@@ -119,6 +119,7 @@ button:hover, select:hover { border-color: var(--gold); }
   .perso { flex: none; }
 }
 </style>
+<!-- à part <link rel="stylesheet" href="/simulateur/css/bis-guilde.css"> -->
 </head>
 <body>
 <script src="/nav.js"></script>
@@ -128,17 +129,35 @@ button:hover, select:hover { border-color: var(--gold); }
   </header>
 
   <div class="onglets" id="onglets" role="tablist" aria-label="À quoi sert l'équipement">
+    <!-- site -->
     <button type="button" role="tab" data-v="jcj" id="onglet-jcj" aria-controls="panneau">Best JcJ</button>
     <button type="button" role="tab" data-v="raid" id="onglet-raid" aria-controls="panneau">Best raid</button>
     <button type="button" role="tab" data-v="jce" id="onglet-jce" aria-controls="panneau">Best JcE global</button>
+    <!-- /site -->
+    <!-- à part <button type="button" role="tab" data-v="jce" id="onglet-jce" aria-controls="panneau">JcE global</button>
+    <button type="button" role="tab" data-v="raid" id="onglet-raid" aria-controls="panneau">Raid</button> -->
     <button type="button" role="tab" data-v="onyxia" id="onglet-onyxia" aria-controls="panneau">Spécial Onyxia</button>
   </div>
 
+  <!-- à part <div class="a-cote">
+  <aside class="bloc" id="guilde" aria-labelledby="titre-guilde">
+    <h2 id="titre-guilde">Personnages</h2>
+    <div class="tri">
+      <input type="search" id="cherche" placeholder="Chercher un nom" aria-label="Chercher un nom" autocomplete="off">
+      <select id="trier" aria-label="Ordre de la liste"><option value="niveau">Par niveau</option><option value="pre">Par pré-BiS</option><option value="bis">Par BiS</option><option value="nom">Par nom</option></select>
+    </div>
+    <ul id="membres"></ul>
+    <p class="discret" id="compte">Chargement…</p>
+  </aside>
+  <div class="fiche">
+  <section class="bloc" id="perso" aria-live="polite" hidden></section> -->
   <section class="bloc">
+    <!-- site -->
     <div id="raccourcis" hidden>
       <div class="titre-bloc">Personnages de l'armurerie</div>
       <div class="persos" id="persos"></div>
     </div>
+    <!-- /site -->
     <form class="filtres" id="filtres" onsubmit="return false">
       <label>Classe <select id="classe"></select></label>
       <label>Spécialisation <select id="spec"></select></label>
@@ -151,7 +170,7 @@ button:hover, select:hover { border-color: var(--gold); }
 
   <div id="panneau" role="tabpanel">
   <section class="bloc" id="bloc-butin" hidden>
-    <h2 class="sous-titre">Ce qu'Onyxia laisse pour toi</h2>
+    <h2 class="sous-titre">Ce qu'Onyxia laisse <!-- site -->pour toi<!-- /site --><!-- à part d'utile --></h2>
     <p class="priorites" id="intro-butin"></p>
     <div class="butin" id="butin"></div>
   </section>
@@ -167,12 +186,14 @@ button:hover, select:hover { border-color: var(--gold); }
     <div class="liste" id="liste"></div>
   </section>
   </div>
+  <!-- à part </div></div> -->
 
   <details class="pied">
     <summary>Comment c'est choisi</summary>
-    <p><b>Best JcJ</b> : l'endurance et l'armure comptent davantage, car on encaisse les coups de plusieurs joueurs sans tank devant. Les pièces de rang et des champs de bataille sont comprises ; à valeur proche, l'objet de la liste JcJ du niveau passe en premier.</p>
-    <p><b>Best raid</b> (niveau 60) : à gauche, le meilleur objet qui se prend avant les raids, donjons compris ; à droite, le meilleur de tous, butin de Barrow Deeps, d'Hyjal et d'Onyxia compris.</p>
-    <p><b>Best JcE global</b> : à tout niveau, le meilleur objet sans donjon (<b class="q-rare">pré-BiS</b> : quêtes, réputations, artisanat, hôtel des ventes) et le meilleur de tous, donjons et raids compris (<b class="q-epique">BiS</b>).</p>
+    <!-- site --><p><b>Best JcJ</b> : l'endurance et l'armure comptent davantage, car on encaisse les coups de plusieurs joueurs sans tank devant. Les pièces de rang et des champs de bataille sont comprises ; à valeur proche, l'objet de la liste JcJ du niveau passe en premier.</p><!-- /site -->
+    <!-- à part <p><b>Porté</b> : la part du pré-BiS et du BiS que vaut l'équipement du personnage, d'après les statistiques utiles à sa spécialisation. Bijoux et reliques n'y comptent pas : leur effet ne se chiffre pas.</p> -->
+    <p><b><!-- site -->Best raid<!-- /site --><!-- à part Raid --></b> (niveau 60) : à gauche, le meilleur objet qui se prend avant les raids, donjons compris ; à droite, le meilleur de tous, butin de Barrow Deeps, d'Hyjal et d'Onyxia compris.</p>
+    <p><b><!-- site -->Best JcE global<!-- /site --><!-- à part JcE global --></b> : à tout niveau, le meilleur objet sans donjon (<b class="q-rare">pré-BiS</b> : quêtes, réputations, artisanat, hôtel des ventes) et le meilleur de tous, donjons et raids compris (<b class="q-epique">BiS</b>).</p>
     <p>Au niveau 60, Raid et JcE global suivent d'abord la liste raid de la spécialisation, simulée par WoWTBC.gg, dans son ordre. Nos poids comblent le reste, et font tout le choix avant le niveau 60.</p>
     <p><b>Spécial Onyxia</b> (niveau 60) : son butin utile à la spécialisation, puis l'équipement d'avant les raids pour la combattre. Le feu fait plus de la moitié des dégâts qu'elle inflige. Blizzard conseille de porter de la résistance au feu sans donner de chiffre : ici, « équilibrée » compte un point de résistance comme un point de la statistique principale, « maximale » comme deux. Les bonus contre les draconiens comptent aussi.</p>
     <p><b>Pour la bonne classe et le bon rôle</b> : un objet que son infobulle réserve à d'autres classes n'est jamais proposé. Une pièce d'intelligence, d'esprit ou de soins ne l'est pas à un combattant ou à un tank, ni une pièce de force et d'agilité à un lanceur de sorts ; un objet sans valeur pour la spécialisation laisse l'emplacement vide. Les armes des combattants sont jugées sur leurs dégâts, quelles que soient leurs autres statistiques.</p>
@@ -184,8 +205,9 @@ button:hover, select:hover { border-color: var(--gold); }
 </div>
 
 <script src="/wowhead.js"></script>
-<script src="js/arene.js"></script>
-<script src="js/equipement.js"></script>
-<script src="js/bis.js"></script>
+<script src="/simulateur/js/arene.js"></script>
+<script src="/simulateur/js/equipement.js"></script>
+<script src="/simulateur/js/bis.js"></script>
+<!-- à part <script src="/simulateur/js/bis-guilde.js"></script> -->
 </body>
 </html>

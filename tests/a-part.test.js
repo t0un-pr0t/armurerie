@@ -14,8 +14,8 @@ const page = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
 test('adresses : /in-memoria et ses pages, le reste du site inchangé', () => {
   for (const x of ['/', '/labase', '/api/characters', '/simulateur/', '/toun4me', '/in-memoriam', '/IN-MEMORIA', '/x/in-memoria', '/style.css']) assert.equal(situer(SITE, x), null, x);
   for (const h of ['pas-in-memoria.exemple.fr', 'www.in-memoria.fr', 'toString', '', undefined]) assert.equal(situer(h, '/'), null, String(h));
-  assert.deepEqual(['', '/', '/comparateur', '/classements/', '/hotel-des-ventes'].map((x) => situer(SITE, `/in-memoria${x}`).page.menu),
-    ['Personnages', 'Personnages', "Comparateur d'objets", 'Classements', 'Hôtel des ventes']);
+  assert.deepEqual(['', '/', '/jce', '/donjon', '/raid/', '/comparateur', '/classements/', '/hotel-des-ventes'].map((x) => situer(SITE, `/in-memoria${x}`).page.menu),
+    ['Personnages', 'Personnages', 'JcE', 'Partir en donjon', 'Partir en raid', "Comparateur d'objets", 'Classements', 'Hôtel des ventes']);
   const api = situer(SITE, '/in-memoria/api/hv/7080');
   assert.deepEqual([api.nom, api.racine, api.chemin, api.api], ['in-memoria', '/in-memoria', '/api/hv/7080', true]);
 });
@@ -26,18 +26,19 @@ test('adresses : sur son domaine, seulement elle', () => {
     assert.deepEqual([l.nom, l.racine, l.page.menu], ['in-memoria', '', 'Personnages'], h);
   }
   assert.ok(situer(DOMAINE, '/api/characters').api);
-  for (const x of ['/style.css', '/simulateur/js/arene.js', '/polices/cinzel-700.woff2']) assert.ok(situer(DOMAINE, x).statique, x);
+  for (const x of ['/style.css', '/simulateur/js/arene.js', '/polices/cinzel-700.woff2', '/lieux/mortemines.webp']) assert.ok(situer(DOMAINE, x).statique, x);
 });
 
 test('adresses : ni tournoi, ni pages du site', () => {
-  assert.ok(situer(DOMAINE, '/api/creneaux').api);
-  for (const x of ['/api/tournois', '/api/tournois/synchro', '/api/creneauxx', '/api/charactersx', '/api/x.json', '/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/index.html', '/in-memoria']) {
+  for (const x of ['/api/creneaux', '/api/groupe', '/api/groupe/mortemines']) assert.ok(situer(DOMAINE, x).api, x);
+  for (const x of ['/api/tournois', '/api/tournois/synchro', '/api/creneauxx', '/api/charactersx', '/api/groupes', '/api/x.json', '/partir.html', '/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/index.html', '/in-memoria']) {
     for (const l of [situer(DOMAINE, x), situer(SITE, `/in-memoria${x}`)]) assert.ok(l && !l.page && !l.api && !l.statique, x);
   }
 });
 
-test('pages : à son nom, menu de quatre pages, rien du site', () => {
-  for (const [racine, attendues] of [['/in-memoria', ['/in-memoria', '/in-memoria/comparateur', '/in-memoria/classements', '/in-memoria/hotel-des-ventes']], ['', ['/', '/comparateur', '/classements', '/hotel-des-ventes']]]) {
+test('pages : à son nom, menu de sept pages, rien du site', () => {
+  const suite = ['/jce', '/donjon', '/raid', '/comparateur', '/classements', '/hotel-des-ventes'];
+  for (const [racine, attendues] of [['/in-memoria', ['/in-memoria', ...suite.map((x) => `/in-memoria${x}`)]], ['', ['/', ...suite]]]) {
     PAGES.forEach((p, i) => {
       const html = habiller(page(p.fichier), { nom: 'in-memoria', racine, page: p });
       const d = JSON.parse(/data-a-part="([^"]*)"/.exec(html)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
@@ -54,6 +55,12 @@ test('pages : à son nom, menu de quatre pages, rien du site', () => {
       for (const f of fichiers) assert.ok(f.startsWith('/') && fs.existsSync(path.join(RACINE, 'public', f)) && situer(DOMAINE, f).statique, `${p.menu} : ${f}`);
     });
   }
+  // Sans JcJ ni personnages du site dans l'onglet JcE, avec ceux de la guilde ; la page BiS du site, l'inverse
+  const bis = page('public/simulateur/bis.html'), jce = habiller(bis, { nom: 'in-memoria', racine: '', page: PAGES.find((p) => p.adresse === '/jce') });
+  const sans = (html) => html.replace(/<!--[\s\S]*?-->/g, ''), ongletsDe = (html) => [...sans(html).matchAll(/data-v="(\w+)" id="onglet-/g)].map((m) => m[1]);
+  assert.deepEqual([ongletsDe(jce), ongletsDe(bis)], [['jce', 'raid', 'onyxia'], ['jcj', 'raid', 'jce', 'onyxia']]);
+  assert.deepEqual([jce, sans(bis)].map((html) => ['id="guilde"', 'id="perso"', 'bis-guilde.js', 'id="persos"', 'Best '].filter((x) => html.includes(x))), [['id="guilde"', 'id="perso"', 'bis-guilde.js'], ['id="persos"', 'Best ']]);
+  for (const html of [jce, sans(bis)]) for (const b of ['div', 'section', 'aside', 'p', 'button']) assert.equal(html.split(`<${b}`).length - (b === 'p' ? html.split('<pre').length - 1 : 0), html.split(`</${b}>`).length, b);
   // La page d'accueil du site garde ses blocs
   for (const x of ['id="choix-instance"', 'id="hv"', 'id="creneaux"', '/traversees.js', '/hv.js', '/creneaux.js']) assert.ok(page('public/index.html').includes(x), x);
 });
@@ -114,6 +121,6 @@ test('serveur : deux armureries étanches', async (t) => {
 
   await t.test('sur son domaine, le reste du site n’existe pas', async () => {
     for (const x of ['/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/api/tournois']) assert.equal((await demander('GET', x, { Host: DOMAINE })).code, 404, x);
-    for (const x of ['/', '/comparateur', '/classements', '/hotel-des-ventes', '/theme.css', '/simulateur/js/arene.js']) assert.equal((await demander('GET', x, { Host: DOMAINE })).code, 200, x);
+    for (const x of ['/', '/jce', '/donjon', '/raid', '/comparateur', '/classements', '/hotel-des-ventes', '/theme.css', '/simulateur/js/arene.js', '/lieux/onyxia-mini.webp']) assert.equal((await demander('GET', x, { Host: DOMAINE })).code, 200, x);
   });
 });

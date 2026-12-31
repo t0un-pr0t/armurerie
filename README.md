@@ -38,8 +38,9 @@ Quatre listes de personnages indépendantes, chacune à son adresse : `/labase`,
 ## In Memoria, une armurerie à part
 
 `/in-memoria` est une autre armurerie sur le même serveur (`a-part.js`) : son nom, sa liste
-(`data/characters-in-memoria.json`), ses objets suivis à l'hôtel des ventes, et un menu de quatre pages :
-Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne va du site à elle, ni l'inverse.
+(`data/characters-in-memoria.json`), ses objets suivis à l'hôtel des ventes, et un menu de sept pages :
+Personnages, JcE, Partir en donjon, Partir en raid, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne va du
+site à elle, ni l'inverse.
 
 - **Liste** (`guilde.js`) : les membres de la guilde In Memøria, lus une fois par jour sur
   [sa page d'Armory WoW Forever](https://armorywowforever.com/fr/g/forever/eu/normal/in-mem%C3%B8ria), puis la fiche de chacun
@@ -61,6 +62,20 @@ Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne
   jour. Au-delà de douze personnages, chaque teinte de la grille couvre plusieurs nombres.
 - **Bateaux** : les traversées du site. Sur ordinateur, présences et bateaux sont en haut de la dernière colonne, et les cartes
   continuent dessous ; sur téléphone, ils suivent la liste, avec un lien au-dessus d'elle.
+- **JcE** (`/jce`) : la page BiS du site, sans ses listes JcJ, avec les personnages de la guilde à côté
+  (`simulateur/js/bis-guilde.js`). Chacun a la part de son pré-BiS et de son BiS qu'il porte déjà ; en choisir un met son
+  équipement devant les deux, avec le gain de chaque objet et ce qu'il faut prendre d'abord. Les raids et Onyxia se comparent
+  au niveau 60.
+- **Partir en donjon, Partir en raid** (`/donjon`, `/raid` : `a-part/partir.html`, `public/partir.js`) : 35 donjons et 3 raids
+  (`public/lieux.js`). On compose un groupe à la main ou on en demande un, et on le voit debout devant la peinture du lieu
+  (`public/partir-scene.js`), avec les images de l'armurerie de Blizzard, à leur vraie taille. `public/groupe.js` en tire les
+  forces et les faiblesses : rôles, niveaux, ce que le lieu demande et qui sait le faire (niveau et talents compris),
+  améliorations, équipement. Dessous : les personnages, leurs pièces à remplacer, le butin utile à chacun, et pour un raid ses
+  boss un par un. L'adresse contient le groupe : la copier suffit à le partager.
+- **Leurs données** (`roster.js`) : `GET …/api/groupe` donne tous les membres en bref,
+  `GET …/api/groupe/<lieu>?membres=<clé>:<spé>,…` les pièces et le butin de ceux d'un groupe. Un calcul par fiche lue, gardé
+  jusqu'à la lecture suivante. `provenances.js` dit de quel boss ou de quelle quête vient un objet, en français. Les peintures
+  (`public/lieux/`, 2,7 Mo) sont les écrans de chargement du jeu, refaits par `node outils/lieux.js`.
 - **Séparation** : elle n'est ni dans le sélecteur, ni au tournoi, ni dans le cookie `instance`, et l'API du site ne la
   connaît pas (`?instance=in-memoria` répond 404). La sienne est sous `/in-memoria/api/`, sans tournoi, avec
   son propre journal (`data/journal-in-memoria.json`). Seule la lecture des sources est commune : un personnage des deux
@@ -68,9 +83,10 @@ Personnages, Comparateur d'objets, Classements, Hôtel des ventes. Aucun lien ne
 - **Accès** : qui a l'adresse peut la voir et la modifier (ajouter, retirer, relire, suivre un objet), sans mot de passe.
 - **Son propre domaine** : tout domaine qui commence par `in-memoria.` et mène au même port ne montre qu'elle, à la racine
   (`in-memoria.exemple.fr/classements`), sans autre réglage. En local : http://in-memoria.localhost:3000.
-- **Pages** : celles du site, servies à son nom (`habiller`). Dans `public/index.html`, ce qui est entre `<!-- site -->` et
-  `<!-- /site -->` n'est que pour le site, `<!-- à part … -->` que pour elle. `nav.js` pose `window.APart`, d'où les scripts
-  tirent son nom et la racine de ses adresses. L'hôtel des ventes a sa page dans `a-part/`.
+- **Pages** : celles du site, servies à son nom (`habiller`). Dans `public/index.html` et `public/simulateur/bis.html`, ce qui
+  est entre `<!-- site -->` et `<!-- /site -->` n'est que pour le site, `<!-- à part … -->` que pour elle. `nav.js` pose
+  `window.APart`, d'où les scripts tirent son nom et la racine de ses adresses. L'hôtel des ventes et les groupes ont leur
+  page dans `a-part/`.
 - Une autre armurerie à part s'ajoute dans `A_PART`. Sans `guilde`, sa liste se remplit à la main.
 
 ## Fonctionnement

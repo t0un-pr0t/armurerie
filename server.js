@@ -19,6 +19,8 @@ const Metiers = require('./public/metiers.js');
 const { pageCachee, motDePasseOk } = require('./pages-cachees.js');
 const { A_PART, situer, habiller } = require('./a-part.js');
 const Guilde = require('./guilde.js');
+const Lieux = require('./public/lieux.js');
+const { creerRoster } = require('./roster.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -574,6 +576,10 @@ function combattants(nom) {
   };
 }
 
+// Les membres d'une armurerie à part, pour « Partir en donjon », « Partir en raid » et son onglet JcE (roster.js)
+const roster = creerRoster({ donneesBis, tenue: (p) => Sac.remplacerOutil(p, sac.objets(p.cle)) });
+const membresDe = (nom) => listes[nom].map((c) => ({ cle: keyOf(c), c, entree: cache[keyOf(c)] }));
+
 // Tournoi de la semaine des instances qui ne l'ont pas encore : joué à la première lecture complète des fiches après
 // mercredi 9 h, avec les personnages du simulateur. Tous les personnages suivis y entrent, de toutes les instances
 // (labase, reroll, jcjh2, jcjally : Alliance et Horde ensemble), une seule fois chacun : chaque instance montre le même
@@ -713,7 +719,27 @@ const server = http.createServer(async (req, res) => {
     const instance = !p.startsWith('/api/') ? null : lieu ? lieu.nom : instanceDe(req, url);
     const characters = instance ? listes[instance] : [];
     if (p === '/api/characters' && req.method === 'GET') return send(res, 200, view(instance));
-    if (p === '/api/combattants' && req.method === 'GET') return send(res, 200, combattants(instance));
+    if (p === '/api/combattants' && req.method === 'GET') {
+      const tous = combattants(instance), un = url.searchParams.get('perso'); // ?perso=<clé> : lui seul (quelques Ko au lieu de 600)
+      return send(res, 200, un ? { ...tous, personnages: tous.personnages.filter((x) => x.cle === un) } : tous);
+    }
+
+    // Donjons et raids d'une armurerie à part : ses membres en bref, puis ceux d'un groupe (?membres=<clé>:<spé>,…) dans un lieu
+    let m = p.match(/^\/api\/groupe(?:\/([a-z-]+))?$/);
+    if (lieu && m && req.method === 'GET') {
+      if (!m[1]) return send(res, 200, { membres: await roster.liste(membresDe(instance)) });
+      const ou = Lieux.lieu(m[1]);
+      if (!ou) return send(res, 404, { error: 'Donjon ou raid inconnu.' });
+      const r = { lieu: ou.id, membres: {}, objets: {} };
+      for (const x of (url.searchParams.get('membres') || '').split(',').slice(0, ou.taille + 10)) {
+        const [cle, spe] = x.split(':'), d = characters.some((c) => keyOf(c) === cle) ? roster.detail(cache[cle], spe, ou) : null;
+        if (!d) continue;
+        r.membres[cle] = d.membre;
+        Object.assign(r.objets, d.objets);
+        await new Promise((ok) => setImmediate(ok)); // les autres requêtes passent entre deux personnages
+      }
+      return send(res, 200, r);
+    }
 
     if (p === '/api/characters' && req.method === 'POST') {
       const c = parseCharacter(await readBody(req));
@@ -725,7 +751,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 201, view(instance));
     }
 
-    let m = p.match(/^\/api\/characters\/([a-z]{2})\/([^/]+)(\/refresh)?$/);
+    m = p.match(/^\/api\/characters\/([a-z]{2})\/([^/]+)(\/refresh)?$/);
     if (m) {
       const key = `${m[1]}/${decodeURIComponent(m[2])}`;
       const c = characters.find((x) => keyOf(x) === key);
@@ -810,8 +836,8 @@ const server = http.createServer(async (req, res) => {
       const file = path.join(PUBLIC_DIR, p.endsWith('/') ? path.normalize(p) + 'index.html' : path.normalize(p));
       if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Interdit', 'text/plain');
       const ext = path.extname(file);
-      // Les icônes et la police ne changent pas : le navigateur les garde un jour.
-      const cacheControl = ['.jpg', '.png', '.woff2'].includes(ext) ? 'public, max-age=86400' : 'no-store';
+      // Les images et la police ne changent pas : le navigateur les garde un jour.
+      const cacheControl = ['.jpg', '.png', '.webp', '.woff2'].includes(ext) ? 'public, max-age=86400' : 'no-store';
       // Une page ouverte avec ?instance= (lien « Simuler ») en fait l'instance courante pour ses appels à l'API
       const demande = nomActuel(url.searchParams.get('instance'));
       const entetes = ext === '.html' && demande in INSTANCES ? { 'Set-Cookie': cookieDe(demande) } : {};
@@ -833,8 +859,8 @@ server.listen(PORT, HOST, () => {
   setInterval(sauvegarde.verifier, 3600 * 1000);
   // Lecture de toutes les fiches, puis le tournoi de la semaine s'il manque
   // puis les classements (sources relues une fois par jour, simulation refaite quand le moteur change)
-  // Les armureries à part, une fois par jour, sans retarder la suite
-  const cycle = async () => { await refreshAll(); for (const nom of Object.keys(A_PART)) majAPart(nom); await tournoiDeLaSemaine(); await classements.maj(); };
+  // Les armureries à part, une fois par jour, sans retarder la suite ; leurs membres sont prêts pour qui prépare un groupe
+  const cycle = async () => { await refreshAll(); for (const nom of Object.keys(A_PART)) majAPart(nom).then(() => roster.liste(membresDe(nom))); await tournoiDeLaSemaine(); await classements.maj(); };
   cycle();
   setInterval(cycle, REFRESH_MINUTES * 60 * 1000);
   // Prix de l'hôtel des ventes : publications vérifiées toutes les 10 min, chaque objet relu une fois par publication

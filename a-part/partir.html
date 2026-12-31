@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Partir en donjon</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/partir.css">
+</head>
+<body>
+  <script src="/nav.js"></script>
+  <main>
+    <h1 class="cache" id="page"></h1>
+    <nav id="lieux"></nav>
+    <p id="erreur" role="alert" hidden></p>
+
+    <section id="salle" aria-labelledby="nom">
+      <div id="scene"><div id="fond"></div><div id="figures"></div></div>
+      <header id="entete">
+        <h2 id="nom"></h2>
+        <p id="infos"></p>
+        <p id="etat" aria-live="polite"></p>
+        <div id="actions"></div>
+      </header>
+      <section id="gauche" class="liste"></section>
+      <section id="droite" class="liste"></section>
+      <aside id="choix" aria-labelledby="choix-titre" hidden></aside>
+    </section>
+
+    <div id="onglets" role="tablist" aria-label="Le groupe en détail"></div>
+    <section id="volet" role="tabpanel" tabindex="-1"></section>
+  </main>
+  <div id="barre" hidden></div>
+  <p id="mot" role="status" hidden></p>
+  <script src="/commun.js"></script>
+  <script src="/wowhead.js"></script>
+  <script src="/lieux.js"></script>
+  <script src="/groupe.js"></script>
+  <script src="/partir-scene.js"></script>
+  <script src="/partir.js"></script>
+</body>
+</html>

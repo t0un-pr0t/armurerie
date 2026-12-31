@@ -1002,7 +1002,7 @@
   // Objet par objet : l'objet porté comparé au pré-BiS et au BiS de son emplacement (valeur pour la spé)
   function analyserBis(p, choix) {
     if (!Array.isArray(p.equipement) || !choix) return null;
-    const w = poids(p);
+    const w = poidsObjectif(p); // ceux du choix (p.objectif), pour que l'objet porté et le conseillé se comptent pareil
     const porte = new Map(p.equipement.map((o) => [o.emplacement, o]));
     const lignes = choix.lignes.map((l) => {
       const o = porte.get(l.emplacement) || null;
@@ -1026,6 +1026,10 @@
     const v = somme((l) => (l.pre || l.bis ? l.seule : 0)) + valeurEnsembles(p.equipement, p, w);
     return { lignes, horsDonjon: vp ? v / vp : null, donjon: vb ? v / vb : null, reel: true, choix };
   }
+  // Les pièces portées là où les listes n'ont rien à ce niveau (une relique, la main gauche d'un chasseur) : des lignes comme
+  // celles d'analyserBis, sans conseil. Ni chemise, ni tabard
+  const lignesSansConseil = (p, lignes) => p.equipement.filter((o) => NOMS_SLOTS[o.emplacement] && !lignes.some((l) => l.emplacement === o.emplacement))
+    .map((o) => ({ emplacement: o.emplacement, emplacementNom: NOMS_SLOTS[o.emplacement], objet: o, garde: true, pre: null, bis: null, horsDonjon: null, donjon: null, identiquePre: false, identiqueBis: false }));
 
   // Les objets portés qui valent nettement moins que le meilleur objet accessible de leur emplacement, au niveau du
   // personnage (page d'accueil : « ! » jaune sur l'objet) : valeur pour la spé ≤ seuil × celle de l'objet proposé,
@@ -1298,6 +1302,24 @@
   // d'abord d'office quand chacun de leurs arbres a son minimum de points, jamais sinon.
   //   → { defaut, specs: [{ id, nom, points, role, adequation, objets: { <emplacement>: objet de aAmeliorer } }] }
   const ECART_ROLE = 0.15;
+  // La spé à montrer d'abord parmi specs ([{ id, points, role, adequation }], points de talents compris), voir ameliorationsParSpec
+  function speDefaut(p, specs) {
+    const points = new Map((p.specs || []).map((s) => [s.id, s.points || 0]));
+    const hybrides = SPES_HYBRIDES[p.classe] || {};
+    const suivie = specs.find((s) => hybrides[s.id]
+      && Object.keys(hybrides[s.id].arbres).every((a) => (points.get(a) || 0) >= hybrides[s.id].minimum));
+    if (suivie) return suivie.id;
+    const arbres = specs.some((s) => !hybrides[s.id]) ? specs.filter((s) => !hybrides[s.id]) : specs;
+    const mieux = (a, b) => ((b.adequation || 0) > (a.adequation || 0) ? b : a);
+    const principale = arbres.filter((s) => s.points > 0).reduce((m, s) => (!m || s.points > m.points ? s : m), null);
+    let defaut = principale || arbres.reduce(mieux);
+    if (principale) {
+      const seuilAutre = (principale.adequation || 0) + ECART_ROLE;
+      const autres = arbres.filter((s) => s.role !== principale.role && (s.adequation || 0) >= seuilAutre);
+      if (autres.length) defaut = autres.reduce(mieux);
+    }
+    return defaut.id;
+  }
   function ameliorationsParSpec(p, d, seuil = SEUIL_AMELIORATION) {
     if (!d || !d.specs || !Array.isArray(p.equipement)) return null;
     const points = new Map((p.specs || []).map((s) => [s.id, s.points || 0]));
@@ -1315,19 +1337,7 @@
         priorites: { jce: priorites(q), jcj: priorites(q, true) } });
     }
     if (!specs.length) return null;
-    const suivie = specs.find((s) => hybrides[s.id]
-      && Object.keys(hybrides[s.id].arbres).every((a) => (points.get(a) || 0) >= hybrides[s.id].minimum));
-    if (suivie) return { defaut: suivie.id, specs };
-    const arbres = specs.some((s) => !hybrides[s.id]) ? specs.filter((s) => !hybrides[s.id]) : specs;
-    const mieux = (a, b) => ((b.adequation || 0) > (a.adequation || 0) ? b : a);
-    const principale = arbres.filter((s) => s.points > 0).reduce((m, s) => (!m || s.points > m.points ? s : m), null);
-    let defaut = principale || arbres.reduce(mieux);
-    if (principale) {
-      const seuilAutre = (principale.adequation || 0) + ECART_ROLE;
-      const autres = arbres.filter((s) => s.role !== principale.role && (s.adequation || 0) >= seuilAutre);
-      if (autres.length) defaut = autres.reduce(mieux);
-    }
-    return { defaut: defaut.id, specs };
+    return { defaut: speDefaut(p, specs), specs };
   }
 
   // Factions JcJ de chaque champ de bataille, côté Alliance et côté Horde (id de l'armurerie sans « the- » en tête,
@@ -1421,6 +1431,46 @@
     }
     return res;
   }
+  // Ce qu'un donjon ou un raid laisse d'utile au personnage (« Partir en donjon », roster.js) : parmi les objets des listes dont
+  // garder(entrée) dit la provenance, ceux qu'il peut porter, à `avance` niveaux près, et qui valent au moins 10 % de plus que ce
+  // qu'ils remplacent (JCJ_SEUIL) : le plus faible de ses anneaux, l'arme et la main gauche pour une arme à deux mains. Bijoux et
+  // reliques, dont l'effet ne s'évalue pas : seulement ceux des listes de la spé, sans gain. Une récompense par quête, la meilleure ;
+  // rien de plus léger que l'armure de la classe pour un tank.
+  //   → [{ objet, emplacement, emplacementNom, provenance, gain, plus, remplace: [noms], bis, rangRaid?, jeton?, chance? }]
+  // gain : 0,35 pour 35 % de mieux, null sans rien à comparer ; plus : l'écart de valeur, qui range la liste ; bis : le BiS de choix.
+  function butinUtile(p, d, choix, garder, avance = 0) {
+    const r = choix && d && d.specs && Array.isArray(p.equipement) ? reserve(d, p) : null;
+    if (!r) return [];
+    const n = Math.min(60, (p.niveau || 60) + avance), w = poidsObjectif(p), porteOk = portable(r, p, n);
+    const porte = new Map(p.equipement.filter(Boolean).map((o) => [o.emplacement, o]));
+    const val = (o) => valeurPortee(o, p, w, choix), garde = (o) => !!o && GARDES.includes(o.type);
+    const main = porte.get('weapon'), gauche = porte.get('offHand'), deuxMains = (o) => !!o && o.type === 'TWOHWEAPON';
+    const doigt = SLOTS.finger.map((e) => porte.get(e)).sort((a, b) => val(a) - val(b))[0];
+    const bis = new Set(Object.values(choix.bis).filter(Boolean).map((c) => c.objet.id));
+    const res = new Map();
+    for (const [slot, liste] of Object.entries(r.parSlot)) {
+      for (const c of liste.values()) {
+        const provenance = garder(c);
+        if (!provenance || estJcj(c) || !porteOk(slot, c.objet) || p.equipement.some((o) => o && memeObjet(o, c.objet)) || !duRole(c.objet, p, w, c.propre)) continue;
+        if (w.tank && armureLegere(c.objet, p.classe, n)) continue;
+        if (slot === 'offHand' && deuxMains(main)) continue;
+        const effet = garde(c.objet);
+        if (effet && !c.propre) continue;
+        const remplaces = effet ? [] : (slot === 'finger' ? [doigt] : slot === 'weapon' && deuxMains(c.objet) ? [main, gauche] : [porte.get(slot)]).filter((o) => o && !garde(o));
+        const v = valeurObjet(c.objet, p, w), vr = remplaces.reduce((s, o) => s + val(o), 0);
+        if (!effet && (v < 1 || vr > JCJ_SEUIL * v)) continue;
+        const cle = c.quete != null ? `q${c.quete}` : c.objet.id, plus = effet ? 0 : v - vr, deja = res.get(cle);
+        if (deja && deja.plus >= plus) continue;
+        const o = c.objet;
+        res.set(cle, { objet: { id: o.id, nom: o.nom, icone: o.icone, qualite: o.qualite, niveauRequis: o.niveauRequis ?? null },
+          emplacement: slot, emplacementNom: NOMS_SLOTS[slot] || NOMS_SLOTS[SLOTS[slot][0]].replace(/ \d$/, ''), provenance,
+          gain: !effet && vr > 1 ? v / vr - 1 : null, plus, remplace: remplaces.map((x) => x.nom).filter(Boolean), bis: bis.has(o.id),
+          ...(c.rangRaid ? { rangRaid: c.rangRaid } : {}), ...(c.jeton ? { jeton: c.jeton } : {}), ...(c.chance != null ? { chance: c.chance } : {}) });
+      }
+    }
+    return [...res.values()].sort((a, b) => b.plus - a.plus || (a.rangRaid || 99) - (b.rangRaid || 99));
+  }
+
   // L'équipement conseillé de chaque spé de la classe (verso JcJ des cartes, jcjParChamp) et, pour une spé à plusieurs
   // arbres, où en sont les talents de la fiche (suiviBuild) :
   //   → [{ id, nom, conseils: { arathi: […], … }, build? }], ou null sans liste pour la classe
@@ -1439,8 +1489,8 @@
 
   const Equipement = {
     PALIERS, EMPLACEMENTS, QUALITES, NOMS_QUALITE, GARDES, TRANCHES, budget, niveauObjet, analyser, profilPalier, statsPortees, dpsArme,
-    choixBis, duRole, deLaClasse, armureDe, armureLegere, estJcj, sourceHtml, sourceFr, sourceDeFaction, profilObjets, analyserBis, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
-    NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, ameliorationsParSpec,
+    choixBis, duRole, deLaClasse, armureDe, armureLegere, estJcj, sourceHtml, sourceFr, sourceDeFaction, profilObjets, analyserBis, lignesSansConseil, valeurObjet, valeurEnsemble, poids, iconeObjet, aAmeliorer, SEUIL_AMELIORATION, estOutil,
+    NOMS_SPES, SPES_HYBRIDES, suiviBuild, role, adequation, speDefaut, ameliorationsParSpec, butinUtile,
     RANGS_REP, TAILLES_REP, NOMS_REP, reputationDe, slugFaction, positionRep, etatReputation,
     poidsJcj, poidsObjectif, OBJECTIFS, priorites, FACTIONS_CHAMPS, jcjParChamp, jcjParSpec,
   };
