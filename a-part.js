@@ -27,7 +27,7 @@ const PAGES = [
   { adresse: '/hotel-des-ventes', menu: 'Hôtel des ventes', fichier: 'a-part/hotel-des-ventes.html' },
 ];
 // Ce dont ces pages ont besoin, et rien d'autre : ni le tournoi, ni les pages .html du site
-const API = /^\/api\/(characters|combattants|groupe|journal|creneaux|classements|hv|refresh)(\/|$)/;
+const API = /^\/api\/(characters|combattants|groupe|craft|journal|creneaux|classements|hv|refresh)(\/|$)/;
 const STATIQUE = /\.(js|css|json|svg|jpg|png|webp|woff2)$/;
 
 // Où tombe une requête, d'après l'en-tête Host et le chemin : null pour le site, sinon { nom, racine, chemin } et l'un de

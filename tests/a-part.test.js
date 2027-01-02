@@ -30,7 +30,7 @@ test('adresses : sur son domaine, seulement elle', () => {
 });
 
 test('adresses : ni tournoi, ni pages du site', () => {
-  for (const x of ['/api/creneaux', '/api/groupe', '/api/groupe/mortemines']) assert.ok(situer(DOMAINE, x).api, x);
+  for (const x of ['/api/creneaux', '/api/groupe', '/api/groupe/mortemines', '/api/craft']) assert.ok(situer(DOMAINE, x).api, x);
   for (const x of ['/api/tournois', '/api/tournois/synchro', '/api/creneauxx', '/api/charactersx', '/api/groupes', '/api/x.json', '/partir.html', '/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/index.html', '/in-memoria']) {
     for (const l of [situer(DOMAINE, x), situer(SITE, `/in-memoria${x}`)]) assert.ok(l && !l.page && !l.api && !l.statique, x);
   }
@@ -46,9 +46,9 @@ test('pages : à son nom, menu de sept pages, rien du site', () => {
       assert.deepEqual(d.pages, PAGES.map((x, j) => [x.menu, attendues[j]]));
       assert.match(html, new RegExp(`<title>${p.menu} · In Memøria</title>`));
       assert.doesNotMatch(html, /Armurerie Forever|<!-- (site|à part)|choix-instance/, p.menu);
-      // Présences et bateaux sur la page des personnages, hôtel des ventes sur la sienne
-      const blocs = ['id="creneaux"', '/creneaux.js', '/traversees.js', 'id="hv"'].filter((x) => html.includes(x));
-      assert.deepEqual(blocs, { Personnages: ['id="creneaux"', '/creneaux.js', '/traversees.js'], 'Hôtel des ventes': ['id="hv"'] }[p.menu] || [], p.menu);
+      // « J'ai besoin d'un craft », présences et bateaux sur la page des personnages, hôtel des ventes sur la sienne
+      const blocs = ['id="ouvrir-craft"', 'id="craft"', '/craft.js', 'id="creneaux"', '/creneaux.js', '/traversees.js', 'id="hv"'].filter((x) => html.includes(x));
+      assert.deepEqual(blocs, { Personnages: ['id="ouvrir-craft"', 'id="craft"', '/craft.js', 'id="creneaux"', '/creneaux.js', '/traversees.js'], 'Hôtel des ventes': ['id="hv"'] }[p.menu] || [], p.menu);
       // Scripts et styles : adresses absolues, valables quelle que soit l'adresse de la page, et fichiers présents
       const fichiers = [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map((m) => m[1]);
       assert.ok(fichiers.length >= 3);
@@ -61,8 +61,10 @@ test('pages : à son nom, menu de sept pages, rien du site', () => {
   assert.deepEqual([ongletsDe(jce), ongletsDe(bis)], [['jce', 'raid', 'onyxia'], ['jcj', 'raid', 'jce', 'onyxia']]);
   assert.deepEqual([jce, sans(bis)].map((html) => ['id="guilde"', 'id="perso"', 'bis-guilde.js', 'id="persos"', 'Best '].filter((x) => html.includes(x))), [['id="guilde"', 'id="perso"', 'bis-guilde.js'], ['id="persos"', 'Best ']]);
   for (const html of [jce, sans(bis)]) for (const b of ['div', 'section', 'aside', 'p', 'button']) assert.equal(html.split(`<${b}`).length - (b === 'p' ? html.split('<pre').length - 1 : 0), html.split(`</${b}>`).length, b);
-  // La page d'accueil du site garde ses blocs
-  for (const x of ['id="choix-instance"', 'id="hv"', 'id="creneaux"', '/traversees.js', '/hv.js', '/creneaux.js']) assert.ok(page('public/index.html').includes(x), x);
+  // La page d'accueil du site garde ses blocs, sans ceux d'une armurerie à part
+  const accueil = sans(page('public/index.html'));
+  for (const x of ['id="choix-instance"', 'id="hv"', 'id="creneaux"', '/traversees.js', '/hv.js', '/creneaux.js']) assert.ok(accueil.includes(x), x);
+  assert.doesNotMatch(accueil, /craft/);
 });
 
 // ---------- le vrai serveur ----------
@@ -128,4 +130,27 @@ test('serveur : deux armureries étanches', async (t) => {
     for (const x of ['/labase', '/toun4me', '/simulateur/', '/simulateur/bis.html', '/api/tournois']) assert.equal((await demander('GET', x, { Host: DOMAINE })).code, 404, x);
     for (const x of ['/', '/jce', '/donjon', '/raid', '/comparateur', '/classements', '/hotel-des-ventes', '/theme.css', '/simulateur/js/arene.js', '/lieux/onyxia-mini.webp']) assert.equal((await demander('GET', x, { Host: DOMAINE })).code, 200, x);
   });
+});
+
+test('serveur : « J’ai besoin d’un craft », chez elle seulement', async (t) => {
+  const SEUL = { region: 'eu', name: 'Autre', surname: 'Perso' }, lu = new Date().toISOString();
+  const fiche = (c, skill) => ({ status: 'ok', fetchedAt: lu, attemptedAt: lu, profile: { ...c, level: 60, classSlug: 'druid', armoryUpdatedAt: lu, professions: [{ name: 'Leatherworking', skill, max: 300 }] } });
+  const { demander } = await demarrer(t, { donnees: { 'characters.json': [SEUL], 'characters-in-memoria.json': [OHM], 'cache.json': { [CLE]: fiche(OHM, 260), 'eu/autre-perso': fiche(SEUL, 300) } } });
+  const loup = '/api/craft?quoi=https://www.wowhead.com/forever/fr/item=8345/casque-tete-de-loup';
+  const qui = async (chemin, o) => { const { code, json } = await demander('GET', chemin, o); assert.equal(code, 200); return [json.artisans.prets.map((a) => a.cle), json.artisans.aVoir.map((a) => a.cle)]; };
+
+  // Ses membres seulement ; la spécialisation, à demander tant qu'elle n'est pas notée sur la fiche
+  assert.deepEqual(await qui(`/in-memoria${loup}`), [[], [CLE]]);
+  const noter = async (specialite) => assert.equal((await demander('PUT', `/in-memoria/api/characters/${CLE}/specialite`, { corps: { metier: 'Leatherworking', specialite } })).code, 200);
+  await noter('tribal');
+  assert.deepEqual(await qui(`/in-memoria${loup}`), [[CLE], []]);
+  assert.deepEqual(await qui('/api/craft?metier=Leatherworking&niveau=250&specialite=tribal', { Host: DOMAINE }), [[CLE], []]);
+  await noter('ecailles');
+  assert.deepEqual(await qui(`/in-memoria${loup}`), [[], []]);
+
+  for (const [x, code] of [['quoi=zzz', 404], ['quoi=', 400], ['metier=Couture', 400], ['', 400]]) {
+    const r = await demander('GET', `/in-memoria/api/craft?${x}`);
+    assert.deepEqual([r.code, typeof r.json.error], [code, 'string'], x);
+  }
+  for (const x of [loup, `${loup}&instance=in-memoria`]) assert.equal((await demander('GET', x)).code, 404, x); // le site ne la connaît pas
 });

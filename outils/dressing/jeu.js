@@ -39,12 +39,13 @@ async function telecharger(url, cible) {
   }
 }
 
-// ─── Tables ───
+// ─── Tables : « ItemSparse », ou « ItemSparse.frFR » pour ses textes en français ───
 const cheminTable = (nom) => path.join(dossier, 'db2', `${nom}.csv`), lues = new Map();
 async function chargerTables(noms) {
   await Promise.all(noms.map(async (nom) => {
     if (fs.existsSync(cheminTable(nom))) return;
-    if (!(await telecharger(`${SITE}/db2/${nom}/csv?version=${VERSION}`, cheminTable(nom)))) throw new Error(`Table ${nom} absente de la version ${VERSION}`);
+    const [table, langue] = nom.split('.');
+    if (!(await telecharger(`${SITE}/db2/${table}/csv?version=${VERSION}${langue ? `&locale=${langue}` : ''}`, cheminTable(nom)))) throw new Error(`Table ${nom} absente de la version ${VERSION}`);
   }));
 }
 function lireCsv(s) {

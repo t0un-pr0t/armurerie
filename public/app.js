@@ -253,9 +253,9 @@ function card(c) {
     // Barre : la compétence sur 300, le maximum du jeu
     const barre = `style="--p:${Math.min(100, Math.round(skill / 3))}%"`;
     const texte = `<img src="${esc(x.icon)}" alt=""><span class="nom">${esc(Metiers.nom(x.name))}</span><span class="points">${skill}/${x.max ?? '?'}</span>`;
-    if (skill >= 300) return `<span class="chip metier fini" ${barre} title="Métier terminé">${texte}</span>`;
+    if (skill >= 300) return `<span class="chip metier fini" data-metier="${esc(x.name)}" ${barre} title="Métier terminé">${texte}</span>`;
     const pal = Metiers.prochainPalier(x, { niveau: p.level, horde });
-    if (!pal) return `<span class="chip metier" ${barre}>${texte}</span>`;
+    if (!pal) return `<span class="chip metier" data-metier="${esc(x.name)}" ${barre}>${texte}</span>`;
     const slot = `metier-${x.name}`;
     const id = `palier-${c.key}-${x.name}`.replace(/[^\w-]/g, '-');
     const ouvert = ouverte?.cle === c.key && ouverte.slot === slot;
@@ -269,7 +269,7 @@ function card(c) {
         ? `Plafond atteint en ${nom} (${skill}/${x.max}) : apprendre ${jusqua} ${esc(pal.ou)}.`
         : `${nom} à ${skill}/${x.max} : apprendre ${jusqua} dès maintenant, ${esc(pal.ou)}, sans attendre le plafond de ${x.max}.`;
     const requis = pal.niveau ? `Niveau ${pal.niveau} et ${pal.competence} en ${nom} requis.` : `${pal.competence} en ${nom} requis, à tout niveau.`;
-    return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip metier palier${pal.bloque ? ' bloque' : ''}" ${barre}
+    return `<span class="piece${ouvert ? ' ouverte' : ''}"><button type="button" class="chip metier palier${pal.bloque ? ' bloque' : ''}" data-metier="${esc(x.name)}" ${barre}
         data-act="ameliorer" data-key="${esc(c.key)}" data-slot="${esc(slot)}" aria-expanded="${ouvert}" aria-controls="${id}"
         aria-label="${esc(`${pal.nom} ${skill}/${x.max}, ${pal.bloque ? 'plafond atteint' : 'palier suivant possible'} : où apprendre ${pal.palier}`)}">${texte}<i aria-hidden="true">⤴</i></button>
       <div class="bulle-objet" id="${id}">

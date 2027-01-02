@@ -11,6 +11,7 @@
   <script src="/nav.js"></script>
   <header class="outils">
     <!-- site --><nav id="choix-instance" class="choix-instance" aria-label="Instances"></nav><!-- /site -->
+    <!-- à part <button id="ouvrir-craft" class="btn craft" type="button" aria-expanded="false" aria-controls="craft">J'ai besoin d'un craft</button> -->
     <div class="actions">
       <div class="sources">
         <button type="button" id="status" aria-expanded="false" aria-controls="sources"><i class="voyant" aria-hidden="true"></i><span></span></button>
@@ -21,7 +22,19 @@
     </div>
   </header>
   <p id="error" role="alert" hidden></p>
-  <!-- à part <p id="guilde" class="guilde" hidden></p> -->
+  <!-- à part
+  <section id="craft" class="demande-craft" aria-labelledby="craft-titre" hidden>
+    <div class="tete"><h2 id="craft-titre">J'ai besoin d'un craft</h2><button type="button" class="btn icone" id="fermer-craft" title="Fermer" aria-label="Fermer">✕</button></div>
+    <form id="craft-demande" autocomplete="off">
+      <label class="quoi">Objet ou enchantement <input type="search" name="quoi" maxlength="300" placeholder="Nom ou lien Wowhead"></label>
+      <span class="ou">ou</span>
+      <label>Métier <select name="metier"></select></label>
+      <label>Niveau demandé <input type="number" name="niveau" min="1" max="300" inputmode="numeric"></label>
+      <label class="specialite" hidden>Spécialisation <select name="specialite"></select></label>
+    </form>
+    <div id="craft-reponse" aria-live="polite"></div>
+  </section>
+  <p id="guilde" class="guilde" hidden></p> -->
   <section id="journal" class="journal" aria-labelledby="journal-titre" hidden></section>
   <form id="filtres" class="filtres" role="search" aria-label="Trier et filtrer les personnages" hidden>
     <input type="search" name="texte" placeholder="Chercher un nom" aria-label="Chercher un nom" autocomplete="off">
@@ -70,5 +83,6 @@
   <script src="/hv.js"></script>
   <!-- /site -->
   <script src="/creneaux.js"></script>
+  <!-- à part <script src="/craft.js"></script> -->
 </body>
 </html>

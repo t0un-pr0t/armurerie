@@ -78,3 +78,11 @@ test('métiers : spécialisations saisies à la main', () => {
   assert.strictEqual(specialite('Tailoring', 'tribal'), null);
   assert.deepStrictEqual(Object.keys(SPECIALITES).sort(), ['Blacksmithing', 'Engineering', 'Leatherworking']);
 });
+
+test('métiers : la spécialisation notée convient-elle à une recette', () => {
+  const { convient } = require('../public/metiers.js');
+  for (const [demandee, notee, attendu] of [
+    [null, null, true], [null, 'tribal', true], ['tribal', 'tribal', true], ['tribal', 'ecailles', false], ['tribal', null, null],
+    ['armes', 'epees', true], ['epees', 'armes', null], ['epees', 'haches', false], ['armes', 'armurier', false], ['armurier', 'epees', false], // un maître reste fabricant d'armes
+  ]) assert.strictEqual(convient(demandee, notee), attendu, `${demandee} demandée, ${notee} notée`);
+});

@@ -109,6 +109,45 @@ body:has(.pliee) #error { position: sticky; top: 8px; z-index: 20; background: v
 .guilde b { color: var(--text); font-weight: 600; }
 .guilde a { color: var(--argent); }
 
+/* « J'ai besoin d'un craft » (craft.js) : le panneau sous l'en-tête. La demande sur une ligne, puis les artisans en petites cartes,
+   comme celles de la liste ; un clic mène à la fiche, dont la carte et le métier s'allument un instant (.visee). */
+.btn.craft { color: var(--gold); border-color: var(--gold-line); }
+.btn.craft:hover, .btn.craft[aria-expanded="true"] { border-color: var(--gold); }
+.demande-craft { margin: 14px 20px 0; padding: 12px 14px 14px; background: var(--panel); border: 1px solid var(--gold-line); border-radius: 10px; }
+.demande-craft .tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.demande-craft h2 { margin: 0; font: 700 19px/1.25 var(--titres); }
+.demande-craft form { align-items: end; gap: 10px 12px; margin-top: 8px; }
+.demande-craft label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.demande-craft label :is(input, select) { min-width: 0; height: 38px; font-size: 15px; }
+.demande-craft .quoi { flex: 1 1 260px; }
+.demande-craft .ou { padding-bottom: 9px; color: var(--muted); font-size: 14px; }
+.demande-craft [name="niveau"] { width: 110px; }
+.demande-craft ul { list-style: none; margin: 0; padding: 0; }
+.demande-craft p { margin: 12px 0 0; }
+.demande-craft .note { color: var(--muted); font-size: 13px; }
+.demande-craft .label { margin: 14px 0 6px; }
+.demande-craft img { flex: none; width: 24px; height: 24px; border-radius: 4px; }
+.demande-craft .recettes { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 4px 12px; }
+.demande-craft .recettes button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 8px; text-align: left; background: none; border-color: transparent; }
+.demande-craft .recettes button:hover { background: var(--panel-2); border-color: var(--line); }
+.demande-craft .recettes .nom { flex: 1; min-width: 0; font-weight: 600; }
+.demande-craft .recettes small { flex: none; max-width: 45%; text-align: right; color: var(--muted); font-size: 12px; }
+.demande-craft .recette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.demande-craft .recette a { display: flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; }
+.demande-craft .recette a:hover span { text-decoration: underline; }
+.demande-craft :is(.recettes .nom, .recette a) { color: var(--q-common); }
+.demande-craft .UNCOMMON:is(.nom, a) { color: var(--q-uncommon); } .demande-craft .RARE:is(.nom, a) { color: #3d9bff; }
+.demande-craft .EPIC:is(.nom, a) { color: #b96cf5; } .demande-craft .LEGENDARY:is(.nom, a) { color: var(--q-legendary); }
+.artisans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px 12px; }
+.demande-craft summary { width: fit-content; margin-top: 8px; padding: 6px 0; color: var(--argent); font-size: 14px; cursor: pointer; }
+.demande-craft details .artisans { margin-top: 4px; }
+.artisans .who .avis { color: var(--gold); white-space: normal; }
+.artisans.premier .card { border-color: var(--gold); border-left-color: var(--cls); background: var(--gold-soft); }
+.card.visee { scroll-margin-top: 16px; animation: viser 2.6s ease-out; }
+.chip.visee { border-radius: 6px; outline: 2px solid var(--gold); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .card.visee { animation: none; } }
+@keyframes viser { from, 60% { box-shadow: 0 0 0 3px var(--gold); } to { box-shadow: 0 0 0 3px transparent; } }
+
 /* Couleurs officielles des classes. */
 .cls-druid { --cls: #ff7c0a; } .cls-hunter { --cls: #aad372; } .cls-mage { --cls: #3fc7eb; }
 .cls-paladin { --cls: #f48cba; } .cls-priest { --cls: #ffffff; } .cls-rogue { --cls: #fff468; }
@@ -169,15 +208,22 @@ body:has(.pliee) #error { position: sticky; top: 8px; z-index: 20; background: v
 .journal .vide { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 
 @media (max-width: 640px) {
-  .outils { padding: 12px 16px 0; gap: 8px; }
+  .outils { position: relative; padding: 12px 16px 0; gap: 8px; }
+  .outils:has(.craft) { flex-wrap: wrap; }
   .outils .choix-instance { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .outils .btn { width: 36px; height: 36px; padding: 0; font-size: 17px; }
+  .outils .btn.craft { width: auto; padding: 0 12px; font-size: 14px; }
   .outils .btn span { display: none; }
+  .demande-craft { margin: 12px 16px 0; }
+  .demande-craft form { display: grid; grid-template-columns: minmax(0, 1fr) 110px; }
+  .demande-craft :is(.quoi, .ou, .specialite) { grid-column: 1 / -1; }
+  .demande-craft .ou { padding: 0; }
+  .demande-craft [name="niveau"] { width: 100%; }
   /* Le voyant seul ; le texte revient quand une source a un souci */
   #status:has(.voyant.ok) span { display: none; }
   #status { min-width: 32px; min-height: 36px; justify-content: center; }
   .sources { position: static; }
-  .sources-detail { top: 100px; right: 16px; }
+  .sources-detail { right: 16px; }
   .journal, .filtres { margin: 12px 16px 0; }
   .filtres { display: grid; grid-template-columns: 1fr 1fr; }
   .filtres input { width: auto; grid-column: 1 / -1; }

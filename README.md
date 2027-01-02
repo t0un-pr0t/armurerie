@@ -62,6 +62,17 @@ site à elle, ni l'inverse.
   jour. Au-delà de douze personnages, chaque teinte de la grille couvre plusieurs nombres.
 - **Bateaux** : les traversées du site. Sur ordinateur, présences et bateaux sont en haut de la dernière colonne, et les cartes
   continuent dessous ; sur téléphone, ils suivent la liste, avec un lien au-dessus d'elle.
+- **J'ai besoin d'un craft** (bouton au-dessus de la liste : `public/craft.js`, `artisans.js`) : on donne un objet ou un
+  enchantement, par son nom ou son lien Wowhead (dont seul le numéro sert : le site n'est pas lu), ou bien un métier, un
+  niveau et une spécialisation. `GET …/api/craft?quoi=…` ou `?metier=&niveau=&specialite=` répond par les membres qui peuvent
+  le faire, ceux vus depuis moins d'une semaine d'abord, et un clic mène à leur fiche.
+  - L'armurerie ne donne ni les recettes connues ni les spécialisations. Une spécialisation se note sur la fiche ; tant
+    qu'elle manque, le membre est proposé « à lui demander ». Une autre spécialisation notée l'écarte.
+  - Un objet lié quand ramassé ne se fabrique que pour soi : la réponse le dit, avec le niveau qu'il faut, sans liste.
+  - Les recettes (`a-part/recettes.json`) viennent des tables du jeu (wago.tools) :
+    `node outils/recettes.js <dossier de cache>`, à relancer quand le jeu change de version (`VERSION` dans
+    `outils/dressing/jeu.js`). Le niveau est celui du plan. Une recette sans plan, apprise chez un maître, n'a dans ces tables
+    que le niveau où elle devient jaune : on affiche « 220 au plus », et un membre jusqu'à 30 points dessous reste à vérifier.
 - **JcE** (`/jce`) : la page BiS du site, sans ses listes JcJ, avec les personnages de la guilde à côté
   (`simulateur/js/bis-guilde.js`). Chacun a la part de son pré-BiS et de son BiS qu'il porte déjà ; en choisir un met son
   équipement devant les deux, avec le gain de chaque objet et ce qu'il faut prendre d'abord. Les raids et Onyxia se comparent
@@ -523,7 +534,7 @@ d'activité, infobulles Wowhead : objet porté, liens et pages,
 suivi de l'hôtel des ventes avec un faux Umbral Market et meilleures heures, sauvegarde quotidienne,
 métiers et paliers, bonus d'ensemble, sac connu et arme rendue à la place d'une canne à pêche, réputation par partie et
 fourchette des taux de victoire, créneaux de jeu, tournoi hebdomadaire, classements des spés, lecture de l'armurerie avec un faux Blizzard, tri et
-filtres, armurerie à part : adresses et séparation sur un vrai serveur, liste d'une guilde : page, rythme,
+filtres, armurerie à part : adresses et séparation sur un vrai serveur, recettes et artisans d'un craft, liste d'une guilde : page, rythme,
 pannes, arrivées et départs, page cachée `/toun4me` : accès,
 réputation des Grumegueules, parcours, cartes et plans, tenues et leurs images).
 

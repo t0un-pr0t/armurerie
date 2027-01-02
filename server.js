@@ -22,6 +22,7 @@ const { A_PART, situer, habiller } = require('./a-part.js');
 const Guilde = require('./guilde.js');
 const Lieux = require('./public/lieux.js');
 const { creerRoster } = require('./roster.js');
+const { creerArtisans } = require('./artisans.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -591,6 +592,8 @@ function combattants(nom) {
 // Les membres d'une armurerie à part, pour « Partir en donjon », « Partir en raid » et son onglet JcE (roster.js)
 const roster = creerRoster({ donneesBis, tenue: (p) => Sac.remplacerOutil(p, sac.objets(p.cle)) });
 const membresDe = (nom) => listes[nom].map((c) => ({ cle: keyOf(c), c, entree: cache[keyOf(c)] }));
+// « J'ai besoin d'un craft » : qui, parmi eux, a le métier (artisans.js)
+const artisans = creerArtisans();
 
 // Tournoi de la semaine des instances qui ne l'ont pas encore : joué à la première lecture complète des fiches après
 // mercredi 9 h, avec les personnages du simulateur. Tous les personnages suivis y entrent, de toutes les instances
@@ -751,6 +754,11 @@ const server = http.createServer(async (req, res) => {
         await new Promise((ok) => setImmediate(ok)); // les autres requêtes passent entre deux personnages
       }
       return send(res, 200, r);
+    }
+
+    // « J'ai besoin d'un craft » d'une armurerie à part : ?quoi=<nom, numéro ou lien>, ou ?metier=&niveau=&specialite=
+    if (lieu && p === '/api/craft' && req.method === 'GET') {
+      return send(res, 200, artisans.repondre(Object.fromEntries(url.searchParams), membresDe(instance).map((x) => ({ ...x, specialites: specialites.de(instance, x.cle) }))));
     }
 
     if (p === '/api/characters' && req.method === 'POST') {

@@ -90,8 +90,15 @@
   };
   // Libellé d'une spécialisation, ou null si le métier n'en a pas ou si la clé est inconnue
   const specialite = (metier, cle) => SPECIALITES[metier]?.choix[cle] || null;
+  // La spécialisation notée ouvre-t-elle une recette qui en demande une ? Un maître d'une arme est aussi fabricant d'armes.
+  // null : à lui demander (rien de noté, ou « fabricant d'armes » sans dire s'il est maître)
+  const MAITRES = ['haches', 'marteaux', 'epees'];
+  function convient(demandee, notee) {
+    if (!demandee || notee === demandee || (demandee === 'armes' && MAITRES.includes(notee))) return true;
+    return !notee || (notee === 'armes' && MAITRES.includes(demandee)) ? null : false;
+  }
 
-  const Metiers = { METIERS, PALIERS, SPECIALITES, nom, prochainPalier, specialite };
+  const Metiers = { METIERS, PALIERS, SPECIALITES, nom, prochainPalier, specialite, convient };
   racine.Metiers = Metiers;
   if (typeof module !== 'undefined' && module.exports) module.exports = Metiers;
 })(typeof window !== 'undefined' ? window : globalThis);
